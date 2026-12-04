@@ -4,8 +4,15 @@ package core;
 type Array<T Type, n @concepts$Int> = struct {
 	_value @primitives$Array<T, n>;
 }
+/// Builds an `Array` from an array literal, copying each element in.
 Array<T, n>(values @concepts$Array<T Type, n @concepts$Int>) => init{
 	_value = @primitives$Array(values);
+}
+/// Builds an `Array` of `n` values by calling `make` once per position, in
+/// order, with the position counted from 1:
+/// `Array.fill(3, Int(i Int) => i * i)` holds 1, 4 and 9.
+Array<T, n>.fill(n @concepts$Int, make ^T Type[Int]) => init{
+	_value = @primitives$Array.fill(n, make);
 }
 
 Int size(this Array<T Type, n @concepts$Int>) => Int(n);
@@ -64,16 +71,20 @@ List<T>(n Int, value T Type) {
 }
 
 /// A list of the elements of an array literal, in order:
-/// `List([Int(1), Int(2), Int(3)])`. The elements are copied in, in one
-/// block.
-List<T>(values @concepts$Array<T Type, n @concepts$Int>) {
-	array @primitives$Array<T, n> = @primitives$Array(values);
-	list @primitives$List<T> = @primitives$List(T);
+/// `List([Int(1), Int(2), Int(3)])`. The elements are copied in.
+List<T>(values @concepts$Array<T Type, n @concepts$Int>) => init{
+	_value = @primitives$List(values);
+}
+/// A list of `n` elements made by calling `make` once per position, in
+/// order, with the position counted from 1; an empty list when `n` is below
+/// one.
+List<T>.fill(n Int, make ^T Type[Int]) {
+	values @primitives$List<T> = @primitives$List(T);
 	i Int = Int(1);
-	i!to(Int(n)) {
-		list!push(array[i._value]);
+	i!to(n) {
+		values!push(make(i));
 	}
-	return init{ _value = list; }
+	return init{ _value = values; }
 }
 /// A list of the elements of an `Array`, in order.
 List<T>(values Array<T Type, n @concepts$Int>) {
@@ -266,6 +277,35 @@ type ListRef<T Type> = #struct {
 }
 ListRef<T>(T Type) => init{
 	_value = @primitives$ListRef(T);
+}
+/// Builds a `ListRef` from an array literal by copying each element in, in
+/// order. The elements are values, or `&` values for a `ListRef<&T>`
+/// (generics.md §8.5).
+ListRef<T>(values @concepts$Array<T Type, n @concepts$Int>) => init{
+	_value = @primitives$ListRef(values);
+}
+/// Builds a `ListRef` of owners from an array literal by taking each
+/// element, in order: an owner of a reference type is moved in, and a value
+/// is copied in.
+ListRef<T>.roaming(values @concepts$Array<^T Type, n @concepts$Int>) => init{
+	_value = @primitives$ListRef.roaming(values);
+}
+/// Builds a `ListRef` of references from an array literal, one reference
+/// per element, in order: a settled owner mints a new reference, and an `&`
+/// value is copied in. Each owner outlives the list.
+ListRef<&T>.refs(values @concepts$Array<&T Type, n @concepts$Int>) => init{
+	_value = @primitives$ListRef.refs(values);
+}
+/// A `ListRef` of `n` elements made by calling `make` once per position, in
+/// order, with the position counted from 1, each taken as `push` takes it;
+/// an empty list when `n` is below one.
+ListRef<T>.fill(n Int, make ^T Type[Int]) {
+	values ^@primitives$ListRef<T> = @primitives$ListRef(T);
+	i Int = Int(1);
+	i!to(n) {
+		values!push(make(i));
+	}
+	return init{ _value = values; }
 }
 
 Int size(this ListRef<T Type>) => Int(this._value:size());

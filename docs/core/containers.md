@@ -13,6 +13,26 @@ Positions count from 1, so a container of `n` elements has positions `1` to
 `n`. Reading or writing a position outside that range stops the program with
 `index out of range`.
 
+Every container is built the same ways, wherever its being a value or a
+reference type allows. A list starts empty from its element type; any
+container takes an array literal, copying each element in; `fill` calls a
+lambda once per position, counted from 1; and the two reference containers
+take a literal of owners with `.roaming` and a literal of references with
+`.refs`:
+
+| Built with | `List` | `Array` | `ListRef` | `ArrayRef` |
+|---|---|---|---|---|
+| element type, empty | `List(Int)` | | `ListRef(Jar)` | |
+| array literal, copied | `List([a, b])` | `Array([a, b])` | `ListRef([a, b])` | `ArrayRef([a, b])` |
+| `fill` | `List.fill(Int(3), make)` | `Array.fill(3, make)` | `ListRef.fill(Int(3), make)` | `ArrayRef.fill(3, make)` |
+| literal of owners, moved in | | | `ListRef.roaming([x, y])` | `ArrayRef.roaming([x, y])` |
+| literal of references | | | `ListRef.refs([x, y])` | `ArrayRef.refs([x, y])` |
+
+A list's `fill` takes its count as an `Int`, since a list's size is known
+only when the program runs; an array's takes a number written in the
+source, since the size is part of the array's type. `List(n, value)` also
+makes `n` copies of one value.
+
 ## `List`
 
 ```zane

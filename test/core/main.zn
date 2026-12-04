@@ -456,6 +456,25 @@ Unit?@primitives$String main() {
 	takenRef &Jar = picked!remove(Int(1));
 	checks!check(takenRef.beans == 14 and picked:size() == 2);
 	checks!check(picked!swapRemove(Int(1)).beans == 5 and picked:size() == 1);
+	// Every container is built the same ways: from a literal, by `fill`, and
+	// for the reference containers with `.roaming` and `.refs`.
+	filledArray Array<Int, 3> = Array.fill(3, Int(i Int) => i * i);
+	checks!check(filledArray[Int(3)] == 9);
+	filledList List<Int> = List.fill(Int(4), Int(i Int) => i * 10);
+	checks!check(filledList:size() == 4 and filledList[Int(4)] == 40);
+	checks!check(List.fill(Int(0), Int(i Int) => i):isEmpty());
+	literalCells ListRef<Int> = ListRef([Int(7), Int(8), Int(9)]);
+	checks!check(literalCells:size() == 3 and literalCells[Int(3)] == 9);
+	literalJars ListRef<Jar> = ListRef.roaming([Jar(Int(6)), Jar(Int(7))]);
+	checks!check(literalJars[Int(2)].beans == 7);
+	literalJars!push(Jar(Int(8)));
+	checks!check(literalJars:size() == 3);
+	literalRefs ListRef<&Jar> = ListRef.refs([left, viaRight]);
+	checks!check(literalRefs[Int(1)].beans == 14 and literalRefs[Int(2)].beans == 5);
+	copiedRefs ListRef<&Jar> = ListRef([viaRight]);
+	checks!check(copiedRefs[Int(1)].beans == 5);
+	filledJars ListRef<Jar> = ListRef.fill(Int(3), ^Jar(i Int) => Jar(i));
+	checks!check(filledJars:size() == 3 and filledJars[Int(2)].beans == 2);
 	// I32 and F32: narrow scalars for compact storage.
 	big I32 = I32(2147483647);
 	checks!check(big + 1 < 0);
