@@ -24,9 +24,14 @@ take a literal of owners with `.roaming` and a literal of references with
 |---|---|---|---|---|
 | element type, empty | `List(Int)` | | `ListRef(Jar)` | |
 | array literal, copied | `List([a, b])` | `Array([a, b])` | `ListRef([a, b])` | `ArrayRef([a, b])` |
+| literal of bare literals, element type passed | `List([1, 2], Int)` | `Array([1, 2], Int)` | `ListRef([1, 2], Int)` | `ArrayRef([1, 2], Int)` |
 | `fill` | `List.fill(Int(3), make)` | `Array.fill(3, make)` | `ListRef.fill(Int(3), make)` | `ArrayRef.fill(3, make)` |
 | literal of owners, moved in | | | `ListRef.roaming([x, y])` | `ArrayRef.roaming([x, y])` |
 | literal of references | | | `ListRef.refs([x, y])` | `ArrayRef.refs([x, y])` |
+
+A literal of bare literals, such as `[1, 2]`, fixes no element type, so its
+constructor takes the element type after it, and each element converts to
+that type through its implicit constructor.
 
 A list's `fill` takes its count as an `Int`, since a list's size is known
 only when the program runs; an array's takes a number written in the
