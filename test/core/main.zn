@@ -835,38 +835,38 @@ Unit?@primitives$String main() {
 	}
 	// The program's files.
 	do() {
-		files Files(@program$files);
+		fs Filesystem(@program$filesystem);
 		dir String = "core-test-" + String(@program$runtime:monotonicNanoseconds());
-		checks!check(~files:exists(dir));
-		files!makeDirectory(dir) ?? Unit();
-		checks!check(files:isDirectory(dir) and ~files:isFile(dir));
+		checks!check(~fs:exists(dir));
+		fs!makeDirectory(dir) ?? Unit();
+		checks!check(fs:isDirectory(dir) and ~fs:isFile(dir));
 		path String = dir + "/notes.txt";
-		files!write(path, "one\r\ntwo\n") ?? Unit();
-		files!append(path, "three") ?? Unit();
-		text String = files:read(path) ?? String("");
-		checks!check(text == "one\r\ntwo\nthree" and files:isFile(path));
-		lines List<String> = files:readLines(path) ?? List(String);
+		fs!write(path, "one\r\ntwo\n") ?? Unit();
+		fs!append(path, "three") ?? Unit();
+		text String = fs:read(path) ?? String("");
+		checks!check(text == "one\r\ntwo\nthree" and fs:isFile(path));
+		lines List<String> = fs:readLines(path) ?? List(String);
 		checks!check(lines:join("+") == "one+two+three");
-		files!rename(path, dir + "/b.txt") ?? Unit();
-		files!write(dir + "/a.txt", "") ?? Unit();
-		names List<String> = files:list(dir) ?? List(String);
+		fs!rename(path, dir + "/b.txt") ?? Unit();
+		fs!write(dir + "/a.txt", "") ?? Unit();
+		names List<String> = fs:list(dir) ?? List(String);
 		checks!check(names:join(",") == "a.txt,b.txt");
 		reason String = String("");
-		unread String = files:read(path) ? e {
+		unread String = fs:read(path) ? e {
 			reason = String(e);
 			resolve String("");
 		}
 		checks!check(reason == "not found");
 		full FileError = FileError.failed;
-		files!removeDirectory(dir) ? e {
+		fs!removeDirectory(dir) ? e {
 			full = e;
 			resolve Unit();
 		}
 		checks!check(String(full) == "not empty");
-		files!remove(dir + "/a.txt") ?? Unit();
-		files!remove(dir + "/b.txt") ?? Unit();
-		files!removeDirectory(dir) ?? Unit();
-		checks!check(~files:exists(dir));
+		fs!remove(dir + "/a.txt") ?? Unit();
+		fs!remove(dir + "/b.txt") ?? Unit();
+		fs!removeDirectory(dir) ?? Unit();
+		checks!check(~fs:exists(dir));
 	}
 	checks:finish() ? report {
 		abort report;

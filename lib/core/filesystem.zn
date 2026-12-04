@@ -1,13 +1,13 @@
 package core;
 
 // FileError
-/// How an operation on `Files` failed: nothing at the path, permission
+/// How an operation on `Filesystem` failed: nothing at the path, permission
 /// denied, a file or directory already at the path, a file where a directory was
 /// named or a directory where a file was, a directory that is not empty,
 /// or any other failure (effects.md §6.7).
 type FileError = enum [ notFound, denied, exists, wrongKind, notEmpty, failed ];
 
-/// The error a code of `@runtime$Files` stands for.
+/// The error a code of `@filesystem$Filesystem`'s methods stands for.
 FileError _fileError(code @primitives$I64) {
 	c Int = Int(code);
 	if(c == 1) {
@@ -40,26 +40,28 @@ String(error FileError) => match (error) {
 }
 
 
-// Files
-/// The program's files (effects.md §6.7). A program receives them as
-/// `@program$files` and wraps them in a `Files`, as it wraps its console;
-/// code the program does not pass them to cannot read or write a file.
+// Filesystem
+/// The program's filesystem, a capability of its own beside the console
+/// and the runtime (effects.md §6.7). A program receives it as
+/// `@program$filesystem` and wraps it in a `Filesystem`, as it wraps its
+/// console; code the program does not pass it to cannot read or write a
+/// file.
 ///
 /// A path is a string, relative to the directory the program was started
 /// in unless it is absolute, with `/` between its parts on every system.
-/// Reading is allowed wherever the `Files` can be read; writing, removing,
-/// making and renaming take a `mut` call.
-type Files = #struct {
-	_files &@runtime$Files;
+/// Reading is allowed wherever the `Filesystem` can be read; writing,
+/// removing, making and renaming take a `mut` call.
+type Filesystem = #struct {
+	_fs &@filesystem$Filesystem;
 }
 
-Files(files &@runtime$Files) => init{
-	_files = files;
+Filesystem(fs &@filesystem$Filesystem) => init{
+	_fs = fs;
 }
 
 /// The bytes of the file at `path`.
-String?FileError read(this Files, path String) {
-	text @primitives$String = this._files:readFile(path._value) ? code {
+String?FileError read(this Filesystem, path String) {
+	text @primitives$String = this._fs:readFile(path._value) ? code {
 		abort _fileError(code);
 	}
 	return String(text);
@@ -68,7 +70,7 @@ String?FileError read(this Files, path String) {
 /// The lines of the file at `path`: its text split at each `\n`, with a
 /// `\r` before it dropped, and with no last empty line when the file ends
 /// in a line break.
-List<String>?FileError readLines(this Files, path String) {
+List<String>?FileError readLines(this Filesystem, path String) {
 	text String = this:read(path) ? e {
 		abort e;
 	}
@@ -88,8 +90,8 @@ List<String>?FileError readLines(this Files, path String) {
 }
 
 /// Makes the file at `path` hold `text`, made when it does not exist.
-Unit?FileError write(this Files, path String, text String) mut {
-	this._files!writeFile(path._value, text._value) ? code {
+Unit?FileError write(this Filesystem, path String, text String) mut {
+	this._fs!writeFile(path._value, text._value) ? code {
 		abort _fileError(code);
 	}
 	return Unit();
@@ -97,8 +99,8 @@ Unit?FileError write(this Files, path String, text String) mut {
 
 /// Adds `text` to the end of the file at `path`, made when it does not
 /// exist.
-Unit?FileError append(this Files, path String, text String) mut {
-	this._files!appendFile(path._value, text._value) ? code {
+Unit?FileError append(this Filesystem, path String, text String) mut {
+	this._fs!appendFile(path._value, text._value) ? code {
 		abort _fileError(code);
 	}
 	return Unit();
@@ -106,13 +108,13 @@ Unit?FileError append(this Files, path String, text String) mut {
 
 /// Whether a file or a directory is at `path`, whether a file is, and
 /// whether a directory is.
-Bool exists(this Files, path String) => 0 < Int(this._files:fileKind(path._value));
-Bool isFile(this Files, path String) => Int(this._files:fileKind(path._value)) == 1;
-Bool isDirectory(this Files, path String) => Int(this._files:fileKind(path._value)) == 2;
+Bool exists(this Filesystem, path String) => 0 < Int(this._fs:fileKind(path._value));
+Bool isFile(this Filesystem, path String) => Int(this._fs:fileKind(path._value)) == 1;
+Bool isDirectory(this Filesystem, path String) => Int(this._fs:fileKind(path._value)) == 2;
 
 /// Removes the file at `path`.
-Unit?FileError remove(this Files, path String) mut {
-	this._files!removeFile(path._value) ? code {
+Unit?FileError remove(this Filesystem, path String) mut {
+	this._fs!removeFile(path._value) ? code {
 		abort _fileError(code);
 	}
 	return Unit();
@@ -120,16 +122,16 @@ Unit?FileError remove(this Files, path String) mut {
 
 /// Makes a new, empty directory at `path`. The directory it is in must
 /// exist.
-Unit?FileError makeDirectory(this Files, path String) mut {
-	this._files!makeDirectory(path._value) ? code {
+Unit?FileError makeDirectory(this Filesystem, path String) mut {
+	this._fs!makeDirectory(path._value) ? code {
 		abort _fileError(code);
 	}
 	return Unit();
 }
 
 /// Removes the directory at `path`, which must be empty.
-Unit?FileError removeDirectory(this Files, path String) mut {
-	this._files!removeDirectory(path._value) ? code {
+Unit?FileError removeDirectory(this Filesystem, path String) mut {
+	this._fs!removeDirectory(path._value) ? code {
 		abort _fileError(code);
 	}
 	return Unit();
@@ -137,8 +139,8 @@ Unit?FileError removeDirectory(this Files, path String) mut {
 
 /// The names in the directory at `path`, without `.` and `..`, in
 /// bytewise order.
-List<String>?FileError list(this Files, path String) {
-	raw @primitives$List<@primitives$String> = this._files:listDirectory(path._value) ? code {
+List<String>?FileError list(this Filesystem, path String) {
+	raw @primitives$List<@primitives$String> = this._fs:listDirectory(path._value) ? code {
 		abort _fileError(code);
 	}
 	names List<String> = List(String);
@@ -150,8 +152,8 @@ List<String>?FileError list(this Files, path String) {
 }
 
 /// Moves the file or directory at `from` to `to`, replacing a file there.
-Unit?FileError rename(this Files, from String, to String) mut {
-	this._files!rename(from._value, to._value) ? code {
+Unit?FileError rename(this Filesystem, from String, to String) mut {
+	this._fs!rename(from._value, to._value) ? code {
 		abort _fileError(code);
 	}
 	return Unit();

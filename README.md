@@ -58,17 +58,18 @@ Unit main() {
 | [`containers.zn`](lib/core/containers.zn) | `Array` and `List` (values; `List(n, value)` makes `n` copies of `value` in one block, `List([...])` a list of a literal's elements), `ArrayRef` and `ListRef` (for owners that must stay in place); a list's `insert`, `pop`, `indexOf`, `contains`, `slice`, `reversed`, `map`, `filter`, `any` and `all` |
 | [`map.zn`](lib/core/map.zn) | `Map<K, V>`, a hash map from keys to values that keeps the entries in the order they were added |
 | [`text.zn`](lib/core/text.zn) | `String`'s `split`, `join`, `indexOf`, `contains`, `startsWith`, `endsWith`, `slice`, `replace`, `trim`, `toUpper`, `toLower` and `repeat`, and bytewise `<` |
-| [`files.zn`](lib/core/files.zn) | `Files`, which reads and writes files and directories, and `FileError` |
+| [`filesystem.zn`](lib/core/filesystem.zn) | `Filesystem`, which reads and writes files and directories, and `FileError` |
 | [`console.zn`](lib/core/console.zn) | `Console`, which prints |
 | [`runtime.zn`](lib/core/runtime.zn) | `Runtime`: the program's command-line `arguments` and its thread count |
 | [`workers.zn`](lib/core/workers.zn) | `WorkerPool`, which runs many workers at once with a shared state its funnel writes, and `EventSource`, a timer a worker waits on |
 | [`math.zn`](lib/math/math.zn) | `sqrt`, `pow`, `sin` and the other trigonometric functions, `floor`/`ceil`/`trunc`, `min`/`max`, `rem`/`mod`, bit operations on `Int` and `I32`; the float functions also over `F32` |
 | [`regex/`](lib/regex/) | `compile`, which makes a `Regex`, and its `find`, `findAll`, `count`, `isMatch` and `captures`; `Match` and `Captures` |
 
-A program receives its console, runtime and files as `@program$console`,
-`@program$runtime` and `@program$files`, and wraps them in `Console`,
-`Runtime` and `Files` values. Code that the program does not pass them to
-cannot print, read the arguments, or touch a file.
+A program receives its console, runtime and filesystem as
+`@program$console`, `@program$runtime` and `@program$filesystem`, three
+separate capabilities, and wraps them in `Console`, `Runtime` and
+`Filesystem` values. Code that the program does not pass them to cannot
+print, read the arguments, or touch a file.
 
 The [specification](https://github.com/zane-lang/spec) states the rules these
 packages follow:
@@ -76,7 +77,7 @@ packages follow:
 for the control flow, [`generics.md`](https://github.com/zane-lang/spec/blob/main/spec/generics.md)
 for the containers, [`math.md`](https://github.com/zane-lang/spec/blob/main/spec/math.md)
 for `math`, and [`effects.md`](https://github.com/zane-lang/spec/blob/main/spec/effects.md)
-for the console, runtime and files.
+for the console, runtime and filesystem.
 
 ## Testing
 

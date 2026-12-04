@@ -11,5 +11,5 @@ prefix.
 4. [Maps](map.md): `Map`, from keys to values
 5. [Control flow](control-flow.md): `if`, `elif`, `else`, `guard`, `do`, `to`, `in`, `over`, workers and `Duration`
 6. [Console and runtime](console.md): `Console`, `Runtime`, `Unit` and `Bool`
-7. [Files](files.md): `Files`, which reads and writes files and directories
+7. [Filesystem](filesystem.md): `Filesystem`, which reads and writes files and directories
 8. [Worker pools](workers.md): `WorkerPool` and `EventSource`
