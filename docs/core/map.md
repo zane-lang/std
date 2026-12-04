@@ -4,8 +4,9 @@ This page covers `Map` and `MapRef`, `core`'s maps from keys to values,
 and the `hash` a key declares.
 
 A `Map<K, V>` holds entries, each a key of type `K` and its value of type
-`V`, and finds the entry of a key in the same time however many entries it
-holds. `Map(K, V)` makes an empty one.
+`V`. Finding a key takes about the same time however many entries the map
+holds, as long as different keys mostly have different hashes (see Keys
+below); keys that share a hash are compared one by one. `Map(K, V)` makes an empty one.
 
 ```zane
 package hello;
@@ -20,7 +21,7 @@ Unit main() {
 	word!in(words) {
 		counts!set(word, counts:getOr(word, Int(0)) + 1);
 	}
-	console!print(String(counts:size()) + " words, \"be\" " + String(counts["be"]) + " times");
+	console!print(String(counts:size()) + " distinct words, \"be\" " + String(counts["be"]) + " times");
 	counts["or"] = Int(10);
 
 	i Int(0);
@@ -38,7 +39,7 @@ Unit main() {
 ```
 
 ```output
-4 words, "be" 2 times
+4 distinct words, "be" 2 times
 to 2
 be 2
 or 10

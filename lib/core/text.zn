@@ -47,7 +47,8 @@ Bool _at(this String, at Int, other String) {
 }
 
 /// The first position from `from` where `needle` starts, or 0 when it does
-/// not occur there. An empty `needle` occurs at `from`.
+/// not occur there. An empty `needle` occurs at `from`, or at 1 when `from`
+/// is less than 1, as long as that is at most one past the last byte.
 Int indexOf(this String, needle String, from Int) {
 	last Int = this:byteCount() - needle:byteCount() + 1;
 	i Int = from;

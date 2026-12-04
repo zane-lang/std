@@ -24,8 +24,8 @@ Int hash(this Bool) {
 Int hash(this String) => this:hashBytes();
 
 /// A hash of two hashes, in order, for a type that hashes its fields:
-/// `combineHash(this.x:hash(), this.y:hash())`. Swapping the two gives a
-/// different hash.
+/// `combineHash(this.x:hash(), this.y:hash())`. The order counts:
+/// swapping two different hashes almost always gives a different result.
 Int combineHash(first Int, second Int) => _mixed(_mixed(first) + second);
 
 /// The bits of `h` scrambled, so that hashes which differ in a few bits

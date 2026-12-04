@@ -93,7 +93,8 @@ Unit in(this T Type, values ArrayRef<T, n @concepts$Int>, body @concepts$Block) 
 /// with the position in this caller's own `Int`: `i!over(list) {
 /// list[i] ... }`. The call borrows `values`, so `body` may read it but not
 /// write it; to write each element, count with
-/// `i!to(values:size())`.
+/// `i!to(values:size())`. The call borrows the position as well, so
+/// `body` may not write it either.
 Unit over(this Int, values List<T Type>, body @concepts$Block) mut {
 	this = Int(1);
 	this!to(values:size()) {

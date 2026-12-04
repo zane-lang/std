@@ -158,6 +158,7 @@ Unit?@primitives$String main() {
 	checks!check(rem(Int(7), ~Int(2)) == 1 and rem(Int(6), Int(3)) == 0);
 	checks!check(mod(~Int(7), Int(2)) == 1 and mod(Int(7), ~Int(2)) == ~Int(1));
 	checks!check(mod(~Int(6), Int(3)) == 0 and mod(Int(7), Int(3)) == 1);
+	checks!check(rem(Int(7), Int(0)) == 7 and mod(~Int(7), Int(0)) == ~Int(7));
 	checks!check(rem(17, 5) == 2 and mod(17, 5) == 2 and mod(x, 5) == 2);
 
 	checks:finish() ? report {

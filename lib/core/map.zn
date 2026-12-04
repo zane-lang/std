@@ -254,7 +254,8 @@ Unit clear(this Map<K Type, V Type>) mut {
 K keyAt(this Map<K Type, V Type>, position Int) => this._keys[position];
 V valueAt(this Map<K Type, V Type>, position Int) => this._values[position];
 
-/// The keys and the values, in the entries' order.
+/// The keys and the values, in the entries' order: each call copies the
+/// list, so a loop reads `keyAt` and `valueAt` or takes the list once.
 List<K> keys(this Map<K Type, V Type>) => this._keys;
 List<V> values(this Map<K Type, V Type>) => this._values;
 
@@ -373,5 +374,5 @@ Unit clear(this MapRef<K Type, V Type>) mut {
 /// order; a position outside the map stops the program.
 K keyAt(this MapRef<K Type, V Type>, position Int) => this._keys[position];
 
-/// The keys, in the entries' order.
+/// The keys, in the entries' order: each call copies the list.
 List<K> keys(this MapRef<K Type, V Type>) => this._keys;

@@ -68,7 +68,7 @@ String?FileError read(this Filesystem, path String) {
 }
 
 /// The lines of the file at `path`: its text split at each `\n`, with a
-/// `\r` before it dropped, and with no last empty line when the file ends
+/// `\r` right before a `\n` dropped, and with no last empty line when the file ends
 /// in a line break.
 List<String>?FileError readLines(this Filesystem, path String) {
 	text String = this:read(path) ? e {
@@ -80,9 +80,12 @@ List<String>?FileError readLines(this Filesystem, path String) {
 			gone String = lines!pop();
 		}
 	}
+	// Every line but a last one that no `\n` ends was followed by `\n`; a
+	// `\r` alone at the end of the file is kept.
+	ended Bool = text:endsWith("\n");
 	i Int = Int(1);
 	i!to(lines:size()) {
-		if(lines[i]:endsWith("\r")) {
+		if(lines[i]:endsWith("\r") and (i < lines:size() or ended)) {
 			lines[i] = lines[i]:slice(Int(1), lines[i]:byteCount() - 1);
 		}
 	}

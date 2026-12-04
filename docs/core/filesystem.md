@@ -17,7 +17,10 @@ import core$;
 Unit main() {
 	console Console(@program$console);
 	fs Filesystem(@program$filesystem);
-	fs!makeDirectory("notes") ?? Unit();
+	fs!makeDirectory("notes") ? e {
+		console!print("notes: " + String(e));
+		resolve Unit();
+	}
 	fs!write("notes/todo.txt", "buy milk\n") ?? Unit();
 	fs!append("notes/todo.txt", "write docs\n") ?? Unit();
 

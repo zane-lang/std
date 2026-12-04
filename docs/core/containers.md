@@ -116,10 +116,12 @@ it is given: a lambda captures nothing from the code around it.
 ## Going through a container
 
 `x!in(values) { … }` runs its block once for each element of a `List`, an
-`Array` or an `ArrayRef`, first to last, with the element copied into the
-local `x`. `i!over(values) { … }` runs it once for each position of a `List`
-or a `ListRef`, with the position in `i`, which reaches an element without
-copying it and lines up lists that are read side by side:
+`Array` or an `ArrayRef` of values, first to last, with the element copied
+into the local `x`; an `ArrayRef` of owners is walked by position with
+`i!to(values:size())`, since an owner is not copied. `i!over(values) { … }`
+runs it once for each position of a `List` or a `ListRef`, with the position
+in `i`, which reaches an element without copying it and lines up lists that
+are read side by side:
 
 ```zane
 package hello;

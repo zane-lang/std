@@ -764,6 +764,11 @@ Unit?@primitives$String main() {
 		l!insert(Int(1), Int(0));
 		l!insert(Int(5), Int(4));
 		l!insert(Int(3), Int(9));
+		letters List<String> = List(String);
+		letters!push("b");
+		letters!insert(Int(1), "a");
+		letters!insert(Int(3), "c");
+		checks!check(letters:join("") == "abc");
 		checks!check(l:size() == 6 and l[1] == 0 and l[3] == 9 and l[6] == 4);
 		checks!check(l:indexOf(Int(9)) == 3 and l:indexOf(Int(8)) == 0);
 		checks!check(l:contains(Int(4)) and ~l:contains(Int(5)));
@@ -804,6 +809,7 @@ Unit?@primitives$String main() {
 		taken Int = ages!remove("ada") ?? Int(0);
 		checks!check(taken == 37 and ages:size() == 2 and copy:size() == 3);
 		checks!check(ages:keyAt(Int(1)) == "grace" and ages:valueAt(Int(2)) == 42);
+		checks!check(ages["grace"] == 85 and ages:position("grace") == 1 and ages["alan"] == 42);
 		notThere Int = ages!remove("ada") ?? Int(0);
 		checks!check(notThere == 0);
 		seen String = String("");
@@ -917,6 +923,9 @@ Unit?@primitives$String main() {
 		checks!check(text == "one\r\ntwo\nthree" and fs:isFile(path));
 		lines List<String> = fs:readLines(path) ?? List(String);
 		checks!check(lines:join("+") == "one+two+three");
+		fs!write(path, "a\r\nb\r") ?? Unit();
+		alone List<String> = fs:readLines(path) ?? List(String);
+		checks!check(alone:size() == 2 and alone[1] == "a" and alone[2] == "b\r");
 		fs!rename(path, dir + "/b.txt") ?? Unit();
 		fs!write(dir + "/a.txt", "") ?? Unit();
 		names List<String> = fs:list(dir) ?? List(String);
