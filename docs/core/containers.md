@@ -6,7 +6,7 @@ This page covers `core`'s four containers: `List`, `Array`, `ListRef` and `Array
 |---|---|---|---|
 | `List<T>` | grows and shrinks | values | yes: a `List` is a value |
 | `Array<T, n>` | fixed at `n` | values | yes |
-| `ListRef<T>` | grows and shrinks | owners of a reference type `T`, moved in and out, or references | no: it is a reference type |
+| `ListRef<T>` | grows and shrinks | values copied in, owners of a reference type `T` moved in and out, or references | no: it is a reference type |
 | `ArrayRef<T, n>` | fixed at `n` | elements that stay in place | no: it is a reference type |
 
 Positions count from 1, so a container of `n` elements has positions `1` to
@@ -91,7 +91,7 @@ Unit main() {
 | `l!clear()` | takes out every element |
 | `l:indexOf(value)` | the first position holding `value`, or 0 |
 | `l:contains(value)` | whether some element is `value` |
-| `l:slice(start, count)` | a new list of `count` elements from `start` |
+| `l:slice(start, count)` | a new list of `count` elements from `start`; a range outside the list stops the program |
 | `l:reversed()` | a new list of the elements in reverse order |
 | `a + b` | a new list of `a`'s elements, then `b`'s |
 | `l:map(f)` | a new list of what the lambda `f` returns for each element, in order |
