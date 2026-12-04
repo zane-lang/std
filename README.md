@@ -54,17 +54,23 @@ Unit main() {
 | File | What it declares |
 |---|---|
 | [`primitives.zn`](lib/core/primitives.zn) | `Unit`, `Bool`, `Int`, `Float`, `String`, and the narrow scalars `I32` and `F32` (compact storage; `Int` and `Float` stay the defaults), with their operators and conversions |
-| [`controlflow.zn`](lib/core/controlflow.zn) | `if`, `elif`, `else`, `guard`, `do`, and the counting loop `to` |
-| [`containers.zn`](lib/core/containers.zn) | `Array` and `List` (values; `List(n, value)` makes `n` copies of `value` in one block), `ArrayRef` and `ListRef` (for owners that must stay in place) |
+| [`controlflow.zn`](lib/core/controlflow.zn) | `if`, `elif`, `else`, `guard` (with or without a block), `do`, the counting loop `to`, and `in` and `over`, which go through a container's elements and positions |
+| [`containers.zn`](lib/core/containers.zn) | `Array` and `List` (values; `List(n, value)` makes `n` copies of `value` in one block), `ArrayRef` and `ListRef` (for owners that must stay in place, and for references), each built from a literal or by `fill`, and the reference containers with `.roaming` or `.refs` too; a list's `insert`, `pop`, `indexOf`, `contains`, `slice`, `reversed`, `map`, `filter`, `any` and `all` |
+| [`map.zn`](lib/core/map.zn) | `Map<K, V>`, a hash map from keys to values that keeps the entries in the order they were added until a removal moves the last entry into the gap, and `MapRef<K, V>` for values that are owners; both read a map literal |
+| [`hash.zn`](lib/core/hash.zn) | `hash` on `Int`, `I32`, `U8`, `Bool` and `String`, the verb a map key declares, and `combineHash` for a type that hashes its fields |
+| [`text.zn`](lib/core/text.zn) | `String`'s `split`, `indexOf`, `contains`, `startsWith`, `endsWith`, `slice`, `replace`, `trim`, `toUpper`, `toLower` and `repeat`; `List<String>`'s `join`; and bytewise `<` |
+| [`filesystem.zn`](lib/core/filesystem.zn) | `Filesystem`, which reads and writes files and directories, and `FileError` |
 | [`console.zn`](lib/core/console.zn) | `Console`, which prints |
 | [`runtime.zn`](lib/core/runtime.zn) | `Runtime`: the program's command-line `arguments` and its thread count |
 | [`workers.zn`](lib/core/workers.zn) | `WorkerPool`, which runs many workers at once with a shared state its funnel writes, and `EventSource`, a timer a worker waits on |
-| [`math.zn`](lib/math/math.zn) | `sqrt`, `pow`, `sin` and the other trigonometric functions, `floor`/`ceil`/`trunc`, `min`/`max`, bit operations on `Int` and `I32`; the float functions also over `F32` |
+| [`math.zn`](lib/math/math.zn) | `sqrt`, `pow`, `sin` and the other trigonometric functions, `floor`/`ceil`/`trunc`, `min`/`max`, `rem`/`mod`, bit operations on `Int` and `I32`; the float functions also over `F32` |
 | [`regex/`](lib/regex/) | `compile`, which makes a `Regex`, and its `find`, `findAll`, `count`, `isMatch` and `captures`; `Match` and `Captures` |
 
-A program receives its console and runtime as `@program$console` and
-`@program$runtime`, and wraps them in `Console` and `Runtime` values. Code that
-the program does not pass them to cannot print or read the arguments.
+A program receives its console, runtime and filesystem as
+`@program$console`, `@program$runtime` and `@program$filesystem`, three
+separate capabilities, and wraps them in `Console`, `Runtime` and
+`Filesystem` values. Code that the program does not pass them to cannot
+print, read the arguments, or touch a file.
 
 The [specification](https://github.com/zane-lang/spec) states the rules these
 packages follow:
@@ -72,7 +78,7 @@ packages follow:
 for the control flow, [`generics.md`](https://github.com/zane-lang/spec/blob/main/spec/generics.md)
 for the containers, [`math.md`](https://github.com/zane-lang/spec/blob/main/spec/math.md)
 for `math`, and [`effects.md`](https://github.com/zane-lang/spec/blob/main/spec/effects.md)
-for the console and runtime.
+for the console, runtime and filesystem.
 
 ## Testing
 

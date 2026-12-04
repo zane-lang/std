@@ -69,6 +69,8 @@ computes them, so the last bits of a result may differ between systems:
 |---|---|
 | `abs(x)` | the magnitude; for the most negative value, that same value |
 | `min(a, b)`, `max(a, b)` | the lesser, the greater |
+| `rem(a, b)` | the remainder of `a / b`, which rounds toward zero: it has the sign of `a`, so `rem(~7, 2)` is -1 (`Int` only) |
+| `mod(a, b)` | the remainder that has the sign of `b`, or is 0: `mod(~7, 2)` is 1, as a clock counts round (`Int` only) |
 | `bitAnd(a, b)`, `bitOr(a, b)`, `bitXor(a, b)` | each bit set in both, in either, in exactly one |
 | `bitNot(x)` | every bit flipped |
 | `shiftLeft(x, n)` | the bits moved `n` places up, zeros filling in |
@@ -79,7 +81,8 @@ computes them, so the last bits of a result may differ between systems:
 | `leadingZeros(x)`, `trailingZeros(x)` | the number of zero bits above the highest set bit, or below the lowest set bit; the full width when `x` is zero |
 
 Shift and rotate counts are taken modulo the width, 64 for `Int` and 32 for
-`I32`.
+`I32`. A `b` of 0 makes `rem` and `mod` return `a`, since dividing by 0
+gives 0.
 
 ## In the spec
 

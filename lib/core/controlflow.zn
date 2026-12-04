@@ -23,6 +23,18 @@ Unit guard(condition Bool) {
 	return Unit();
 }
 
+/// Like `guard`, but runs `body` first when the condition is `true`, then
+/// ends the run of the block argument around the call: `guard(done) {
+/// console!print("skipped"); }`. `body` runs only when the run is about to
+/// end, and a `return` in it returns from the verb around the call.
+Unit guard(condition Bool, body @concepts$Block) {
+	@controlflow$branch(condition, {
+		@controlflow$branch(true, body);
+		@controlflow$exitFromCall();
+	});
+	return Unit();
+}
+
 Unit do(body @concepts$Block) {
 	@controlflow$branch(true, body);
 	return Unit();
@@ -33,6 +45,68 @@ Unit to(this Int, end Int, body @concepts$Block) mut {
 		@controlflow$branch(true, body);
 		this = this + Int(1);
 	});
+	return Unit();
+}
+
+/// Runs `body` once for each element of `values`, in order, with a copy of
+/// the element in this caller's own local, as `to` advances its `Int`:
+///
+/// ```zane
+/// name String = String("");
+/// name!in(names) {
+///     console!print(name);
+/// }
+/// ```
+///
+/// After the last run the local holds a copy of the last element, and when
+/// `values` is empty it keeps its value. A `guard` in `body` ends one run,
+/// and a `return` returns from the verb around the call. The call borrows
+/// `values`, so `body` may read it but not write it (memory.md §2.9.1).
+Unit in(this T Type, values List<T>, body @concepts$Block) mut {
+	i Int = Int(1);
+	i!to(values:size()) {
+		this = values[i];
+		@controlflow$branch(true, body);
+	}
+	return Unit();
+}
+Unit in(this T Type, values Array<T, n @concepts$Int>, body @concepts$Block) mut {
+	i Int = Int(1);
+	i!to(Int(n)) {
+		this = values[i];
+		@controlflow$branch(true, body);
+	}
+	return Unit();
+}
+/// For an `ArrayRef` of values; an `ArrayRef` of owners is walked by its
+/// positions, `i!to(values:size())`, since an owner is not copied.
+Unit in(this T Type, values ArrayRef<T, n @concepts$Int>, body @concepts$Block) mut {
+	i Int = Int(1);
+	i!to(Int(n)) {
+		this = values[i];
+		@controlflow$branch(true, body);
+	}
+	return Unit();
+}
+
+/// Runs `body` once for each position of `values`, from 1 to its size,
+/// with the position in this caller's own `Int`: `i!over(list) {
+/// list[i] ... }`. The call borrows `values`, so `body` may read it but not
+/// write it; to write each element, count with
+/// `i!to(values:size())`. The call borrows the position as well, so
+/// `body` may not write it either.
+Unit over(this Int, values List<T Type>, body @concepts$Block) mut {
+	this = Int(1);
+	this!to(values:size()) {
+		@controlflow$branch(true, body);
+	}
+	return Unit();
+}
+Unit over(this Int, values ListRef<T Type>, body @concepts$Block) mut {
+	this = Int(1);
+	this!to(values:size()) {
+		@controlflow$branch(true, body);
+	}
 	return Unit();
 }
 

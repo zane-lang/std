@@ -6,12 +6,32 @@ This page covers `core`'s four containers: `List`, `Array`, `ListRef` and `Array
 |---|---|---|---|
 | `List<T>` | grows and shrinks | values | yes: a `List` is a value |
 | `Array<T, n>` | fixed at `n` | values | yes |
-| `ListRef<T>` | grows and shrinks | owners of a reference type `T`, moved in and out | no: it is a reference type |
+| `ListRef<T>` | grows and shrinks | values copied in, owners of a reference type `T` moved in and out, or references | no: it is a reference type |
 | `ArrayRef<T, n>` | fixed at `n` | elements that stay in place | no: it is a reference type |
 
 Positions count from 1, so a container of `n` elements has positions `1` to
 `n`. Reading or writing a position outside that range stops the program with
 `index out of range`.
+
+Every container is built the same ways, as far as its being a value or a
+reference type allows. A list starts empty from its element type; any
+container takes an array literal, copying each element in; `fill` calls a
+lambda once per position, counted from 1; and the two reference containers
+take a literal of owners with `.roaming` and a literal of references with
+`.refs`:
+
+| Built with | `List` | `Array` | `ListRef` | `ArrayRef` |
+|---|---|---|---|---|
+| element type, empty | `List(Int)` | | `ListRef(Jar)` | |
+| array literal, copied | `List([a, b])` | `Array([a, b])` | `ListRef([a, b])` | `ArrayRef([a, b])` |
+| `fill` | `List.fill(Int(3), make)` | `Array.fill(3, make)` | `ListRef.fill(Int(3), make)` | `ArrayRef.fill(3, make)` |
+| literal of owners, moved in | | | `ListRef.roaming([x, y])` | `ArrayRef.roaming([x, y])` |
+| literal of references | | | `ListRef.refs([x, y])` | `ArrayRef.refs([x, y])` |
+
+A list's `fill` takes its count as an `Int`, since a list's size is known
+only when the program runs; an array's takes a number written in the
+source, since the size is part of the array's type. `List(n, value)` also
+makes `n` copies of one value.
 
 ## `List`
 
@@ -51,6 +71,7 @@ Unit main() {
 |---|---|
 | `List(T)` | an empty list of `T` |
 | `List(n, value)` | `n` copies of `value`, made in one block |
+| `List([a, b, …])`, `List(array)` | a list of the elements of an array literal or an `Array`, in order |
 | `l:size()` | the number of elements |
 | `l[i]` | the element at `i`, which may be assigned |
 | `l!push(value)` | adds `value` at the end |
@@ -63,12 +84,107 @@ Unit main() {
 | `l!sortBy(keys)` | for a `List<I32>` of positions in the `List<Int>` `keys`, counted from 1: sorts the positions by the key at each, ascending, keeping positions with equal keys in order |
 | `l:sameRange(start, other, otherStart, count)` | whether two ranges hold the same elements, for lists of integers, `U8` or `Bool` |
 | `l:hashRange(start, count)` | a hash of a range, for lists of integers |
+| `l:isEmpty()` | whether the list has no elements |
+| `l:first()`, `l:last()` | the first and the last element; on an empty list they stop the program |
+| `l!pop()` | takes out the last element and returns it |
+| `l!insert(i, value)` | puts `value` at `i`, shifting the elements from `i` on up; `i` may be one past the end |
+| `l!clear()` | takes out every element |
+| `l:indexOf(value)` | the first position holding `value`, or 0 |
+| `l:contains(value)` | whether some element is `value` |
+| `l:slice(start, count)` | a new list of `count` elements from `start`; a range outside the list stops the program |
+| `l:reversed()` | a new list of the elements in reverse order |
+| `a + b` | a new list of `a`'s elements, then `b`'s |
+| `l:map(f)` | a new list of what the lambda `f` returns for each element, in order |
+| `l:filter(f)` | a new list of the elements for which `f` returns `true` |
+| `l:any(f)`, `l:all(f)` | whether `f` returns `true` for some element, for every element |
 
 `appendRange`, `appendOwn` and `copyRange` are for elements that own no
 memory of their own, such as numbers.
 
 A `List` is a value, so copying a list copies its elements, and a value type
 may hold a `List` as a field.
+
+```zane
+package hello;
+
+import core$;
+
+Unit main() {
+	console Console(@program$console);
+	scores List<Int> = List([Int(7), Int(3), Int(9), Int(4)]);
+	high List<Int> = scores:filter(Bool(s Int) => 5 < s);
+	console!print(String(high:size()) + " high, the first " + String(high:first()));
+	labels List<String> = scores:map(String(s Int) => "#" + String(s));
+	console!print(labels:join(" "));
+	scores!insert(Int(1), Int(10));
+	console!print(String(scores:indexOf(Int(9))) + " " + String(scores:contains(Int(8))));
+	console!print(scores:slice(Int(2), Int(3)):reversed():map(String(s Int) => String(s)):join(","));
+	return Unit();
+}
+```
+
+```output
+2 high, the first 7
+#7 #3 #9 #4
+4 false
+9,3,7
+```
+
+`map`, `filter`, `any` and `all` take a lambda, which sees only the element
+it is given: a lambda captures nothing from the code around it.
+
+## Going through a container
+
+`x!in(values) { … }` runs its block once for each element of a `List`, an
+`Array` or an `ArrayRef` of values, first to last, with the element copied
+into the local `x`; an `ArrayRef` of owners is walked by position with
+`i!to(values:size())`, since an owner is not copied. `i!over(values) { … }`
+runs it once for each position of a `List` or a `ListRef`, with the position
+in `i`, which reaches an element without copying it and lines up lists that
+are read side by side:
+
+```zane
+package hello;
+
+import core$;
+
+Unit main() {
+	console Console(@program$console);
+	prices List<Int> = List([Int(12), Int(5), Int(30)]);
+	names List<String> = List([String("tea"), String("bun"), String("pie")]);
+	total Int(0);
+	price Int(0);
+	price!in(prices) {
+		total = total + price;
+	}
+	console!print("total " + String(total));
+
+	i Int(0);
+	i!over(prices) {
+		guard(prices[i] < 10);
+		console!print(names[i] + " " + String(prices[i]));
+	}
+
+	day String("");
+	day!in(Array([String("Mon"), String("Tue")])) {
+		console!print(day);
+	}
+	return Unit();
+}
+```
+
+```output
+total 47
+tea 12
+pie 30
+Mon
+Tue
+```
+
+The block runs as part of the calling function, so `return` in it returns
+from that function, and a `guard` in it skips to the next element. The call
+borrows the container, so the block reads it but does not write it; to write
+each element, count through the positions with `i!to(l:size())`.
 
 ## `Array`
 
@@ -128,6 +244,38 @@ Unit main() {
 
 ```output
 1 20
+```
+
+A `ListRef<&T>` holds references instead: `push` takes each one from an owner
+that stays where it is, or copies a reference, and `remove` and `swapRemove`
+hand the reference back. Each owner must outlive the list, so an owner
+declared in a block inside the list's block cannot go in.
+
+```zane
+package hello;
+
+import core$;
+
+type Jar = #struct {
+	beans Int;
+}
+Jar(beans Int) => init{ beans; }
+
+Unit main() {
+	console Console(@program$console);
+	small Jar(Int(1));
+	large Jar(Int(9));
+	picked ListRef<&Jar> = ListRef(&Jar);
+	picked!push(large);
+	picked!push(small);
+	first &Jar = picked!remove(Int(1));
+	console!print(String(first.beans) + " " + String(picked[Int(1)].beans));
+	return Unit();
+}
+```
+
+```output
+9 1
 ```
 
 ## `ArrayRef`

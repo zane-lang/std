@@ -45,6 +45,56 @@ next to a `String` operand of `+` or `==`. In a literal, `\n`, `\t`, `\r`,
 `\0` and `\\` are escapes, `\"` is a double quote, and `\%name` inserts the
 value of the `String` symbol `name`.
 
+## Working with text
+
+```zane
+package hello;
+
+import core$;
+
+Unit main() {
+	console Console(@program$console);
+	line String = String("  name=Ada; lang=Zane  "):trim();
+	fields List<String> = line:split("; ");
+	field String("");
+	field!in(fields) {
+		at Int = field:indexOf("=");
+		key String = field:slice(Int(1), at - 1);
+		value String = field:slice(at + 1, field:byteCount() - at);
+		console!print(key:toUpper() + " is " + value);
+	}
+	console!print(fields:join(" & "):replace("=", ": "));
+	console!print(String(line:startsWith("name")) + " " + String(String("apple") < "banana"));
+	return Unit();
+}
+```
+
+```output
+NAME is Ada
+LANG is Zane
+name: Ada & lang: Zane
+true true
+```
+
+| Verb | Effect |
+|---|---|
+| `s:isEmpty()` | whether the string has no bytes |
+| `s:slice(start, count)` | the `count` bytes from position `start`; a range outside the string stops the program |
+| `s:indexOf(needle)`, `s:indexOf(needle, from)` | the first position, from 1 or from `from`, where `needle` starts, or 0 |
+| `s:contains(needle)`, `s:startsWith(prefix)`, `s:endsWith(suffix)` | whether `needle` occurs in the string, starts it, ends it |
+| `s:split(separator)` | the parts between occurrences of `separator`: `"a,,b":split(",")` is `a`, an empty string and `b` |
+| `parts:join(separator)` | on a `List<String>`: its strings, with `separator` between each two |
+| `s:replace(old, new)` | every occurrence of `old` replaced by `new` |
+| `s:repeat(count)` | the string `count` times over |
+| `s:trim()` | without the spaces, tabs and line breaks at its start and end |
+| `s:toUpper()`, `s:toLower()` | with each ASCII letter made upper case, lower case |
+| `s:bytes()` | the bytes, as a `List<U8>` |
+| `a < b` | bytewise order: the first byte that differs decides, and a string that starts the other comes first; `>`, `<=` and `>=` follow |
+
+These count bytes, as `byteAt` does. A position or count that falls inside a
+character splits it, and `toUpper`, `toLower` and `trim` change and skip
+ASCII bytes only.
+
 ## Bytes
 
 A `String` is a sequence of bytes holding UTF-8. Positions count bytes from
@@ -113,3 +163,4 @@ Unit main() {
 ## Source
 
 [`lib/core/primitives.zn`](https://github.com/zane-lang/std/blob/main/lib/core/primitives.zn)
+and [`lib/core/text.zn`](https://github.com/zane-lang/std/blob/main/lib/core/text.zn)

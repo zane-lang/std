@@ -87,6 +87,15 @@ Unit add(this Jar, count Int) mut {
 	return Unit();
 }
 
+/// A key type of its own: a map key declares `hash` and `==`.
+type Point = struct {
+	x Int;
+	y Int;
+}
+Point(x Int, y Int) => init{ x; y; }
+Bool ==(left Point, right Point) => left.x == right.x and left.y == right.y;
+Int hash(this Point) => combineHash(this.x:hash(), this.y:hash());
+
 /// A worker's state: the number of steps taken, and the number of steps
 /// after which the worker stops.
 type Steps = struct {
@@ -431,6 +440,41 @@ Unit?@primitives$String main() {
 	checks!check(jars!swapRemove(Int(1)).beans == 20);
 	checks!check(jars:size() == 1);
 	checks!check(jars[Int(1)].beans == 3);
+	// ListRef<&T>: a list of references, each naming an owner kept elsewhere.
+	left Jar(Int(4));
+	right Jar(Int(5));
+	viaRight &Jar = right;
+	picked ListRef<&Jar> = ListRef(&Jar);
+	picked!push(left);
+	picked!push(viaRight);
+	picked!push(left);
+	checks!check(picked:size() == 3 and picked[Int(2)].beans == 5);
+	picked[Int(1)]!add(Int(10));
+	checks!check(left.beans == 14 and picked[Int(3)].beans == 14);
+	picked[Int(3)] = right;
+	checks!check(picked[Int(3)].beans == 5 and left.beans == 14);
+	takenRef &Jar = picked!remove(Int(1));
+	checks!check(takenRef.beans == 14 and picked:size() == 2);
+	checks!check(picked!swapRemove(Int(1)).beans == 5 and picked:size() == 1);
+	// Every container is built the same ways: from a literal, by `fill`, and
+	// for the reference containers with `.roaming` and `.refs`.
+	filledArray Array<Int, 3> = Array.fill(3, Int(i Int) => i * i);
+	checks!check(filledArray[Int(3)] == 9);
+	filledList List<Int> = List.fill(Int(4), Int(i Int) => i * 10);
+	checks!check(filledList:size() == 4 and filledList[Int(4)] == 40);
+	checks!check(List.fill(Int(0), Int(i Int) => i):isEmpty());
+	literalCells ListRef<Int> = ListRef([Int(7), Int(8), Int(9)]);
+	checks!check(literalCells:size() == 3 and literalCells[Int(3)] == 9);
+	literalJars ListRef<Jar> = ListRef.roaming([Jar(Int(6)), Jar(Int(7))]);
+	checks!check(literalJars[Int(2)].beans == 7);
+	literalJars!push(Jar(Int(8)));
+	checks!check(literalJars:size() == 3);
+	literalRefs ListRef<&Jar> = ListRef.refs([left, viaRight]);
+	checks!check(literalRefs[Int(1)].beans == 14 and literalRefs[Int(2)].beans == 5);
+	copiedRefs ListRef<&Jar> = ListRef([viaRight]);
+	checks!check(copiedRefs[Int(1)].beans == 5);
+	filledJars ListRef<Jar> = ListRef.fill(Int(3), ^Jar(i Int) => Jar(i));
+	checks!check(filledJars:size() == 3 and filledJars[Int(2)].beans == 2);
 	// I32 and F32: narrow scalars for compact storage.
 	big I32 = I32(2147483647);
 	checks!check(big + 1 < 0);
@@ -686,6 +730,261 @@ Unit?@primitives$String main() {
 	}
 	checks!check(Bool(true));
 
+	// A list from an array literal, and from an `Array` (issue #40).
+	do() {
+		made List<Int> = List([Int(3), Int(1), Int(2)]);
+		checks!check(made:size() == 3 and made[1] == 3 and made[3] == 2);
+		fixed Array<String, 2> = Array([String("a"), String("b")]);
+		fromFixed List<String> = List(fixed);
+		checks!check(fromFixed:size() == 2 and fromFixed[2] == "b");
+	}
+	// Iterating the elements of a list, an array and an `ArrayRef`, and the
+	// positions of a list (issue #41).
+	do() {
+		values List<Int> = List([Int(4), Int(5), Int(6)]);
+		total Int = Int(0);
+		v Int = Int(0);
+		v!in(values) {
+			total = total + v;
+		}
+		checks!check(total == 15 and v == 6);
+		joined String = String("");
+		piece String = String("");
+		piece!in(Array([String("x"), String("y")])) {
+			joined = joined + piece;
+		}
+		checks!check(joined == "xy");
+		product Int = Int(1);
+		f Int = Int(0);
+		f!in(ArrayRef([Int(2), Int(3)])) {
+			product = product * f;
+		}
+		checks!check(product == 6);
+		visits Int = Int(0);
+		nothing Int = Int(7);
+		nothing!in(List(Int)) {
+			visits = visits + 1;
+		}
+		checks!check(visits == 0 and nothing == 7);
+		positions Int = Int(0);
+		place Int = Int(0);
+		place!over(values) {
+			positions = positions * 10 + place;
+		}
+		checks!check(positions == 123);
+	}
+	// A guard with a block runs it before it ends the run (issue #42).
+	do() {
+		skipped String = String("");
+		kept String = String("");
+		n Int = Int(1);
+		n!to(Int(5)) {
+			guard(n == 2 or n == 4) {
+				skipped = skipped + String(n);
+			}
+			kept = kept + String(n);
+		}
+		checks!check(skipped == "24" and kept == "135");
+		never Bool = Bool(true);
+		do() {
+			guard(Bool(false)) {
+				never = Bool(false);
+			}
+		}
+		checks!check(never);
+	}
+	// The list helpers.
+	do() {
+		l List<Int> = List([Int(1), Int(2), Int(3)]);
+		l!insert(Int(1), Int(0));
+		l!insert(Int(5), Int(4));
+		l!insert(Int(3), Int(9));
+		letters List<String> = List(String);
+		letters!push("b");
+		letters!insert(Int(1), "a");
+		letters!insert(Int(3), "c");
+		checks!check(letters:join("") == "abc");
+		checks!check(l:size() == 6 and l[1] == 0 and l[3] == 9 and l[6] == 4);
+		checks!check(l:indexOf(Int(9)) == 3 and l:indexOf(Int(8)) == 0);
+		checks!check(l:contains(Int(4)) and ~l:contains(Int(5)));
+		checks!check(l:first() == 0 and l:last() == 4);
+		popped Int = l!pop();
+		checks!check(popped == 4 and l:size() == 5);
+		part List<Int> = l:slice(Int(2), Int(3));
+		checks!check(part:size() == 3 and part[1] == 1 and part[3] == 2);
+		checks!check(l:slice(Int(6), Int(0)):isEmpty());
+		back List<Int> = part:reversed();
+		checks!check(back[1] == 2 and back[3] == 1);
+		joinedList List<Int> = part + back;
+		checks!check(joinedList:size() == 6 and joinedList[4] == 2);
+		doubled List<Int> = part:map(Int(x Int) => x * 2);
+		checks!check(doubled[2] == 18);
+		texts List<String> = part:map(String(x Int) => String(x));
+		checks!check(texts:join("-") == "1-9-2");
+		odd List<Int> = l:filter(Bool(x Int) => ~(x / 2 * 2 == x));
+		checks!check(odd:size() == 3 and odd[1] == 1 and odd[2] == 9 and odd[3] == 3);
+		checks!check(l:any(Bool(x Int) => x == 9) and ~l:all(Bool(x Int) => 0 < x));
+		l!clear();
+		checks!check(l:isEmpty());
+	}
+	// A map.
+	do() {
+		ages Map<String, Int> = Map(String, Int);
+		checks!check(ages:isEmpty());
+		ages!set("ada", Int(36));
+		ages!set("alan", Int(41));
+		ages!set("grace", Int(85));
+		ages!set("ada", Int(37));
+		checks!check(ages:size() == 3 and ages["ada"] == 37 and ages:has("grace") and ~ages:has("bob"));
+		ages["alan"] = ages["alan"] + 1;
+		checks!check(ages:getOr("alan", Int(0)) == 42 and ages:getOr("bob", Int(0)) == 0);
+		missing Int = ages:get("bob") ?? Int(99);
+		checks!check(missing == 99);
+		copy Map<String, Int> = ages;
+		taken Int = ages!remove("ada") ?? Int(0);
+		checks!check(taken == 37 and ages:size() == 2 and copy:size() == 3);
+		checks!check(ages:keyAt(Int(1)) == "grace" and ages:valueAt(Int(2)) == 42);
+		checks!check(ages["grace"] == 85 and ages:position("grace") == 1 and ages["alan"] == 42);
+		notThere Int = ages!remove("ada") ?? Int(0);
+		checks!check(notThere == 0);
+		seen String = String("");
+		key String = String("");
+		key!in(copy:keys()) {
+			seen = seen + key + "=" + String(copy[key]) + ";";
+		}
+		checks!check(seen == "ada=37;alan=42;grace=85;");
+		sq Map<Int, Int> = Map(Int, Int);
+		q Int = Int(1);
+		q!to(Int(2000)) {
+			sq!set(q, q * q);
+		}
+		m Int = Int(1);
+		m!to(Int(1000)) {
+			gone Int = sq!remove(m * 2) ?? Int(0);
+		}
+		checks!check(sq:size() == 1000 and sq[Int(1999)] == 3996001 and ~sq:has(Int(1000)));
+		ages!clear();
+		checks!check(ages:isEmpty() and ~ages:has("alan"));
+		ages!set("alan", Int(1));
+		checks!check(ages:size() == 1 and ages["alan"] == 1);
+	}
+	// A map from a literal, and keys of other types.
+	do() {
+		lit Map<String, Int> = Map({ String("a"), Int(1); String("b"), Int(2); String("a"), Int(3); });
+		checks!check(lit:size() == 2 and lit["a"] == 3 and lit["b"] == 2 and lit:keyAt(Int(1)) == "a");
+		switches Map<Bool, String> = Map(Bool, String);
+		switches!set(Bool(true), "on");
+		switches!set(Bool(false), "off");
+		checks!check(switches[Bool(true)] == "on" and switches[Bool(false)] == "off");
+		checks!check(Int(5):hash() == I32(5):hash() and combineHash(Int(1), Int(2)) ~= combineHash(Int(2), Int(1)));
+		grid Map<Point, Int> = Map(Point, Int);
+		gx Int = Int(1);
+		gx!to(Int(30)) {
+			gy Int = Int(1);
+			gy!to(Int(30)) {
+				grid!set(Point(gx, gy), gx * 100 + gy);
+			}
+		}
+		checks!check(grid:size() == 900 and grid[Point(Int(7), Int(12))] == 712 and ~grid:has(Point(Int(31), Int(1))));
+		rx Int = Int(1);
+		rx!to(Int(30)) {
+			ry Int = Int(1);
+			ry!to(Int(30)) {
+				if(~(rx == ry)) {
+					dropped Int = grid!remove(Point(rx, ry)) ?? Int(0);
+				}
+			}
+		}
+		allThere Bool = grid:size() == 30;
+		d Int = Int(1);
+		d!to(Int(30)) {
+			allThere = allThere and grid:getOr(Point(d, d), Int(0)) == d * 101;
+		}
+		checks!check(allThere and ~grid:has(Point(Int(1), Int(2))));
+	}
+	// A map of owners.
+	do() {
+		pantry ^MapRef<String, Jar> = MapRef(String, Jar);
+		pantry!set("red", Jar(Int(1)));
+		pantry!set("blue", Jar(Int(2)));
+		pantry["red"]!add(Int(10));
+		checks!check(pantry:size() == 2 and pantry["red"].beans == 11 and pantry:has("blue"));
+		pantry!set("red", Jar(Int(5)));
+		checks!check(pantry:size() == 2 and pantry["red"].beans == 5);
+		taken ^Jar = pantry!remove("blue") ?? Jar(Int(0));
+		checks!check(taken.beans == 2 and pantry:size() == 1 and ~pantry:has("blue") and pantry:keyAt(Int(1)) == "red");
+		many Int = Int(1);
+		many!to(Int(500)) {
+			pantry!set(String(many), Jar(many));
+		}
+		few Int = Int(1);
+		few!to(Int(250)) {
+			out ^Jar = pantry!remove(String(few * 2)) ?? Jar(Int(0));
+		}
+		checks!check(pantry:size() == 251 and pantry["499"].beans == 499 and ~pantry:has("500"));
+		lit ^MapRef<String, Jar> = MapRef({ String("a"), Jar(Int(1)); String("b"), Jar(Int(2)); String("a"), Jar(Int(3)); });
+		checks!check(lit:size() == 2 and lit["a"].beans == 3 and lit["b"].beans == 2);
+		pantry!clear();
+		checks!check(pantry:isEmpty());
+	}
+	// The string helpers.
+	do() {
+		s String = String("  Hello, World\n"):trim();
+		checks!check(s == "Hello, World");
+		checks!check(s:toUpper() == "HELLO, WORLD" and s:toLower() == "hello, world");
+		checks!check(s:indexOf("World") == 8 and s:indexOf("o", Int(6)) == 9 and s:indexOf("x") == 0);
+		checks!check(s:contains("lo,") and s:startsWith("Hell") and s:endsWith("ld") and ~s:endsWith("Hello, World!"));
+		checks!check(s:slice(Int(1), Int(5)) == "Hello" and s:slice(Int(13), Int(0)) == "");
+		parts List<String> = String("a,b,,c"):split(",");
+		checks!check(parts:size() == 4 and parts[3] == "" and parts:join("|") == "a|b||c");
+		checks!check(String(""):split(","):size() == 1 and String("ab"):split(""):size() == 1);
+		checks!check(String("aXbXc"):replace("X", "--") == "a--b--c");
+		checks!check(String("ab"):repeat(Int(3)) == "ababab" and String("ab"):repeat(Int(0)) == "");
+		noTexts List<String> = List(String);
+		checks!check(noTexts:join(",") == "" and String(""):repeat(Int(4)) == "" and String("."):repeat(Int(300)):byteCount() == 300);
+		checks!check(String("-"):repeat(Int(200)):replace("-", "ab"):byteCount() == 400 and String("a-b"):replace("-", "") == "ab");
+		checks!check(String(" \t "):trim() == "" and String(""):isEmpty() and ~s:isEmpty());
+		checks!check(String("apple") < "banana" and ~(String("b") < "a") and String("ab") < "abc" and ~(String("ab") < "ab"));
+		checks!check(s:bytes():size() == 12 and String(s:bytes()) == s);
+	}
+	// The program's files.
+	do() {
+		fs Filesystem(@program$filesystem);
+		dir String = "core-test-" + String(@program$runtime:monotonicNanoseconds());
+		checks!check(~fs:exists(dir));
+		fs!makeDirectory(dir) ?? Unit();
+		checks!check(fs:isDirectory(dir) and ~fs:isFile(dir));
+		path String = dir + "/notes.txt";
+		fs!write(path, "one\r\ntwo\n") ?? Unit();
+		fs!append(path, "three") ?? Unit();
+		text String = fs:read(path) ?? String("");
+		checks!check(text == "one\r\ntwo\nthree" and fs:isFile(path));
+		lines List<String> = fs:readLines(path) ?? List(String);
+		checks!check(lines:join("+") == "one+two+three");
+		fs!write(path, "a\r\nb\r") ?? Unit();
+		alone List<String> = fs:readLines(path) ?? List(String);
+		checks!check(alone:size() == 2 and alone[1] == "a" and alone[2] == "b\r");
+		fs!rename(path, dir + "/b.txt") ?? Unit();
+		fs!write(dir + "/a.txt", "") ?? Unit();
+		names List<String> = fs:list(dir) ?? List(String);
+		checks!check(names:join(",") == "a.txt,b.txt");
+		reason String = String("");
+		unread String = fs:read(path) ? e {
+			reason = String(e);
+			resolve String("");
+		}
+		checks!check(reason == "not found");
+		full FileError = FileError.failed;
+		fs!removeDirectory(dir) ? e {
+			full = e;
+			resolve Unit();
+		}
+		checks!check(String(full) == "not empty");
+		fs!remove(dir + "/a.txt") ?? Unit();
+		fs!remove(dir + "/b.txt") ?? Unit();
+		fs!removeDirectory(dir) ?? Unit();
+		checks!check(~fs:exists(dir));
+	}
 	checks:finish() ? report {
 		abort report;
 	}

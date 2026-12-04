@@ -1,4 +1,4 @@
-zane-version v0.49
+zane-version v0.55
 version-pattern v*.+
 
 deps [
