@@ -686,6 +686,188 @@ Unit?@primitives$String main() {
 	}
 	checks!check(Bool(true));
 
+	// A list from an array literal, and from an `Array` (issue #40).
+	do() {
+		made List<Int> = List([Int(3), Int(1), Int(2)]);
+		checks!check(made:size() == 3 and made[1] == 3 and made[3] == 2);
+		fixed Array<String, 2> = Array([String("a"), String("b")]);
+		fromFixed List<String> = List(fixed);
+		checks!check(fromFixed:size() == 2 and fromFixed[2] == "b");
+	}
+	// Iterating the elements of a list, an array and an `ArrayRef`, and the
+	// positions of a list (issue #41).
+	do() {
+		values List<Int> = List([Int(4), Int(5), Int(6)]);
+		total Int = Int(0);
+		v Int = Int(0);
+		v!in(values) {
+			total = total + v;
+		}
+		checks!check(total == 15 and v == 6);
+		joined String = String("");
+		piece String = String("");
+		piece!in(Array([String("x"), String("y")])) {
+			joined = joined + piece;
+		}
+		checks!check(joined == "xy");
+		product Int = Int(1);
+		f Int = Int(0);
+		f!in(ArrayRef([Int(2), Int(3)])) {
+			product = product * f;
+		}
+		checks!check(product == 6);
+		visits Int = Int(0);
+		nothing Int = Int(7);
+		nothing!in(List(Int)) {
+			visits = visits + 1;
+		}
+		checks!check(visits == 0 and nothing == 7);
+		positions Int = Int(0);
+		place Int = Int(0);
+		place!over(values) {
+			positions = positions * 10 + place;
+		}
+		checks!check(positions == 123);
+	}
+	// A guard with a block runs it before it ends the run (issue #42).
+	do() {
+		skipped String = String("");
+		kept String = String("");
+		n Int = Int(1);
+		n!to(Int(5)) {
+			guard(n == 2 or n == 4) {
+				skipped = skipped + String(n);
+			}
+			kept = kept + String(n);
+		}
+		checks!check(skipped == "24" and kept == "135");
+		never Bool = Bool(true);
+		do() {
+			guard(Bool(false)) {
+				never = Bool(false);
+			}
+		}
+		checks!check(never);
+	}
+	// The list helpers.
+	do() {
+		l List<Int> = List([Int(1), Int(2), Int(3)]);
+		l!insert(Int(1), Int(0));
+		l!insert(Int(5), Int(4));
+		l!insert(Int(3), Int(9));
+		checks!check(l:size() == 6 and l[1] == 0 and l[3] == 9 and l[6] == 4);
+		checks!check(l:indexOf(Int(9)) == 3 and l:indexOf(Int(8)) == 0);
+		checks!check(l:contains(Int(4)) and ~l:contains(Int(5)));
+		checks!check(l:first() == 0 and l:last() == 4);
+		popped Int = l!pop();
+		checks!check(popped == 4 and l:size() == 5);
+		part List<Int> = l:slice(Int(2), Int(3));
+		checks!check(part:size() == 3 and part[1] == 1 and part[3] == 2);
+		checks!check(l:slice(Int(6), Int(0)):isEmpty());
+		back List<Int> = part:reversed();
+		checks!check(back[1] == 2 and back[3] == 1);
+		joinedList List<Int> = part + back;
+		checks!check(joinedList:size() == 6 and joinedList[4] == 2);
+		doubled List<Int> = part:map(Int(x Int) => x * 2);
+		checks!check(doubled[2] == 18);
+		texts List<String> = part:map(String(x Int) => String(x));
+		checks!check(texts:join("-") == "1-9-2");
+		odd List<Int> = l:filter(Bool(x Int) => ~(x / 2 * 2 == x));
+		checks!check(odd:size() == 3 and odd[1] == 1 and odd[2] == 9 and odd[3] == 3);
+		checks!check(l:any(Bool(x Int) => x == 9) and ~l:all(Bool(x Int) => 0 < x));
+		l!clear();
+		checks!check(l:isEmpty());
+	}
+	// A map.
+	do() {
+		ages Map<String, Int> = Map(String, Int);
+		checks!check(ages:isEmpty());
+		ages!set("ada", Int(36));
+		ages!set("alan", Int(41));
+		ages!set("grace", Int(85));
+		ages!set("ada", Int(37));
+		checks!check(ages:size() == 3 and ages["ada"] == 37 and ages:has("grace") and ~ages:has("bob"));
+		ages["alan"] = ages["alan"] + 1;
+		checks!check(ages:getOr("alan", Int(0)) == 42 and ages:getOr("bob", Int(0)) == 0);
+		missing Int = ages:get("bob") ?? Int(99);
+		checks!check(missing == 99);
+		copy Map<String, Int> = ages;
+		taken Int = ages!remove("ada") ?? Int(0);
+		checks!check(taken == 37 and ages:size() == 2 and copy:size() == 3);
+		checks!check(ages:keyAt(Int(1)) == "grace" and ages:valueAt(Int(2)) == 42);
+		notThere Int = ages!remove("ada") ?? Int(0);
+		checks!check(notThere == 0);
+		seen String = String("");
+		key String = String("");
+		key!in(copy:keys()) {
+			seen = seen + key + "=" + String(copy[key]) + ";";
+		}
+		checks!check(seen == "ada=37;alan=42;grace=85;");
+		sq Map<Int, Int> = Map(Int, Int);
+		q Int = Int(1);
+		q!to(Int(2000)) {
+			sq!set(q, q * q);
+		}
+		m Int = Int(1);
+		m!to(Int(1000)) {
+			gone Int = sq!remove(m * 2) ?? Int(0);
+		}
+		checks!check(sq:size() == 1000 and sq[Int(1999)] == 3996001 and ~sq:has(Int(1000)));
+		ages!clear();
+		checks!check(ages:isEmpty() and ~ages:has("alan"));
+	}
+	// The string helpers.
+	do() {
+		s String = String("  Hello, World\n"):trim();
+		checks!check(s == "Hello, World");
+		checks!check(s:toUpper() == "HELLO, WORLD" and s:toLower() == "hello, world");
+		checks!check(s:indexOf("World") == 8 and s:indexOf("o", Int(6)) == 9 and s:indexOf("x") == 0);
+		checks!check(s:contains("lo,") and s:startsWith("Hell") and s:endsWith("ld") and ~s:endsWith("Hello, World!"));
+		checks!check(s:slice(Int(1), Int(5)) == "Hello" and s:slice(Int(13), Int(0)) == "");
+		parts List<String> = String("a,b,,c"):split(",");
+		checks!check(parts:size() == 4 and parts[3] == "" and parts:join("|") == "a|b||c");
+		checks!check(String(""):split(","):size() == 1 and String("ab"):split(""):size() == 1);
+		checks!check(String("aXbXc"):replace("X", "--") == "a--b--c");
+		checks!check(String("ab"):repeat(Int(3)) == "ababab" and String("ab"):repeat(Int(0)) == "");
+		checks!check(String(" \t "):trim() == "" and String(""):isEmpty() and ~s:isEmpty());
+		checks!check(String("apple") < "banana" and ~(String("b") < "a") and String("ab") < "abc" and ~(String("ab") < "ab"));
+		checks!check(s:bytes():size() == 12 and String(s:bytes()) == s);
+	}
+	// The program's files.
+	do() {
+		files Files(@program$files);
+		dir String = "core-test-" + String(@program$runtime:monotonicNanoseconds());
+		checks!check(~files:exists(dir));
+		files!makeDirectory(dir) ?? Unit();
+		checks!check(files:isDirectory(dir) and ~files:isFile(dir));
+		path String = dir + "/notes.txt";
+		files!write(path, "one\r\ntwo\n") ?? Unit();
+		files!append(path, "three") ?? Unit();
+		text String = files:read(path) ?? String("");
+		checks!check(text == "one\r\ntwo\nthree" and files:isFile(path));
+		lines List<String> = files:readLines(path) ?? List(String);
+		checks!check(lines:join("+") == "one+two+three");
+		files!rename(path, dir + "/b.txt") ?? Unit();
+		files!write(dir + "/a.txt", "") ?? Unit();
+		names List<String> = files:list(dir) ?? List(String);
+		checks!check(names:join(",") == "a.txt,b.txt");
+		reason String = String("");
+		unread String = files:read(path) ? e {
+			reason = String(e);
+			resolve String("");
+		}
+		checks!check(reason == "not found");
+		full FileError = FileError.failed;
+		files!removeDirectory(dir) ? e {
+			full = e;
+			resolve Unit();
+		}
+		checks!check(String(full) == "not empty");
+		files!remove(dir + "/a.txt") ?? Unit();
+		files!remove(dir + "/b.txt") ?? Unit();
+		files!removeDirectory(dir) ?? Unit();
+		checks!check(~files:exists(dir));
+	}
 	checks:finish() ? report {
 		abort report;
 	}

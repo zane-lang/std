@@ -153,6 +153,13 @@ Unit?@primitives$String main() {
 	checks!check(sqrt(y) == 4.0 and min(y, 2.5) == 2.5 and max(2.5, y) == 16.0);
 	checks!check(bitAnd(I32(12), 10) == 8 and min(F32(1.5), 2.5) == 1.5);
 
+	// Remainders: `rem` follows the left operand's sign, `mod` the right's.
+	checks!check(rem(Int(7), Int(2)) == 1 and rem(~Int(7), Int(2)) == ~Int(1));
+	checks!check(rem(Int(7), ~Int(2)) == 1 and rem(Int(6), Int(3)) == 0);
+	checks!check(mod(~Int(7), Int(2)) == 1 and mod(Int(7), ~Int(2)) == ~Int(1));
+	checks!check(mod(~Int(6), Int(3)) == 0 and mod(Int(7), Int(3)) == 1);
+	checks!check(rem(17, 5) == 2 and mod(17, 5) == 2 and mod(x, 5) == 2);
+
 	checks:finish() ? report {
 		abort report;
 	}

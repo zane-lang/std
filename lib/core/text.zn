@@ -1,0 +1,196 @@
+package core;
+
+// String helpers
+/// Each works on a string's bytes, counting them from 1 as `byteAt` does.
+/// A string holds UTF-8 text by convention, which these keep whole as long
+/// as a position or a count does not split a character; `toUpper`,
+/// `toLower` and `trim` change and skip ASCII bytes only.
+
+/// Whether the string has no bytes.
+Bool isEmpty(this String) => this:byteCount() == 0;
+
+/// The string's bytes, in order.
+List<U8> bytes(this String) {
+	out List<U8> = List(U8);
+	i Int = Int(1);
+	i!to(this:byteCount()) {
+		out!push(this:byteAt(i));
+	}
+	return out;
+}
+
+/// The `count` bytes from position `start`. The range lies in the string,
+/// or the program stops (control-flow.md §5.2).
+String slice(this String, start Int, count Int) {
+	_guardRange(this:byteCount(), start, count);
+	out List<U8> = List(U8);
+	i Int = start;
+	i!to(start + count - 1) {
+		out!push(this:byteAt(i));
+	}
+	return String(out);
+}
+
+/// Whether position `at` starts a copy of `other`'s bytes.
+Bool _at(this String, at Int, other String) {
+	n Int = other:byteCount();
+	if(this:byteCount() < at + n - 1) {
+		return Bool(false);
+	}
+	i Int = Int(1);
+	i!to(n) {
+		if(~(this:byteAt(at + i - 1) == other:byteAt(i))) {
+			return Bool(false);
+		}
+	}
+	return Bool(true);
+}
+
+/// The first position from `from` where `needle` starts, or 0 when it does
+/// not occur there. An empty `needle` occurs at `from`.
+Int indexOf(this String, needle String, from Int) {
+	last Int = this:byteCount() - needle:byteCount() + 1;
+	i Int = from;
+	if(i < 1) {
+		i = Int(1);
+	}
+	i!to(last) {
+		if(this:_at(i, needle)) {
+			return i;
+		}
+	}
+	return Int(0);
+}
+/// The first position where `needle` starts, or 0.
+Int indexOf(this String, needle String) => this:indexOf(needle, Int(1));
+
+/// Whether `needle` occurs in the string, starts it, or ends it.
+Bool contains(this String, needle String) => 0 < this:indexOf(needle);
+Bool startsWith(this String, prefix String) => this:_at(Int(1), prefix);
+Bool endsWith(this String, suffix String) {
+	at Int = this:byteCount() - suffix:byteCount() + 1;
+	if(at < 1) {
+		return Bool(false);
+	}
+	return this:_at(at, suffix);
+}
+
+/// The parts of the string between occurrences of `separator`, in order:
+/// `"a,b,,c":split(",")` is `a`, `b`, an empty string and `c`. A string
+/// with no occurrence is one part. An empty separator makes the whole
+/// string one part.
+List<String> split(this String, separator String) {
+	text String = this;
+	parts List<String> = List(String);
+	n Int = separator:byteCount();
+	if(n == 0) {
+		parts!push(text);
+		return parts;
+	}
+	start Int = Int(1);
+	count Int = text:byteCount();
+	// At most one part for each byte, and one more.
+	@controlflow$repeat(count + 1, {
+		at Int = text:indexOf(separator, start);
+		if(at == 0) {
+			parts!push(text:slice(start, count - start + 1));
+			return parts;
+		}
+		parts!push(text:slice(start, at - start));
+		start = at + n;
+	});
+	return parts;
+}
+
+/// The strings of the list, with `separator` between each two.
+String join(this List<String>, separator String) {
+	out String = String("");
+	i Int = Int(1);
+	i!to(this:size()) {
+		if(1 < i) {
+			out = out + separator;
+		}
+		out = out + this[i];
+	}
+	return out;
+}
+
+/// The string with every occurrence of `old` replaced by `new`, from the
+/// first on, an occurrence never overlapping the occurrence before it. An empty
+/// `old` leaves the string as it is.
+String replace(this String, old String, new String) => this:split(old):join(new);
+
+/// The string `count` times over; empty when `count` is below 1.
+String repeat(this String, count Int) {
+	out String = String("");
+	@controlflow$repeat(count, {
+		out = out + this;
+	});
+	return out;
+}
+
+/// Whether the byte is a space, a tab, a line feed or a carriage return.
+Bool _space(b U8) => b == 32 or b == 9 or b == 10 or b == 13;
+
+/// The string without the spaces, tabs and line breaks at its start and
+/// end.
+String trim(this String) {
+	n Int = this:byteCount();
+	start Int = Int(1);
+	end Int = n;
+	@controlflow$repeat(n, {
+		if(start < end + 1) {
+			if(_space(this:byteAt(start))) {
+				start = start + 1;
+			}
+		}
+	});
+	@controlflow$repeat(n, {
+		if(start < end + 1) {
+			if(_space(this:byteAt(end))) {
+				end = end - 1;
+			}
+		}
+	});
+	return this:slice(start, end - start + 1);
+}
+
+/// The string with each ASCII letter made upper case, or lower case.
+String toUpper(this String) => this:_shifted(Int(97), Int(122), ~Int(32));
+String toLower(this String) => this:_shifted(Int(65), Int(90), Int(32));
+
+/// The string with each byte from `low` to `high` moved by `by`.
+String _shifted(this String, low Int, high Int, by Int) {
+	out List<U8> = List(U8);
+	i Int = Int(1);
+	i!to(this:byteCount()) {
+		b Int = Int(this:byteAt(i));
+		if(~(b < low) and ~(high < b)) {
+			b = b + by;
+		}
+		out!push(U8.wrap(b));
+	}
+	return String(out);
+}
+
+/// Bytewise order: the first byte that differs decides, and a string that
+/// starts the other comes first. With `<`, the derived `>`, `<=` and `>=`
+/// compare strings too (operators.md §4).
+Bool <(left String, right String) {
+	n Int = left:byteCount();
+	m Int = right:byteCount();
+	i Int = Int(1);
+	i!to(n) {
+		if(m < i) {
+			return Bool(false);
+		}
+		a U8 = left:byteAt(i);
+		b U8 = right:byteAt(i);
+		if(~(a == b)) {
+			return a < b;
+		}
+	}
+	return n < m;
+}
+Bool <(left String, right @concepts$String) => left < String(right);
+Bool <(left @concepts$String, right String) => String(left) < right;

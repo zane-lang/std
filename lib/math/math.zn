@@ -40,6 +40,21 @@ Int trailingZeros(value Int) => Int(@math$trailingZeros(value));
 Int abs(value Int) => Int(@math$abs(value));
 Int min(left Int, right Int) => Int(@math$min(left, right));
 Int max(left Int, right Int) => Int(@math$max(left, right));
+/// The remainder of dividing `left` by `right`, which division leaves when
+/// it rounds toward zero: it has the sign of `left`, as `rem(~7, 2)` is -1.
+/// A `right` of 0 gives `left`, since dividing by 0 gives 0 (operators.md
+/// §2.6).
+Int rem(left Int, right Int) => left - left / right * right;
+/// The remainder that has the sign of `right`, or is 0: `mod(~7, 2)` is 1.
+/// It counts round in steps of `right`, as a clock does. A `right` of 0
+/// gives `left`.
+Int mod(left Int, right Int) {
+	r Int = rem(left, right);
+	if(~(r == 0) and (r < 0) == ~(right < 0)) {
+		return r + right;
+	}
+	return r;
+}
 
 
 // Float: exact
@@ -163,6 +178,8 @@ F32 hypot(x F32, y F32) => F32(@math$hypot(x, y));
 /// `F32`, write `I32(7)`. A call with an operand of a declared type never uses
 /// these overloads.
 Int bitAnd(left @concepts$Int, right @concepts$Int) => bitAnd(Int(left), Int(right));
+Int rem(left @concepts$Int, right @concepts$Int) => rem(Int(left), Int(right));
+Int mod(left @concepts$Int, right @concepts$Int) => mod(Int(left), Int(right));
 Int bitOr(left @concepts$Int, right @concepts$Int) => bitOr(Int(left), Int(right));
 Int bitXor(left @concepts$Int, right @concepts$Int) => bitXor(Int(left), Int(right));
 Int bitNot(value @concepts$Int) => bitNot(Int(value));

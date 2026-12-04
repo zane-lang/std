@@ -1,0 +1,102 @@
+package core;
+
+// Map
+/// A map from keys of type `K` to values of type `V` (generics.md §8.7): a
+/// value type, copied whole like a `List`. A key is an `Int`, `I32`, `U8`,
+/// `Bool` or `String`, or a struct whose one field is one of them; a map of
+/// any other key type is a compile-time error where it is used. Finding,
+/// adding and removing a key take the same time however many keys the map
+/// holds.
+///
+/// The entries keep the order they were added in, except that removing an
+/// entry moves the last entry into its place. `keyAt` and `valueAt` read
+/// them by position in that order, counted from 1.
+type Map<K Type, V Type> = struct {
+	_keys List<K>;
+	_values List<V>;
+	_index @primitives$HashIndex;
+}
+/// An empty map: `Map(String, Int)`.
+Map<K, V>(K Type, V Type) => init{
+	_keys = List(K);
+	_values = List(V);
+	_index = @primitives$HashIndex();
+}
+
+/// The number of entries.
+Int size(this Map<K Type, V Type>) => this._keys:size();
+/// Whether the map has no entries.
+Bool isEmpty(this Map<K Type, V Type>) => this._keys:size() == 0;
+
+/// The position of `key` among the entries, counted from 1, or 0 when the
+/// map does not hold it.
+Int position(this Map<K Type, V Type>, key K) => Int(this._index:find(this._keys._value, key));
+
+/// Whether the map holds `key`.
+Bool has(this Map<K Type, V Type>, key K) => 0 < this:position(key);
+
+/// The value of `key`. A key the map does not hold stops the program, as a
+/// position outside a list does (control-flow.md §5.2); a value written to
+/// it replaces the key's value.
+(this Map<K Type, V Type>)[key K] => this._values[this:position(key)];
+
+/// The value of `key`, or an abort when the map does not hold it.
+V?Unit get(this Map<K Type, V Type>, key K) {
+	at Int = this:position(key);
+	if(at == 0) {
+		abort Unit();
+	}
+	return this._values[at];
+}
+
+/// The value of `key`, or `fallback` when the map does not hold it.
+V getOr(this Map<K Type, V Type>, key K, fallback V) {
+	at Int = this:position(key);
+	if(at == 0) {
+		return fallback;
+	}
+	return this._values[at];
+}
+
+/// Makes `value` the value of `key`: replaces the value when the map holds
+/// the key, and otherwise adds the entry after the last.
+Unit set(this Map<K Type, V Type>, key K, value V) mut {
+	at Int = this:position(key);
+	if(at == 0) {
+		this._keys!push(key);
+		this._values!push(value);
+		this._index!insertLast(this._keys._value);
+		return Unit();
+	}
+	this._values[at] = value;
+	return Unit();
+}
+
+/// Takes the entry of `key` out and returns its value, moving the last
+/// entry into its place; aborts when the map does not hold the key.
+V?Unit remove(this Map<K Type, V Type>, key K) mut {
+	at Int = this:position(key);
+	if(at == 0) {
+		abort Unit();
+	}
+	this._index!removeAt(this._keys._value, at._value);
+	gone K = this._keys!swapRemove(at);
+	return this._values!swapRemove(at);
+}
+
+/// Takes every entry out, leaving the map empty.
+Unit clear(this Map<K Type, V Type>) mut {
+	this._keys!clear();
+	this._values!clear();
+	this._index = @primitives$HashIndex();
+	return Unit();
+}
+
+/// The key and the value of the entry at `position`, counted from 1 in the
+/// entries' order; a position outside the map stops the program.
+K keyAt(this Map<K Type, V Type>, position Int) => this._keys[position];
+V valueAt(this Map<K Type, V Type>, position Int) => this._values[position];
+
+/// The keys and the values, in the entries' order.
+List<K> keys(this Map<K Type, V Type>) => this._keys;
+List<V> values(this Map<K Type, V Type>) => this._values;

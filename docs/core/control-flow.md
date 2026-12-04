@@ -8,8 +8,11 @@ This page covers `core`'s branching, loops and workers, which are ordinary funct
 | `chain!elif(condition) { … }` | on the `Bool` an `if` returned: runs the block when no earlier branch ran and `condition` holds |
 | `chain:else() { … }` | runs the block when no branch of the chain ran |
 | `guard(condition)` | ends the block it is called in when `condition` holds |
+| `guard(condition) { … }` | when `condition` holds, runs the block and then ends the block it is called in |
 | `do() { … }` | runs the block once |
 | `i!to(end) { … }` | runs the block for each value of `i` up to `end`, advancing `i` |
+| `x!in(values) { … }` | runs the block once for each element of a `List`, `Array` or `ArrayRef`, in order, with the element copied into `x` ([Containers](containers.md#going-through-a-container)) |
+| `i!over(values) { … }` | runs the block once for each position of a `List` or `ListRef`, from 1, with the position in `i` |
 | `s!work(step)` | calls `step` on `s` until `step` returns `false` |
 | `s!register(source, step)` | works like `work`, and calls `step` again only once the `EventSource` `source` is ready |
 | `s!setInterval(every, step)` | `register` on a timer: calls `step` each time the `Duration` `every` has passed since the timer was last ready |
@@ -40,6 +43,9 @@ Unit main() {
 	i Int(1);
 	i!to(Int(4)) {
 		guard(i == 2);
+		guard(i == 3) {
+			console!print("skip 3");
+		}
 		console!print("pass " + String(i));
 	}
 
@@ -56,10 +62,13 @@ Unit main() {
 ```output
 FizzBuzz
 pass 1
-pass 3
+skip 3
 pass 4
 countdown at 0
 ```
+
+A `guard`'s block runs only when the guard ends the run, so it can record
+or report why before the code that follows is skipped.
 
 A step is a lambda that takes the subject as `this` and is `mut`, so it can
 change the subject. `work`, `register` and `setInterval` take no block, so
