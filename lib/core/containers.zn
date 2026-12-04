@@ -8,6 +8,11 @@ type Array<T Type, n @concepts$Int> = struct {
 Array<T, n>(values @concepts$Array<T Type, n @concepts$Int>) => init{
 	_value = @primitives$Array(values);
 }
+/// Builds an `Array` of `T` from an array literal whose elements convert to
+/// `T`, so bare literals need no wrapping: `Array([1, 2, 3, 10], Int)`.
+Array<T, n>(values @concepts$Array<T, n @concepts$Int>, T Type) => init{
+	_value = @primitives$Array(values);
+}
 /// Builds an `Array` of `n` values by calling `make` once per position, in
 /// order, with the position counted from 1:
 /// `Array.fill(3, Int(i Int) => i * i)` holds 1, 4 and 9.
@@ -27,6 +32,11 @@ type ArrayRef<T Type, n @concepts$Int> = #struct {
 /// elements are values, or `&` values for an `ArrayRef<&T, n>` (generics.md
 /// §8.4).
 ArrayRef<T, n>(values @concepts$Array<T Type, n @concepts$Int>) => init{
+	_value = @primitives$ArrayRef(values);
+}
+/// Builds an `ArrayRef` of `T` from an array literal whose elements convert
+/// to `T`: `ArrayRef([1, 2, 3], Int)`.
+ArrayRef<T, n>(values @concepts$Array<T, n @concepts$Int>, T Type) => init{
 	_value = @primitives$ArrayRef(values);
 }
 /// Builds an `ArrayRef` of owners from an array literal by taking each
@@ -73,6 +83,11 @@ List<T>(n Int, value T Type) {
 /// A list of the elements of an array literal, in order:
 /// `List([Int(1), Int(2), Int(3)])`. The elements are copied in.
 List<T>(values @concepts$Array<T Type, n @concepts$Int>) => init{
+	_value = @primitives$List(values);
+}
+/// A list of `T` from an array literal whose elements convert to `T`, in
+/// order: `List([1, 2, 3], Int)`.
+List<T>(values @concepts$Array<T, n @concepts$Int>, T Type) => init{
 	_value = @primitives$List(values);
 }
 /// A list of `n` elements made by calling `make` once per position, in
@@ -283,6 +298,11 @@ ListRef<T>(T Type) => init{
 /// order. The elements are values, or `&` values for a `ListRef<&T>`
 /// (generics.md §8.5).
 ListRef<T>(values @concepts$Array<T Type, n @concepts$Int>) => init{
+	_value = @primitives$ListRef(values);
+}
+/// Builds a `ListRef` of `T` from an array literal whose elements convert to
+/// `T`, in order: `ListRef([1, 2, 3], Int)`.
+ListRef<T>(values @concepts$Array<T, n @concepts$Int>, T Type) => init{
 	_value = @primitives$ListRef(values);
 }
 /// Builds a `ListRef` of owners from an array literal by taking each
