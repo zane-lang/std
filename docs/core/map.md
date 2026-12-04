@@ -103,8 +103,12 @@ home
 false
 ```
 
-Equal keys must have equal hashes; two different keys may share one. The map
-scrambles a hash's bits itself, so a plain count is a good hash. A `Float` has
+Equal keys must have equal hashes; two different keys may share one. A key's
+`hash` and `==` must give the same answers for as long as the key is in the
+map: the map keeps each key's hash from when it went in, so a key whose
+`hash` reads an object through an `&` field may no longer be found once
+that object changes. The map scrambles a hash's bits itself, so a plain
+count is a good hash. A `Float` has
 no `hash`, because `0.0` and `-0.0` are equal but differ in their bits and a
 NaN equals nothing, so a map with `Float` keys is a compile-time error that
 names the missing `hash`.

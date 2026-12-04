@@ -905,6 +905,9 @@ Unit?@primitives$String main() {
 		checks!check(String(""):split(","):size() == 1 and String("ab"):split(""):size() == 1);
 		checks!check(String("aXbXc"):replace("X", "--") == "a--b--c");
 		checks!check(String("ab"):repeat(Int(3)) == "ababab" and String("ab"):repeat(Int(0)) == "");
+		noTexts List<String> = List(String);
+		checks!check(noTexts:join(",") == "" and String(""):repeat(Int(4)) == "" and String("."):repeat(Int(300)):byteCount() == 300);
+		checks!check(String("-"):repeat(Int(200)):replace("-", "ab"):byteCount() == 400 and String("a-b"):replace("-", "") == "ab");
 		checks!check(String(" \t "):trim() == "" and String(""):isEmpty() and ~s:isEmpty());
 		checks!check(String("apple") < "banana" and ~(String("b") < "a") and String("ab") < "abc" and ~(String("ab") < "ab"));
 		checks!check(s:bytes():size() == 12 and String(s:bytes()) == s);

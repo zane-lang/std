@@ -105,15 +105,17 @@ List<String> split(this String, separator String) {
 
 /// The strings of the list, with `separator` between each two.
 String join(this List<String>, separator String) {
-	out String = String("");
+	out List<U8> = List(U8);
+	gap List<U8> = separator:bytes();
 	i Int = Int(1);
 	i!to(this:size()) {
 		if(1 < i) {
-			out = out + separator;
+			out!appendRange(gap, Int(1), gap:size());
 		}
-		out = out + this[i];
+		part List<U8> = this[i]:bytes();
+		out!appendRange(part, Int(1), part:size());
 	}
-	return out;
+	return String(out);
 }
 
 /// The string with every occurrence of `old` replaced by `new`, from the
@@ -123,11 +125,12 @@ String replace(this String, old String, new String) => this:split(old):join(new)
 
 /// The string `count` times over; empty when `count` is below 1.
 String repeat(this String, count Int) {
-	out String = String("");
+	out List<U8> = List(U8);
+	piece List<U8> = this:bytes();
 	@controlflow$repeat(count, {
-		out = out + this;
+		out!appendRange(piece, Int(1), piece:size());
 	});
-	return out;
+	return String(out);
 }
 
 /// Whether the byte is a space, a tab, a line feed or a carriage return.

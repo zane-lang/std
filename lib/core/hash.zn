@@ -28,8 +28,9 @@ Int hash(this String) => this:hashBytes();
 /// swapping two different hashes almost always gives a different result.
 Int combineHash(first Int, second Int) => _mixed(_mixed(first) + second);
 
-/// The bits of `h` scrambled, so that hashes which differ in a few bits
-/// differ in all of them: SplitMix64's finalizer.
+/// The bits of `h` scrambled, so that flipping any one bit of `h` flips
+/// each bit of the result with a chance of about one half: SplitMix64's
+/// finalizer.
 Int _mixed(h Int) {
 	z Int = Int(@math$bitXor(h, @math$shiftRightLogical(h, Int(30))));
 	z = z * ~Int(4658895280553007687);

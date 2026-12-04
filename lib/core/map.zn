@@ -290,10 +290,17 @@ MapRef<K, V>(values @concepts$Map<K Type, V Type>) {
 	keys List<K> = List(K);
 	owners ^ListRef<V> = ListRef(V);
 	table _Slots = _Slots();
+	// Each value is taken from the end of a list, which moves nothing else:
+	// once into `flipped`, in reverse, and once out of it, in written order.
+	flipped @primitives$ListRef<V> = @primitives$ListRef(V);
+	@controlflow$repeat(items:size(), {
+		moved ^V = items!remove(items:size());
+		flipped!push(moved);
+	});
 	i Int = Int(1);
 	i!to(Int(written:size())) {
 		key K = written[i._value];
-		item ^V = items!remove(@primitives$I64(1));
+		item ^V = flipped!remove(flipped:size());
 		h Int = _mixed(key:hash());
 		at Int = table:_find(keys, key, h);
 		// The value goes in last, and replaces the earlier value by
