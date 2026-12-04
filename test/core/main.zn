@@ -440,6 +440,22 @@ Unit?@primitives$String main() {
 	checks!check(jars!swapRemove(Int(1)).beans == 20);
 	checks!check(jars:size() == 1);
 	checks!check(jars[Int(1)].beans == 3);
+	// ListRef<&T>: a list of references, each naming an owner kept elsewhere.
+	left Jar(Int(4));
+	right Jar(Int(5));
+	viaRight &Jar = right;
+	picked ListRef<&Jar> = ListRef(&Jar);
+	picked!push(left);
+	picked!push(viaRight);
+	picked!push(left);
+	checks!check(picked:size() == 3 and picked[Int(2)].beans == 5);
+	picked[Int(1)]!add(Int(10));
+	checks!check(left.beans == 14 and picked[Int(3)].beans == 14);
+	picked[Int(3)] = right;
+	checks!check(picked[Int(3)].beans == 5 and left.beans == 14);
+	takenRef &Jar = picked!remove(Int(1));
+	checks!check(takenRef.beans == 14 and picked:size() == 2);
+	checks!check(picked!swapRemove(Int(1)).beans == 5 and picked:size() == 1);
 	// I32 and F32: narrow scalars for compact storage.
 	big I32 = I32(2147483647);
 	checks!check(big + 1 < 0);

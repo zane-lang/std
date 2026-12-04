@@ -6,7 +6,7 @@ This page covers `core`'s four containers: `List`, `Array`, `ListRef` and `Array
 |---|---|---|---|
 | `List<T>` | grows and shrinks | values | yes: a `List` is a value |
 | `Array<T, n>` | fixed at `n` | values | yes |
-| `ListRef<T>` | grows and shrinks | owners of a reference type `T`, moved in and out | no: it is a reference type |
+| `ListRef<T>` | grows and shrinks | owners of a reference type `T`, moved in and out, or references | no: it is a reference type |
 | `ArrayRef<T, n>` | fixed at `n` | elements that stay in place | no: it is a reference type |
 
 Positions count from 1, so a container of `n` elements has positions `1` to
@@ -224,6 +224,38 @@ Unit main() {
 
 ```output
 1 20
+```
+
+A `ListRef<&T>` holds references instead: `push` takes each one from an owner
+that stays where it is, or copies a reference, and `remove` and `swapRemove`
+hand the reference back. Each owner must outlive the list, so an owner
+declared in a block inside the list's block cannot go in.
+
+```zane
+package hello;
+
+import core$;
+
+type Jar = #struct {
+	beans Int;
+}
+Jar(beans Int) => init{ beans; }
+
+Unit main() {
+	console Console(@program$console);
+	small Jar(Int(1));
+	large Jar(Int(9));
+	picked ListRef<&Jar> = ListRef(&Jar);
+	picked!push(large);
+	picked!push(small);
+	first &Jar = picked!remove(Int(1));
+	console!print(String(first.beans) + " " + String(picked[Int(1)].beans));
+	return Unit();
+}
+```
+
+```output
+9 1
 ```
 
 ## `ArrayRef`

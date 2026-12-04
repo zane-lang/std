@@ -269,6 +269,9 @@ ListRef<T>(T Type) => init{
 }
 
 Int size(this ListRef<T Type>) => Int(this._value:size());
+/// Adds `value` after the last element: an owner moves in, a value is copied
+/// in, and for a `ListRef<&T>` a reference is minted from a settled owner or
+/// copied, and its owner outlives the list (generics.md §8.5).
 Unit push(this ListRef<T Type>, value ^T) mut {
 	this._value!push(value);
 	return Unit();
