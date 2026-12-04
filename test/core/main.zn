@@ -87,6 +87,15 @@ Unit add(this Jar, count Int) mut {
 	return Unit();
 }
 
+/// A key type of its own: a map key declares `hash` and `==`.
+type Point = struct {
+	x Int;
+	y Int;
+}
+Point(x Int, y Int) => init{ x; y; }
+Bool ==(left Point, right Point) => left.x == right.x and left.y == right.y;
+Int hash(this Point) => combineHash(this.x:hash(), this.y:hash());
+
 /// A worker's state: the number of steps taken, and the number of steps
 /// after which the worker stops.
 type Steps = struct {
@@ -815,6 +824,67 @@ Unit?@primitives$String main() {
 		checks!check(sq:size() == 1000 and sq[Int(1999)] == 3996001 and ~sq:has(Int(1000)));
 		ages!clear();
 		checks!check(ages:isEmpty() and ~ages:has("alan"));
+		ages!set("alan", Int(1));
+		checks!check(ages:size() == 1 and ages["alan"] == 1);
+	}
+	// A map from a literal, and keys of other types.
+	do() {
+		lit Map<String, Int> = Map({ String("a"), Int(1); String("b"), Int(2); String("a"), Int(3); });
+		checks!check(lit:size() == 2 and lit["a"] == 3 and lit["b"] == 2 and lit:keyAt(Int(1)) == "a");
+		switches Map<Bool, String> = Map(Bool, String);
+		switches!set(Bool(true), "on");
+		switches!set(Bool(false), "off");
+		checks!check(switches[Bool(true)] == "on" and switches[Bool(false)] == "off");
+		checks!check(Int(5):hash() == I32(5):hash() and combineHash(Int(1), Int(2)) ~= combineHash(Int(2), Int(1)));
+		grid Map<Point, Int> = Map(Point, Int);
+		gx Int = Int(1);
+		gx!to(Int(30)) {
+			gy Int = Int(1);
+			gy!to(Int(30)) {
+				grid!set(Point(gx, gy), gx * 100 + gy);
+			}
+		}
+		checks!check(grid:size() == 900 and grid[Point(Int(7), Int(12))] == 712 and ~grid:has(Point(Int(31), Int(1))));
+		rx Int = Int(1);
+		rx!to(Int(30)) {
+			ry Int = Int(1);
+			ry!to(Int(30)) {
+				if(~(rx == ry)) {
+					dropped Int = grid!remove(Point(rx, ry)) ?? Int(0);
+				}
+			}
+		}
+		allThere Bool = grid:size() == 30;
+		d Int = Int(1);
+		d!to(Int(30)) {
+			allThere = allThere and grid:getOr(Point(d, d), Int(0)) == d * 101;
+		}
+		checks!check(allThere and ~grid:has(Point(Int(1), Int(2))));
+	}
+	// A map of owners.
+	do() {
+		pantry ^MapRef<String, Jar> = MapRef(String, Jar);
+		pantry!set("red", Jar(Int(1)));
+		pantry!set("blue", Jar(Int(2)));
+		pantry["red"]!add(Int(10));
+		checks!check(pantry:size() == 2 and pantry["red"].beans == 11 and pantry:has("blue"));
+		pantry!set("red", Jar(Int(5)));
+		checks!check(pantry:size() == 2 and pantry["red"].beans == 5);
+		taken ^Jar = pantry!remove("blue") ?? Jar(Int(0));
+		checks!check(taken.beans == 2 and pantry:size() == 1 and ~pantry:has("blue") and pantry:keyAt(Int(1)) == "red");
+		many Int = Int(1);
+		many!to(Int(500)) {
+			pantry!set(String(many), Jar(many));
+		}
+		few Int = Int(1);
+		few!to(Int(250)) {
+			out ^Jar = pantry!remove(String(few * 2)) ?? Jar(Int(0));
+		}
+		checks!check(pantry:size() == 251 and pantry["499"].beans == 499 and ~pantry:has("500"));
+		lit ^MapRef<String, Jar> = MapRef({ String("a"), Jar(Int(1)); String("b"), Jar(Int(2)); String("a"), Jar(Int(3)); });
+		checks!check(lit:size() == 2 and lit["a"].beans == 3 and lit["b"].beans == 2);
+		pantry!clear();
+		checks!check(pantry:isEmpty());
 	}
 	// The string helpers.
 	do() {

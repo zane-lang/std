@@ -56,7 +56,8 @@ Unit main() {
 | [`primitives.zn`](lib/core/primitives.zn) | `Unit`, `Bool`, `Int`, `Float`, `String`, and the narrow scalars `I32` and `F32` (compact storage; `Int` and `Float` stay the defaults), with their operators and conversions |
 | [`controlflow.zn`](lib/core/controlflow.zn) | `if`, `elif`, `else`, `guard` (with or without a block), `do`, the counting loop `to`, and `in` and `over`, which go through a container's elements and positions |
 | [`containers.zn`](lib/core/containers.zn) | `Array` and `List` (values; `List(n, value)` makes `n` copies of `value` in one block, `List([...])` a list of a literal's elements), `ArrayRef` and `ListRef` (for owners that must stay in place); a list's `insert`, `pop`, `indexOf`, `contains`, `slice`, `reversed`, `map`, `filter`, `any` and `all` |
-| [`map.zn`](lib/core/map.zn) | `Map<K, V>`, a hash map from keys to values that keeps the entries in the order they were added |
+| [`map.zn`](lib/core/map.zn) | `Map<K, V>`, a hash map from keys to values that keeps the entries in the order they were added, and `MapRef<K, V>` for values that are owners; both read a map literal |
+| [`hash.zn`](lib/core/hash.zn) | `hash` on `Int`, `I32`, `U8`, `Bool` and `String`, the verb a map key declares, and `combineHash` for a type that hashes its fields |
 | [`text.zn`](lib/core/text.zn) | `String`'s `split`, `join`, `indexOf`, `contains`, `startsWith`, `endsWith`, `slice`, `replace`, `trim`, `toUpper`, `toLower` and `repeat`, and bytewise `<` |
 | [`filesystem.zn`](lib/core/filesystem.zn) | `Filesystem`, which reads and writes files and directories, and `FileError` |
 | [`console.zn`](lib/core/console.zn) | `Console`, which prints |

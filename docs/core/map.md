@@ -1,6 +1,7 @@
 # Maps
 
-This page covers `Map`, `core`'s map from keys to values.
+This page covers `Map` and `MapRef`, `core`'s maps from keys to values,
+and the `hash` a key declares.
 
 A `Map<K, V>` holds entries, each a key of type `K` and its value of type
 `V`, and finds the entry of a key in the same time however many entries it
@@ -48,6 +49,7 @@ no more "to"
 | Verb | Effect |
 |---|---|
 | `Map(K, V)` | an empty map from `K` to `V` |
+| `Map({ k1, v1; k2, v2; })` | a map of a map literal's entries; a key written twice keeps the value written last |
 | `m:size()`, `m:isEmpty()` | the number of entries; whether there are none |
 | `m:has(key)` | whether the map holds `key` |
 | `m[key]` | the value of `key`, which may be assigned; a key the map does not hold stops the program |
@@ -60,20 +62,96 @@ no more "to"
 | `m:keyAt(i)`, `m:valueAt(i)` | the key and the value of the entry at position `i` |
 | `m:keys()`, `m:values()` | the keys and the values, as lists, in the entries' order |
 
-A key is an `Int`, `I32`, `U8`, `Bool` or `String`, or a struct whose one
-field is one of them. A map of any other key type, such as `Float`, is a
-compile-time error.
-
 The entries keep the order they were added in, except that `remove` moves the
 last entry into the removed entry's place. A `Map` is a value, like a `List`:
 copying a map copies its entries, and a value type may hold a `Map` as a
 field.
 
+## Keys
+
+A key's type declares `Int hash(this K)` and `==`. `core` declares `hash` on
+`Int`, `I32`, `U8`, `Bool` and `String`. A type of your own hashes its fields
+with `combineHash`, whose result depends on the order of its two arguments:
+
+```zane
+package hello;
+
+import core$;
+
+type Point = struct {
+	x Int;
+	y Int;
+}
+Point(x Int, y Int) => init{ x; y; }
+Bool ==(left Point, right Point) => left.x == right.x and left.y == right.y;
+Int hash(this Point) => combineHash(this.x:hash(), this.y:hash());
+
+Unit main() {
+	console Console(@program$console);
+	names Map<Point, String> = Map(Point, String);
+	names!set(Point(Int(0), Int(0)), "origin");
+	names!set(Point(Int(1), Int(2)), "home");
+	console!print(names[Point(Int(1), Int(2))]);
+	console!print(String(names:has(Point(Int(2), Int(1)))));
+	return Unit();
+}
+```
+
+```output
+home
+false
+```
+
+Equal keys must have equal hashes; two different keys may share one. The map
+scrambles a hash's bits itself, so a plain count is a good hash. A `Float` has
+no `hash`, because `0.0` and `-0.0` are equal but differ in their bits and a
+NaN equals nothing, so a map with `Float` keys is a compile-time error that
+names the missing `hash`.
+
+## Maps of owners
+
+A `MapRef<K, V>` holds values that may be owners of a reference type, as a
+`ListRef` does; the owners move in with `set` and out with `remove`. A
+`MapRef` is itself a reference type, with one owner, never copied.
+
+```zane
+package hello;
+
+import core$;
+
+type Jar = #struct {
+	beans Int;
+}
+Jar(beans Int) => init{ beans; }
+
+Unit main() {
+	console Console(@program$console);
+	jars ^MapRef<String, Jar> = MapRef({ String("red"), Jar(Int(1)); String("blue"), Jar(Int(2)); });
+	jars["red"].beans = jars["red"].beans + 10;
+	jars!set("green", Jar(Int(3)));
+	blue ^Jar = jars!remove("blue") ?? Jar(Int(0));
+	console!print(String(jars["red"].beans) + " " + String(blue.beans) + " " + String(jars:size()));
+	return Unit();
+}
+```
+
+```output
+11 2 2
+```
+
+A `MapRef` has the verbs of a `Map` except `get`, `getOr`, `valueAt` and
+`values`, which would copy a value out; `m[key]` reaches the value in place
+instead. `MapRef(K, V)` makes an empty one. Its values move as the map grows,
+so nothing may keep an `&` to one.
+
 ## In the spec
 
 [Generics](https://github.com/zane-lang/spec/blob/main/spec/generics.md): the
-`@primitives$HashIndex` a `Map` is built on.
+map literal and the intrinsics that read its entries, which `Map({ … })` and
+`MapRef({ … })` are built on.
 
 ## Source
 
 [`lib/core/map.zn`](https://github.com/zane-lang/std/blob/main/lib/core/map.zn)
+and
+[`lib/core/hash.zn`](https://github.com/zane-lang/std/blob/main/lib/core/hash.zn)

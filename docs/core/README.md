@@ -8,7 +8,7 @@ prefix.
 1. [Numbers](numbers.md): `Int`, `Float`, `I32`, `F32`, `U8`, their operators and conversions
 2. [Text](text.md): `String`, its bytes, and splitting, searching and trimming it
 3. [Containers](containers.md): `List`, `Array`, `ListRef`, `ArrayRef`, and going through them
-4. [Maps](map.md): `Map`, from keys to values
+4. [Maps](map.md): `Map` and `MapRef`, from keys to values, and `hash`
 5. [Control flow](control-flow.md): `if`, `elif`, `else`, `guard`, `do`, `to`, `in`, `over`, workers and `Duration`
 6. [Console and runtime](console.md): `Console`, `Runtime`, `Unit` and `Bool`
 7. [Filesystem](filesystem.md): `Filesystem`, which reads and writes files and directories

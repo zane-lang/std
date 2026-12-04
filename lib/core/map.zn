@@ -1,12 +1,151 @@
 package core;
 
+// The hash table behind Map and MapRef
+/// The positions of a map's keys, found by their hashes: `_slots` is a
+/// table of a power of two of slots, each 0 when empty or the position of
+/// a key in the map's list of keys, and `_hashes` holds each key's
+/// scrambled hash at the key's own position. A key is found by starting at
+/// the slot its hash picks and trying each next slot until the key or an
+/// empty slot (open addressing). The table is made anew, twice as large,
+/// before it is more than three quarters full.
+type _Slots = struct {
+	_hashes List<Int>;
+	_slots List<Int>;
+}
+_Slots() => init{
+	_hashes = List(Int);
+	_slots = List(Int);
+}
+
+/// The slot hash `h` starts at, counted from 1.
+Int _home(this _Slots, h Int) => Int(@math$bitAnd(h, this._slots:size() - 1)) + 1;
+/// The slot after `i`, the first after the last.
+Int _next(this _Slots, i Int) {
+	if(i == this._slots:size()) {
+		return Int(1);
+	}
+	return i + 1;
+}
+/// The number of steps from slot `from` forward to slot `to`, wrapping
+/// past the last slot to the first.
+Int _distance(from Int, to Int, count Int) {
+	if(to < from) {
+		return to - from + count;
+	}
+	return to - from;
+}
+
+/// The position of `key`, whose scrambled hash is `h`, among `keys`, or 0.
+Int _find(this _Slots, keys List<K Type>, key K, h Int) {
+	count Int = this._slots:size();
+	if(count == 0) {
+		return Int(0);
+	}
+	i Int = this:_home(h);
+	@controlflow$repeat(count, {
+		s Int = this._slots[i];
+		if(s == 0) {
+			return Int(0);
+		}
+		if(this._hashes[s] == h) {
+			if(keys[s] == key) {
+				return s;
+			}
+		}
+		i = this:_next(i);
+	});
+	return Int(0);
+}
+
+/// Puts `position` in the first empty slot from its hash's.
+Unit _place(this _Slots, position Int) mut {
+	i Int = this:_home(this._hashes[position]);
+	@controlflow$repeat(this._slots:size(), {
+		if(this._slots[i] == 0) {
+			this._slots[i] = position;
+			return Unit();
+		}
+		i = this:_next(i);
+	});
+	return Unit();
+}
+
+/// Records the key just pushed as the last of `count` keys, whose
+/// scrambled hash is `h`.
+Unit _added(this _Slots, h Int, count Int) mut {
+	hashed Int = h;
+	this._hashes!push(hashed);
+	if(this._slots:size() * 3 < count * 4) {
+		size Int = this._slots:size() * 2;
+		if(size < 8) {
+			size = Int(8);
+		}
+		this._slots = List(size, Int(0));
+		p Int = Int(1);
+		p!to(count) {
+			this!_place(p);
+		}
+		return Unit();
+	}
+	this!_place(count);
+	return Unit();
+}
+
+/// The slot that holds `position`.
+Int _slotOf(this _Slots, position Int) {
+	i Int = this:_home(this._hashes[position]);
+	@controlflow$repeat(this._slots:size(), {
+		if(this._slots[i] == position) {
+			return i;
+		}
+		i = this:_next(i);
+	});
+	return Int(0);
+}
+
+/// Empties slot `hole`, moving each later slot of its run back into the
+/// gap when its hash starts at or before the gap, so that no search stops
+/// early at it (backward-shift deletion).
+Unit _empty(this _Slots, hole Int) mut {
+	count Int = this._slots:size();
+	gap Int = hole;
+	j Int = this:_next(gap);
+	@controlflow$repeat(count, {
+		s Int = this._slots[j];
+		if(s == 0) {
+			this._slots[gap] = Int(0);
+			return Unit();
+		}
+		home Int = this:_home(this._hashes[s]);
+		if(~(_distance(home, j, count) < _distance(gap, j, count))) {
+			this._slots[gap] = s;
+			gap = j;
+		}
+		j = this:_next(j);
+	});
+	this._slots[gap] = Int(0);
+	return Unit();
+}
+
+/// Forgets position `at` of `count` keys, before the map's lists
+/// `swapRemove(at)`, which moves the last key into `at`.
+Unit _removing(this _Slots, at Int, count Int) mut {
+	this!_empty(this:_slotOf(at));
+	if(at < count) {
+		this._slots[this:_slotOf(count)] = at;
+	}
+	gone Int = this._hashes!swapRemove(at);
+	return Unit();
+}
+
+
 // Map
 /// A map from keys of type `K` to values of type `V` (generics.md §8.7): a
-/// value type, copied whole like a `List`. A key is an `Int`, `I32`, `U8`,
-/// `Bool` or `String`, or a struct whose one field is one of them; a map of
-/// any other key type is a compile-time error where it is used. Finding,
-/// adding and removing a key take the same time however many keys the map
-/// holds.
+/// value type, copied whole like a `List`. A key's type declares
+/// `Int hash(this K)` and `==` (hash.zn); a key type without them is a
+/// compile-time error where the map is used. Finding, adding and removing
+/// a key take the same time however many keys the map holds, as long as
+/// different keys mostly have different hashes.
 ///
 /// The entries keep the order they were added in, except that removing an
 /// entry moves the last entry into its place. `keyAt` and `valueAt` read
@@ -14,15 +153,14 @@ package core;
 type Map<K Type, V Type> = struct {
 	_keys List<K>;
 	_values List<V>;
-	_index @primitives$HashIndex;
+	_table _Slots;
 }
 /// An empty map: `Map(String, Int)`.
 Map<K, V>(K Type, V Type) => init{
 	_keys = List(K);
 	_values = List(V);
-	_index = @primitives$HashIndex();
+	_table = _Slots();
 }
-
 /// A map of a map literal's entries, added in written order, so a key
 /// written twice keeps the value written last:
 /// `Map({ String("a"), Int(1); String("b"), Int(2); })`.
@@ -37,7 +175,7 @@ Map<K, V>(values @concepts$Map<K Type, V Type>) {
 	return init{
 		_keys = map._keys;
 		_values = map._values;
-		_index = map._index;
+		_table = map._table;
 	}
 }
 
@@ -48,7 +186,7 @@ Bool isEmpty(this Map<K Type, V Type>) => this._keys:size() == 0;
 
 /// The position of `key` among the entries, counted from 1, or 0 when the
 /// map does not hold it.
-Int position(this Map<K Type, V Type>, key K) => Int(this._index:find(this._keys._value, key));
+Int position(this Map<K Type, V Type>, key K) => this._table:_find(this._keys, key, _mixed(key:hash()));
 
 /// Whether the map holds `key`.
 Bool has(this Map<K Type, V Type>, key K) => 0 < this:position(key);
@@ -79,11 +217,12 @@ V getOr(this Map<K Type, V Type>, key K, fallback V) {
 /// Makes `value` the value of `key`: replaces the value when the map holds
 /// the key, and otherwise adds the entry after the last.
 Unit set(this Map<K Type, V Type>, key K, value V) mut {
-	at Int = this:position(key);
+	h Int = _mixed(key:hash());
+	at Int = this._table:_find(this._keys, key, h);
 	if(at == 0) {
 		this._keys!push(key);
 		this._values!push(value);
-		this._index!insertLast(this._keys._value);
+		this._table!_added(h, this._keys:size());
 		return Unit();
 	}
 	this._values[at] = value;
@@ -97,7 +236,7 @@ V?Unit remove(this Map<K Type, V Type>, key K) mut {
 	if(at == 0) {
 		abort Unit();
 	}
-	this._index!removeAt(this._keys._value, at._value);
+	this._table!_removing(at, this._keys:size());
 	gone K = this._keys!swapRemove(at);
 	return this._values!swapRemove(at);
 }
@@ -106,7 +245,7 @@ V?Unit remove(this Map<K Type, V Type>, key K) mut {
 Unit clear(this Map<K Type, V Type>) mut {
 	this._keys!clear();
 	this._values!clear();
-	this._index = @primitives$HashIndex();
+	this._table = _Slots();
 	return Unit();
 }
 
@@ -124,8 +263,8 @@ List<V> values(this Map<K Type, V Type>) => this._values;
 /// A map from keys of type `K` to values of type `V` that may be owners of a
 /// reference type (generics.md §8.7), as a `ListRef` holds owners where a
 /// `List` holds values. A `MapRef` is itself a reference type: it has one
-/// owner and is never copied. Its keys are values, of the key types a `Map`
-/// takes.
+/// owner and is never copied. Its keys are values, of a type that declares
+/// `hash` and `==`, as a `Map`'s are.
 ///
 /// A value moves in with `set` and out with `remove`, and `m[key]` reaches
 /// it in place. The values move as the map grows, so nothing may hold an
@@ -134,13 +273,13 @@ List<V> values(this Map<K Type, V Type>) => this._values;
 type MapRef<K Type, V Type> = #struct {
 	_keys List<K>;
 	_values ListRef<V>;
-	_index @primitives$HashIndex;
+	_table _Slots;
 }
 /// An empty map: `MapRef(String, Jar)`.
 MapRef<K, V>(K Type, V Type) => init{
 	_keys = List(K);
 	_values = ListRef(V);
-	_index = @primitives$HashIndex();
+	_table = _Slots();
 }
 /// A map of a map literal's entries, added in written order, so a key
 /// written twice keeps the value written last; each value moves in.
@@ -149,18 +288,19 @@ MapRef<K, V>(values @concepts$Map<K Type, V Type>) {
 	items @primitives$ListRef<V> = @primitives$ListRef.values(values);
 	keys List<K> = List(K);
 	owners ^ListRef<V> = ListRef(V);
-	index @primitives$HashIndex = @primitives$HashIndex();
+	table _Slots = _Slots();
 	i Int = Int(1);
 	i!to(Int(written:size())) {
 		key K = written[i._value];
 		item ^V = items!remove(@primitives$I64(1));
-		at Int = Int(index:find(keys._value, key));
+		h Int = _mixed(key:hash());
+		at Int = table:_find(keys, key, h);
 		// The value goes in last, and replaces the earlier value by
 		// moving into its place.
 		owners!push(item);
 		if(at == 0) {
 			keys!push(key);
-			index!insertLast(keys._value);
+			table!_added(h, keys:size());
 		}
 		if(0 < at) {
 			replaced ^V = owners!swapRemove(at);
@@ -169,7 +309,7 @@ MapRef<K, V>(values @concepts$Map<K Type, V Type>) {
 	return init{
 		_keys = keys;
 		_values = owners;
-		_index = index;
+		_table = table;
 	}
 }
 
@@ -180,7 +320,7 @@ Bool isEmpty(this MapRef<K Type, V Type>) => this._keys:size() == 0;
 
 /// The position of `key` among the entries, counted from 1, or 0 when the
 /// map does not hold it.
-Int position(this MapRef<K Type, V Type>, key K) => Int(this._index:find(this._keys._value, key));
+Int position(this MapRef<K Type, V Type>, key K) => this._table:_find(this._keys, key, _mixed(key:hash()));
 
 /// Whether the map holds `key`.
 Bool has(this MapRef<K Type, V Type>, key K) => 0 < this:position(key);
@@ -193,14 +333,15 @@ Bool has(this MapRef<K Type, V Type>, key K) => 0 < this:position(key);
 /// Makes `value` the value of `key`, moving it in: replaces the value when
 /// the map holds the key, and otherwise adds the entry after the last.
 Unit set(this MapRef<K Type, V Type>, key K, value ^V) mut {
-	at Int = this:position(key);
+	h Int = _mixed(key:hash());
+	at Int = this._table:_find(this._keys, key, h);
 	// The value goes in last, and replaces the earlier value by moving
 	// into its place.
 	owner ^V = value;
 	this._values!push(owner);
 	if(at == 0) {
 		this._keys!push(key);
-		this._index!insertLast(this._keys._value);
+		this._table!_added(h, this._keys:size());
 		return Unit();
 	}
 	replaced ^V = this._values!swapRemove(at);
@@ -215,7 +356,7 @@ Unit set(this MapRef<K Type, V Type>, key K, value ^V) mut {
 	if(at == 0) {
 		abort Unit();
 	}
-	this._index!removeAt(this._keys._value, at._value);
+	this._table!_removing(at, this._keys:size());
 	gone K = this._keys!swapRemove(at);
 	return this._values!swapRemove(at);
 }
@@ -224,7 +365,7 @@ Unit set(this MapRef<K Type, V Type>, key K, value ^V) mut {
 Unit clear(this MapRef<K Type, V Type>) mut {
 	this._keys!clear();
 	this._values = ListRef(V);
-	this._index = @primitives$HashIndex();
+	this._table = _Slots();
 	return Unit();
 }
 

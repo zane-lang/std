@@ -1,0 +1,39 @@
+package core;
+
+// Hashing
+/// `hash` gives a value's hash: an `Int` that is equal for equal values,
+/// as `==` judges them. A type is a key of a `Map` or `MapRef` when it
+/// declares `hash` and `==`. Two different values may share a hash, so a
+/// hash need not be unique, and the map scrambles a hash's bits itself,
+/// so an `Int` may be its own hash.
+///
+/// `core` declares `hash` on `Int`, `I32`, `U8`, `Bool` and `String`. A
+/// float has none: `0.0` and `-0.0` are equal but differ in their bits,
+/// and a NaN equals nothing, so a float is no key.
+Int hash(this Int) => this;
+Int hash(this I32) => Int(this);
+Int hash(this U8) => Int(this);
+Int hash(this Bool) {
+	if(this) {
+		return Int(1);
+	}
+	return Int(0);
+}
+/// The same for equal strings within one run of the program, as
+/// `hashBytes` is.
+Int hash(this String) => this:hashBytes();
+
+/// A hash of two hashes, in order, for a type that hashes its fields:
+/// `combineHash(this.x:hash(), this.y:hash())`. Swapping the two gives a
+/// different hash.
+Int combineHash(first Int, second Int) => _mixed(_mixed(first) + second);
+
+/// The bits of `h` scrambled, so that hashes which differ in a few bits
+/// differ in all of them: SplitMix64's finalizer.
+Int _mixed(h Int) {
+	z Int = Int(@math$bitXor(h, @math$shiftRightLogical(h, Int(30))));
+	z = z * ~Int(4658895280553007687);
+	z = Int(@math$bitXor(z, @math$shiftRightLogical(z, Int(27))));
+	z = z * ~Int(7723592293110705685);
+	return Int(@math$bitXor(z, @math$shiftRightLogical(z, Int(31))));
+}
