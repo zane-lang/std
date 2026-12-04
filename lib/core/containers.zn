@@ -211,7 +211,7 @@ List<T> filter(this List<T Type>, keep Bool[T]) {
 	}
 	return out;
 }
-/// Whether `test` returns `true` for some element, and for every element.
+/// Whether `test` returns `true` for some element.
 Bool any(this List<T Type>, test Bool[T]) {
 	i Int = Int(1);
 	i!to(this:size()) {
@@ -221,6 +221,7 @@ Bool any(this List<T Type>, test Bool[T]) {
 	}
 	return Bool(false);
 }
+/// Whether `test` returns `true` for every element; `true` for an empty list.
 Bool all(this List<T Type>, test Bool[T]) {
 	i Int = Int(1);
 	i!to(this:size()) {

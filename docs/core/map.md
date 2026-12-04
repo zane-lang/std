@@ -24,8 +24,8 @@ Unit main() {
 	console!print(String(counts:size()) + " distinct words, \"be\" " + String(counts["be"]) + " times");
 	counts["or"] = Int(10);
 
-	i Int(0);
-	i!over(counts:keys()) {
+	i Int(1);
+	i!to(counts:size()) {
 		console!print(counts:keyAt(i) + " " + String(counts:valueAt(i)));
 	}
 

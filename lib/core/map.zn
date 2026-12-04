@@ -143,9 +143,11 @@ Unit _removing(this _Slots, at Int, count Int) mut {
 /// A map from keys of type `K` to values of type `V` (generics.md §8.7): a
 /// value type, copied whole like a `List`. A key's type declares
 /// `Int hash(this K)` and `==` (hash.zn); a key type without them is a
-/// compile-time error where the map is used. Finding, adding and removing
-/// a key take the same time however many keys the map holds, as long as
-/// different keys mostly have different hashes.
+/// compile-time error where the map is used. Finding and removing a key
+/// take the same time however many keys the map holds, as long as
+/// different keys mostly have different hashes: keys that share a hash are
+/// compared one by one. Adding one does too on average, since now and then
+/// the map grows and hashes every key again.
 ///
 /// The entries keep the order they were added in, except that removing an
 /// entry moves the last entry into its place. `keyAt` and `valueAt` read
