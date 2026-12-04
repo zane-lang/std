@@ -23,6 +23,24 @@ Map<K, V>(K Type, V Type) => init{
 	_index = @primitives$HashIndex();
 }
 
+/// A map of a map literal's entries, added in written order, so a key
+/// written twice keeps the value written last:
+/// `Map({ String("a"), Int(1); String("b"), Int(2); })`.
+Map<K, V>(values @concepts$Map<K Type, V Type>) {
+	keys @primitives$List<K> = @primitives$List.keys(values);
+	items @primitives$List<V> = @primitives$List.values(values);
+	map Map<K, V> = Map(K, V);
+	i Int = Int(1);
+	i!to(Int(keys:size())) {
+		map!set(keys[i._value], items[i._value]);
+	}
+	return init{
+		_keys = map._keys;
+		_values = map._values;
+		_index = map._index;
+	}
+}
+
 /// The number of entries.
 Int size(this Map<K Type, V Type>) => this._keys:size();
 /// Whether the map has no entries.
@@ -100,3 +118,119 @@ V valueAt(this Map<K Type, V Type>, position Int) => this._values[position];
 /// The keys and the values, in the entries' order.
 List<K> keys(this Map<K Type, V Type>) => this._keys;
 List<V> values(this Map<K Type, V Type>) => this._values;
+
+
+// MapRef
+/// A map from keys of type `K` to values of type `V` that may be owners of a
+/// reference type (generics.md §8.7), as a `ListRef` holds owners where a
+/// `List` holds values. A `MapRef` is itself a reference type: it has one
+/// owner and is never copied. Its keys are values, of the key types a `Map`
+/// takes.
+///
+/// A value moves in with `set` and out with `remove`, and `m[key]` reaches
+/// it in place. The values move as the map grows, so nothing may hold an
+/// `&` to one. The entries keep the order they were added in, except that
+/// removing an entry moves the last entry into its place.
+type MapRef<K Type, V Type> = #struct {
+	_keys List<K>;
+	_values ListRef<V>;
+	_index @primitives$HashIndex;
+}
+/// An empty map: `MapRef(String, Jar)`.
+MapRef<K, V>(K Type, V Type) => init{
+	_keys = List(K);
+	_values = ListRef(V);
+	_index = @primitives$HashIndex();
+}
+/// A map of a map literal's entries, added in written order, so a key
+/// written twice keeps the value written last; each value moves in.
+MapRef<K, V>(values @concepts$Map<K Type, V Type>) {
+	written @primitives$List<K> = @primitives$List.keys(values);
+	items @primitives$ListRef<V> = @primitives$ListRef.values(values);
+	keys List<K> = List(K);
+	owners ^ListRef<V> = ListRef(V);
+	index @primitives$HashIndex = @primitives$HashIndex();
+	i Int = Int(1);
+	i!to(Int(written:size())) {
+		key K = written[i._value];
+		item ^V = items!remove(@primitives$I64(1));
+		at Int = Int(index:find(keys._value, key));
+		// The value goes in last, and replaces the earlier value by
+		// moving into its place.
+		owners!push(item);
+		if(at == 0) {
+			keys!push(key);
+			index!insertLast(keys._value);
+		}
+		if(0 < at) {
+			replaced ^V = owners!swapRemove(at);
+		}
+	}
+	return init{
+		_keys = keys;
+		_values = owners;
+		_index = index;
+	}
+}
+
+/// The number of entries.
+Int size(this MapRef<K Type, V Type>) => this._keys:size();
+/// Whether the map has no entries.
+Bool isEmpty(this MapRef<K Type, V Type>) => this._keys:size() == 0;
+
+/// The position of `key` among the entries, counted from 1, or 0 when the
+/// map does not hold it.
+Int position(this MapRef<K Type, V Type>, key K) => Int(this._index:find(this._keys._value, key));
+
+/// Whether the map holds `key`.
+Bool has(this MapRef<K Type, V Type>, key K) => 0 < this:position(key);
+
+/// The value of `key`, in place. A key the map does not hold stops the
+/// program (control-flow.md §5.2); an owner written to it replaces the
+/// key's value.
+(this MapRef<K Type, V Type>)[key K] => this._values[this:position(key)];
+
+/// Makes `value` the value of `key`, moving it in: replaces the value when
+/// the map holds the key, and otherwise adds the entry after the last.
+Unit set(this MapRef<K Type, V Type>, key K, value ^V) mut {
+	at Int = this:position(key);
+	// The value goes in last, and replaces the earlier value by moving
+	// into its place.
+	owner ^V = value;
+	this._values!push(owner);
+	if(at == 0) {
+		this._keys!push(key);
+		this._index!insertLast(this._keys._value);
+		return Unit();
+	}
+	replaced ^V = this._values!swapRemove(at);
+	return Unit();
+}
+
+/// Takes the entry of `key` out and moves its value out to the caller,
+/// moving the last entry into its place; aborts when the map does not hold
+/// the key.
+^V?Unit remove(this MapRef<K Type, V Type>, key K) mut {
+	at Int = this:position(key);
+	if(at == 0) {
+		abort Unit();
+	}
+	this._index!removeAt(this._keys._value, at._value);
+	gone K = this._keys!swapRemove(at);
+	return this._values!swapRemove(at);
+}
+
+/// Takes every entry out, destroying each value, and leaves the map empty.
+Unit clear(this MapRef<K Type, V Type>) mut {
+	this._keys!clear();
+	this._values = ListRef(V);
+	this._index = @primitives$HashIndex();
+	return Unit();
+}
+
+/// The key of the entry at `position`, counted from 1 in the entries'
+/// order; a position outside the map stops the program.
+K keyAt(this MapRef<K Type, V Type>, position Int) => this._keys[position];
+
+/// The keys, in the entries' order.
+List<K> keys(this MapRef<K Type, V Type>) => this._keys;
