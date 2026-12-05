@@ -324,6 +324,19 @@ Unit?@primitives$String main() {
 	numbers[Int(2)] = Int(20);
 	checks!check(numbers[Int(2)] == 20);
 
+	// Containers from bare literals, with the element type passed.
+	tens Array<Int, 4> = Array([1, 2, 3, 10], Int);
+	checks!check(tens:size() == 4 and tens[Int(4)] == 10);
+	halves Array<Float, 2> = Array([0.5, 1.5], Float);
+	checks!check(halves[Int(2)] == 1.5);
+	tenRefs ArrayRef<Int, 3> = ArrayRef([7, 8, 9], Int);
+	checks!check(tenRefs[Int(1)] == 7);
+	tenList List<Int> = List([4, 5, 6], Int);
+	tenList!push(Int(7));
+	checks!check(tenList:size() == 4 and tenList[Int(3)] == 6);
+	tenListRef ListRef<Int> = ListRef([1, 2], Int);
+	checks!check(tenListRef[Int(2)] == 2);
+
 	// ArrayRef.
 	refs ArrayRef<Int, 3> = ArrayRef([Int(4), Int(5), Int(6)]);
 	checks!check(refs:size() == 3);
