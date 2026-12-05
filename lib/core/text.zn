@@ -81,23 +81,22 @@ Bool endsWith(this String, suffix String) {
 /// with no occurrence is one part. An empty separator makes the whole
 /// string one part.
 List<String> split(this String, separator String) {
-	text String = this;
 	parts List<String> = List(String);
 	n Int = separator:byteCount();
 	if(n == 0) {
-		parts!push(text);
+		parts!push(this);
 		return parts;
 	}
 	start Int = Int(1);
-	count Int = text:byteCount();
+	count Int = this:byteCount();
 	// At most one part for each byte, and one more.
 	@controlflow$repeat(count + 1, {
-		at Int = text:indexOf(separator, start);
+		at Int = this:indexOf(separator, start);
 		if(at == 0) {
-			parts!push(text:slice(start, count - start + 1));
+			parts!push(this:slice(start, count - start + 1));
 			return parts;
 		}
-		parts!push(text:slice(start, at - start));
+		parts!push(this:slice(start, at - start));
 		start = at + n;
 	});
 	return parts;
