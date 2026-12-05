@@ -73,8 +73,7 @@ Unit _place(this _Slots, position Int) mut {
 /// Records the key just pushed as the last of `count` keys, whose
 /// scrambled hash is `h`.
 Unit _added(this _Slots, h Int, count Int) mut {
-	hashed Int = h;
-	this._hashes!push(hashed);
+	this._hashes!push(h);
 	if(this._slots:size() * 3 < count * 4) {
 		size Int = this._slots:size() * 2;
 		if(size < 8) {
@@ -347,8 +346,7 @@ Unit set(this MapRef<K Type, V Type>, key K, value ^V) mut {
 	at Int = this._table:_find(this._keys, key, h);
 	// The value goes in last, and replaces the earlier value by moving
 	// into its place.
-	owner ^V = value;
-	this._values!push(owner);
+	this._values!push(value);
 	if(at == 0) {
 		this._keys!push(key);
 		this._table!_added(h, this._keys:size());
