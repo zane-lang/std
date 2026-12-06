@@ -25,8 +25,8 @@ Unit main() {
 	fs!append("notes/todo.txt", "write docs\n") ?? Unit();
 
 	lines List<String> = fs:readLines("notes/todo.txt") ?? List(String);
-	line String("");
-	line!in(lines) {
+	in(lines) {
+		(line);
 		console!print("- " + line);
 	}
 	names List<String> = fs:list("notes") ?? List(String);

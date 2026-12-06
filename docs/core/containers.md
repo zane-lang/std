@@ -51,8 +51,8 @@ import core$;
 Unit main() {
 	console Console(@program$console);
 	squares List<Int> = List(Int);
-	i Int(1);
-	i!to(Int(5)) {
+	loop(Int(5)) {
+		(i);
 		squares!push(i * i);
 	}
 	console!print(String(squares:size()) + " " + String(squares[Int(5)]));
@@ -143,13 +143,13 @@ it is given: a lambda captures nothing from the code around it.
 
 ## Going through a container
 
-`x!in(values) { … }` runs its block once for each element of a `List`, an
-`Array` or an `ArrayRef` of values, first to last, with the element copied
-into the local `x`; an `ArrayRef` of owners is walked by position with
-`i!to(values:size())`, since an owner is not copied. `i!over(values) { … }`
-runs it once for each position of a `List` or a `ListRef`, with the position
-in `i`, which reaches an element without copying it and lines up lists that
-are read side by side:
+`in(values) { (x); … }` runs its block once for each element of a `List`, an
+`Array`, an `ArrayRef` or a `ListRef`, first to last, and passes the element
+to the block's binder `x`. The binder borrows each element, so the call copies
+none, and an element of an `&` type reaches the binder as that reference. A
+block that needs each element's position walks the positions with
+`loop(values:size()) { (i); … }` and reads `values[i]`, which also lines up
+lists that are read side by side:
 
 ```zane
 package hello;
@@ -161,20 +161,20 @@ Unit main() {
 	prices List<Int> = List([Int(12), Int(5), Int(30)]);
 	names List<String> = List([String("tea"), String("bun"), String("pie")]);
 	total Int(0);
-	price Int(0);
-	price!in(prices) {
+	in(prices) {
+		(price);
 		total = total + price;
 	}
 	console!print("total " + String(total));
 
-	i Int(0);
-	i!over(prices) {
+	loop(prices:size()) {
+		(i);
 		guard(prices[i] < 10);
 		console!print(names[i] + " " + String(prices[i]));
 	}
 
-	day String("");
-	day!in(Array([String("Mon"), String("Tue")])) {
+	in(Array([String("Mon"), String("Tue")])) {
+		(day);
 		console!print(day);
 	}
 	return Unit();
@@ -192,7 +192,7 @@ Tue
 The block runs as part of the calling function, so `return` in it returns
 from that function, and a `guard` in it skips to the next element. The call
 borrows the container, so the block reads it but does not write it; to write
-each element, count through the positions with `i!to(l:size())`.
+each element, walk the positions with `loop(l:size())`.
 
 ## `Array`
 
@@ -208,8 +208,8 @@ Unit main() {
 	console Console(@program$console);
 	days Array<String, 3> = Array([String("Mon"), String("Tue"), String("Wed")]);
 	days[Int(3)] = String("Thu");
-	i Int(1);
-	i!to(days:size()) {
+	loop(days:size()) {
+		(i);
 		console!print(days[i]);
 	}
 	return Unit();

@@ -245,8 +245,8 @@ String _hex(value Int, width Int) {
 	}
 	digits List<U8> = List(U8);
 	top Int = Int(1);
-	i Int = Int(1);
-	i!to(Int(16)) {
+	loop(Int(16)) {
+		(i);
 		quotient Int = n / 16;
 		digit Int = quotient * 16 - n;
 		digits!push(_hexDigit(digit));
@@ -262,8 +262,8 @@ String _hex(value Int, width Int) {
 	if(value < 0) {
 		text!push(U8(45));
 	}
-	j Int = Int(1);
-	j!to(top) {
+	loop(top) {
+		(j);
 		text!push(digits[top - j + 1]);
 	}
 	return String(text);

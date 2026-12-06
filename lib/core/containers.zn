@@ -94,8 +94,8 @@ List<T>(values @concepts$Array<T, n @concepts$Int>, T Type) => init{
 /// one.
 List<T>.fill(n Int, make ^T Type[Int]) {
 	values @primitives$List<T> = @primitives$List(T);
-	i Int = Int(1);
-	i!to(n) {
+	loop(n) {
+		(i);
 		values!push(make(i));
 	}
 	return init{ _value = values; }
@@ -103,8 +103,8 @@ List<T>.fill(n Int, make ^T Type[Int]) {
 /// A list of the elements of an `Array`, in order.
 List<T>(values Array<T Type, n @concepts$Int>) {
 	list @primitives$List<T> = @primitives$List(T);
-	i Int = Int(1);
-	i!to(Int(n)) {
+	loop(Int(n)) {
+		(i);
 		list!push(values[i]);
 	}
 	return init{ _value = list; }
@@ -164,8 +164,8 @@ Unit insert(this List<T Type>, index Int, value T) mut {
 /// The position of the first element equal to `value`, counted from 1, or 0
 /// when there is none. For element types with `==`.
 Int indexOf(this List<T Type>, value T) {
-	i Int = Int(1);
-	i!to(this:size()) {
+	loop(this:size()) {
+		(i);
 		if(this[i] == value) {
 			return i;
 		}
@@ -179,8 +179,8 @@ Bool contains(this List<T Type>, value T) => 0 < this:indexOf(value);
 List<T> slice(this List<T Type>, start Int, count Int) {
 	out List<T> = List(T);
 	_guardRange(this:size(), start, count);
-	i Int = start;
-	i!to(start + count - 1) {
+	loop(start, start + count - 1) {
+		(i);
 		out!push(this[i]);
 	}
 	return out;
@@ -188,9 +188,9 @@ List<T> slice(this List<T Type>, start Int, count Int) {
 /// The elements in the opposite order.
 List<T> reversed(this List<T Type>) {
 	out List<T> = List(T);
-	i Int = Int(1);
 	n Int = this:size();
-	i!to(n) {
+	loop(n) {
+		(i);
 		out!push(this[n - i + 1]);
 	}
 	return out;
@@ -198,8 +198,8 @@ List<T> reversed(this List<T Type>) {
 /// The elements of `left`, then those of `right`.
 List<T> +(left List<T Type>, right List<T>) {
 	out List<T> = left;
-	i Int = Int(1);
-	i!to(right:size()) {
+	loop(right:size()) {
+		(i);
 		out!push(right[i]);
 	}
 	return out;
@@ -208,8 +208,8 @@ List<T> +(left List<T Type>, right List<T>) {
 /// it captures nothing (functions.md §7.4).
 List<U> map(this List<T Type>, f U Type[T]) {
 	out @primitives$List<U> = @primitives$List(U);
-	i Int = Int(1);
-	i!to(this:size()) {
+	loop(this:size()) {
+		(i);
 		out!push(f(this[i]));
 	}
 	return List._made(out);
@@ -217,8 +217,8 @@ List<U> map(this List<T Type>, f U Type[T]) {
 /// The elements for which `keep` returns `true`, in order.
 List<T> filter(this List<T Type>, keep Bool[T]) {
 	out List<T> = List(T);
-	i Int = Int(1);
-	i!to(this:size()) {
+	loop(this:size()) {
+		(i);
 		if(keep(this[i])) {
 			out!push(this[i]);
 		}
@@ -227,8 +227,8 @@ List<T> filter(this List<T Type>, keep Bool[T]) {
 }
 /// Whether `test` returns `true` for some element.
 Bool any(this List<T Type>, test Bool[T]) {
-	i Int = Int(1);
-	i!to(this:size()) {
+	loop(this:size()) {
+		(i);
 		if(test(this[i])) {
 			return Bool(true);
 		}
@@ -237,8 +237,8 @@ Bool any(this List<T Type>, test Bool[T]) {
 }
 /// Whether `test` returns `true` for every element; `true` for an empty list.
 Bool all(this List<T Type>, test Bool[T]) {
-	i Int = Int(1);
-	i!to(this:size()) {
+	loop(this:size()) {
+		(i);
 		if(~test(this[i])) {
 			return Bool(false);
 		}
@@ -321,8 +321,8 @@ ListRef<&T>.refs(values @concepts$Array<&T Type, n @concepts$Int>) => init{
 /// an empty list when `n` is below one.
 ListRef<T>.fill(n Int, make ^T Type[Int]) {
 	values ^@primitives$ListRef<T> = @primitives$ListRef(T);
-	i Int = Int(1);
-	i!to(n) {
+	loop(n) {
+		(i);
 		values!push(make(i));
 	}
 	return init{ _value = values; }

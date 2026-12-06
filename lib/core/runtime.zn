@@ -12,8 +12,8 @@ Runtime(runtime &@runtime$Runtime) => init{
 List<String> arguments(this Runtime) {
 	raw @primitives$List<@primitives$String> = this._runtime:arguments();
 	args List<String> = List(String);
-	i Int = Int(1);
-	i!to(Int(raw:size())) {
+	loop(Int(raw:size())) {
+		(i);
 		args!push(String(raw[i._value]));
 	}
 	return args;

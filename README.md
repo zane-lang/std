@@ -54,7 +54,7 @@ Unit main() {
 | File | What it declares |
 |---|---|
 | [`primitives.zn`](lib/core/primitives.zn) | `Unit`, `Bool`, `Int`, `Float`, `String`, and the narrow scalars `I32` and `F32` (compact storage; `Int` and `Float` stay the defaults), with their operators and conversions |
-| [`controlflow.zn`](lib/core/controlflow.zn) | `if`, `elif`, `else`, `guard` (with or without a block), `do`, the counting loop `to`, and `in` and `over`, which go through a container's elements and positions |
+| [`controlflow.zn`](lib/core/controlflow.zn) | `if`, `elif`, `else`, `guard` (with or without a block), `do`, `loop`, which passes a counter to its block, and `in`, which passes each element of a container |
 | [`containers.zn`](lib/core/containers.zn) | `Array` and `List` (values; `List(n, value)` makes `n` copies of `value` in one block), `ArrayRef` and `ListRef` (for owners that must stay in place, and for references), each built from a literal or by `fill`, and the reference containers with `.roaming` or `.refs` too; a list's `insert`, `pop`, `indexOf`, `contains`, `slice`, `reversed`, `map`, `filter`, `any` and `all` |
 | [`map.zn`](lib/core/map.zn) | `Map<K, V>`, a hash map from keys to values that keeps the entries in the order they were added until a removal moves the last entry into the gap, and `MapRef<K, V>` for values that are owners; both read a map literal |
 | [`hash.zn`](lib/core/hash.zn) | `hash` on `Int`, `I32`, `U8`, `Bool` and `String`, the verb a map key declares, and `combineHash` for a type that hashes its fields |

@@ -58,8 +58,8 @@ Unit?@primitives$String finish(this Checks) {
 }
 
 Int firstAbove(values List<Int>, limit Int) {
-	i Int = Int(1);
-	i!to(values:size()) {
+	loop(values:size()) {
+		(i);
 		if(limit < values[i]) {
 			return i;
 		}
@@ -115,8 +115,8 @@ Int relay(x T Type) => plusOne(x);
 Int sumOf(values @concepts$Array<Int, n @concepts$Int>) {
 	items List<Int> = List(values, Int);
 	sum Int = Int(0);
-	item Int = Int(0);
-	item!in(items) {
+	in(items) {
+		(item);
 		sum = sum + item;
 	}
 	return sum;
@@ -178,8 +178,7 @@ Unit add(this Tally, event Sent) mut {
 /// The pool's state once `events` events are applied, read while the
 /// workers run.
 Tally applied(pool WorkerPool<Sender, Tally, Sent>, events Int) {
-	i Int = Int(1);
-	i!to(Int(1000000000)) {
+	loop(Int(1000000000)) {
 		now Tally = pool:state();
 		if(now.events == events) {
 			return now;
@@ -215,8 +214,7 @@ Unit summing(this WorkerPool<Summer, Int, Int>, table &Threes) mut {
 
 /// The pool's state once it reaches `total`, read while the workers run.
 Int summed(pool WorkerPool<Summer, Int, Int>, total Int) {
-	i Int = Int(1);
-	i!to(Int(1000000000)) {
+	loop(Int(1000000000)) {
 		now Int = pool:state();
 		if(now == total) {
 			return now;
@@ -301,8 +299,8 @@ Unit?@primitives$String main() {
 	raw @primitives$List<@primitives$String> = @program$runtime:arguments();
 	checks!check(args:size() == Int(raw:size()));
 	same Bool = Bool(true);
-	k Int = Int(1);
-	k!to(args:size()) {
+	loop(args:size()) {
+		(k);
 		same = same and args[k] == String(raw[k]);
 	}
 	checks!check(same);
@@ -340,12 +338,53 @@ Unit?@primitives$String main() {
 		reached = Bool(true);
 	}
 	checks!check(reached);
+	// `loop` passes each pass its number, and a range both its ends
+	// (control-flow.md §3.4).
 	count Int = Int(0);
-	i Int = Int(1);
-	i!to(Int(10)) {
+	loop(Int(10)) {
+		(i);
 		count = count + i;
 	}
 	checks!check(count == 55);
+	passes Int = Int(0);
+	loop(Int(0)) {
+		passes = passes + 1;
+	}
+	loop(Int(0) - 2) {
+		passes = passes + 1;
+	}
+	checks!check(passes == 0);
+	digits Int = Int(0);
+	loop(Int(5), Int(7)) {
+		(d);
+		digits = digits * 10 + d;
+	}
+	checks!check(digits == 567);
+	loop(Int(0) - 1, Int(1)) {
+		(d);
+		digits = digits * 10 + d + 1;
+	}
+	checks!check(digits == 567012);
+	loop(Int(3), Int(2)) {
+		passes = passes + 1;
+	}
+	checks!check(passes == 0);
+	products Int = Int(0);
+	loop(Int(3)) {
+		(row);
+		loop(Int(4)) {
+			(column);
+			products = products + row * column;
+		}
+	}
+	checks!check(products == 60);
+	oddSum Int = Int(0);
+	loop(Int(5)) {
+		(n);
+		guard(n == 2 or n == 4);
+		oddSum = oddSum + n;
+	}
+	checks!check(oddSum == 9);
 	checks!printUnlessStopped(Bool(false));
 	checks!printUnlessStopped(Bool(true));
 
@@ -420,8 +459,8 @@ Unit?@primitives$String main() {
 	// List.
 	list List<Int> = List(Int);
 	checks!check(list:size() == 0);
-	j Int = Int(1);
-	j!to(Int(5)) {
+	loop(Int(5)) {
+		(j);
 		list!push(j * j);
 	}
 	checks!check(list:size() == 5);
@@ -573,8 +612,8 @@ Unit?@primitives$String main() {
 	checks!check(String(byte) == "200" and String(U8(0)) == "0");
 	checks!check(byte:hex() == "c8" and U8(10):hex() == "0a" and U8(0):hex() == "00" and U8(255):hex() == "ff");
 	bytes List<U8> = List(U8);
-	b Int = Int(0);
-	b!to(Int(299)) {
+	loop(Int(0), Int(299)) {
+		(b);
 		bytes!push(U8.wrap(b));
 	}
 	checks!check(bytes:size() == 300 and Int(bytes[Int(256)]) == 255 and Int(bytes[Int(258)]) == 1);
@@ -618,8 +657,8 @@ Unit?@primitives$String main() {
 	// copyRange: copying a range of another list over a range of this list,
 	// at either end of this list, and copying zero elements.
 	over List<Int> = List(Int);
-	o Int = Int(1);
-	o!to(6) { over!push(o * 10); }
+	loop(6) {
+		(o); over!push(o * 10); }
 	over!copyRange(2, tail, 1, 3);
 	checks!check(over[Int(1)] == 10 and over[Int(2)] == 3 and over[Int(3)] == 2 and over[Int(4)] == 3 and over[Int(5)] == 50);
 	over!copyRange(6, tail, 3, 1);
@@ -635,8 +674,8 @@ Unit?@primitives$String main() {
 	keys!push(Int(5));
 	keys!push(Int(1));
 	order List<I32> = List(I32);
-	at Int = Int(1);
-	at!to(5) { order!push(I32.wrap(at)); }
+	loop(5) {
+		(at); order!push(I32.wrap(at)); }
 	order!sortBy(keys);
 	checks!check(Int(order[Int(1)]) == 5 and Int(order[Int(2)]) == 2 and Int(order[Int(3)]) == 1);
 	checks!check(Int(order[Int(4)]) == 4 and Int(order[Int(5)]) == 3);
@@ -739,8 +778,8 @@ Unit?@primitives$String main() {
 			this!add(event);
 			return Unit();
 		});
-		id Int = Int(1);
-		id!to(Int(10)) {
+		loop(Int(10)) {
+			(id);
 			pool!start(Sender(id, id), Bool(this Sender, shared Tally, publish Unit[Sent]) mut {
 				this.sent = this.sent + 1;
 				publish(Sent(this.id, this.sent));
@@ -752,8 +791,7 @@ Unit?@primitives$String main() {
 	}
 	do() {
 		counters WorkerPool<Steps, Unit, Unit> = WorkerPool(Steps);
-		started Int = Int(1);
-		started!to(Int(3)) {
+		loop(Int(3)) {
 			counters!start(Steps(100000), Bool(this Steps) mut {
 				this.taken = this.taken + 1;
 				return this.taken < this.limit;
@@ -761,8 +799,8 @@ Unit?@primitives$String main() {
 		}
 		seen List<Steps> = counters:elements();
 		whole Bool = seen:size() <= 3;
-		read Int = Int(1);
-		read!to(seen:size()) {
+		loop(seen:size()) {
+			(read);
 			whole = whole and seen[read].taken <= seen[read].limit;
 		}
 		checks!check(whole);
@@ -795,37 +833,53 @@ Unit?@primitives$String main() {
 		fromFixed List<String> = List(fixed);
 		checks!check(fromFixed:size() == 2 and fromFixed[2] == "b");
 	}
-	// Iterating the elements of a list, an array and an `ArrayRef`, and the
-	// positions of a list (issue #41).
+	// Iterating the elements of a list, an array, an `ArrayRef` and a
+	// `ListRef`, and the positions of a list (control-flow.md §3.4).
 	do() {
 		values List<Int> = List([Int(4), Int(5), Int(6)]);
 		total Int = Int(0);
-		v Int = Int(0);
-		v!in(values) {
+		sequence Int = Int(0);
+		in(values) {
+			(v);
 			total = total + v;
+			sequence = sequence * 10 + v;
 		}
-		checks!check(total == 15 and v == 6);
+		checks!check(total == 15 and sequence == 456);
+		letters List<String> = List([String("a"), String("b"), String("c")]);
+		spelled String = String("");
+		in(letters) {
+			(letter);
+			guard(letter == "b");
+			spelled = spelled + letter;
+		}
+		checks!check(spelled == "ac");
 		joined String = String("");
-		piece String = String("");
-		piece!in(Array([String("x"), String("y")])) {
+		in(Array([String("x"), String("y")])) {
+			(piece);
 			joined = joined + piece;
 		}
 		checks!check(joined == "xy");
 		product Int = Int(1);
-		f Int = Int(0);
-		f!in(ArrayRef([Int(2), Int(3)])) {
+		in(ArrayRef([Int(2), Int(3)])) {
+			(f);
 			product = product * f;
 		}
 		checks!check(product == 6);
+		shared ListRef<Int> = ListRef([Int(7), Int(8)]);
+		sum Int = Int(0);
+		in(shared) {
+			(s);
+			sum = sum + s;
+		}
+		checks!check(sum == 15);
 		visits Int = Int(0);
-		nothing Int = Int(7);
-		nothing!in(List(Int)) {
+		in(List(Int)) {
 			visits = visits + 1;
 		}
-		checks!check(visits == 0 and nothing == 7);
+		checks!check(visits == 0);
 		positions Int = Int(0);
-		place Int = Int(0);
-		place!over(values) {
+		loop(values:size()) {
+			(place);
 			positions = positions * 10 + place;
 		}
 		checks!check(positions == 123);
@@ -834,8 +888,8 @@ Unit?@primitives$String main() {
 	do() {
 		skipped String = String("");
 		kept String = String("");
-		n Int = Int(1);
-		n!to(Int(5)) {
+		loop(Int(5)) {
+			(n);
 			guard(n == 2 or n == 4) {
 				skipped = skipped + String(n);
 			}
@@ -905,18 +959,18 @@ Unit?@primitives$String main() {
 		notThere Int = ages!remove("ada") ?? Int(0);
 		checks!check(notThere == 0);
 		seen String = String("");
-		key String = String("");
-		key!in(copy:keys()) {
+		in(copy:keys()) {
+			(key);
 			seen = seen + key + "=" + String(copy[key]) + ";";
 		}
 		checks!check(seen == "ada=37;alan=42;grace=85;");
 		sq Map<Int, Int> = Map(Int, Int);
-		q Int = Int(1);
-		q!to(Int(2000)) {
+		loop(Int(2000)) {
+			(q);
 			sq!set(q, q * q);
 		}
-		m Int = Int(1);
-		m!to(Int(1000)) {
+		loop(Int(1000)) {
+			(m);
 			gone Int = sq!remove(m * 2) ?? Int(0);
 		}
 		checks!check(sq:size() == 1000 and sq[Int(1999)] == 3996001 and ~sq:has(Int(1000)));
@@ -944,26 +998,26 @@ Unit?@primitives$String main() {
 		checks!check(switches[Bool(true)] == "on" and switches[Bool(false)] == "off");
 		checks!check(Int(5):hash() == I32(5):hash() and combineHash(Int(1), Int(2)) ~= combineHash(Int(2), Int(1)));
 		grid Map<Point, Int> = Map(Point, Int);
-		gx Int = Int(1);
-		gx!to(Int(30)) {
-			gy Int = Int(1);
-			gy!to(Int(30)) {
+		loop(Int(30)) {
+			(gx);
+			loop(Int(30)) {
+				(gy);
 				grid!set(Point(gx, gy), gx * 100 + gy);
 			}
 		}
 		checks!check(grid:size() == 900 and grid[Point(Int(7), Int(12))] == 712 and ~grid:has(Point(Int(31), Int(1))));
-		rx Int = Int(1);
-		rx!to(Int(30)) {
-			ry Int = Int(1);
-			ry!to(Int(30)) {
+		loop(Int(30)) {
+			(rx);
+			loop(Int(30)) {
+				(ry);
 				if(~(rx == ry)) {
 					dropped Int = grid!remove(Point(rx, ry)) ?? Int(0);
 				}
 			}
 		}
 		allThere Bool = grid:size() == 30;
-		d Int = Int(1);
-		d!to(Int(30)) {
+		loop(Int(30)) {
+			(d);
 			allThere = allThere and grid:getOr(Point(d, d), Int(0)) == d * 101;
 		}
 		checks!check(allThere and ~grid:has(Point(Int(1), Int(2))));
@@ -979,12 +1033,12 @@ Unit?@primitives$String main() {
 		checks!check(pantry:size() == 2 and pantry["red"].beans == 5);
 		taken ^Jar = pantry!remove("blue") ?? Jar(Int(0));
 		checks!check(taken.beans == 2 and pantry:size() == 1 and ~pantry:has("blue") and pantry:keyAt(Int(1)) == "red");
-		many Int = Int(1);
-		many!to(Int(500)) {
+		loop(Int(500)) {
+			(many);
 			pantry!set(String(many), Jar(many));
 		}
-		few Int = Int(1);
-		few!to(Int(250)) {
+		loop(Int(250)) {
+			(few);
 			out ^Jar = pantry!remove(String(few * 2)) ?? Jar(Int(0));
 		}
 		checks!check(pantry:size() == 251 and pantry["499"].beans == 499 and ~pantry:has("500"));

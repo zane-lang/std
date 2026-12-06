@@ -56,8 +56,8 @@ Unit main() {
 	console Console(@program$console);
 	line String = String("  name=Ada; lang=Zane  "):trim();
 	fields List<String> = line:split("; ");
-	field String("");
-	field!in(fields) {
+	in(fields) {
+		(field);
 		at Int = field:indexOf("=");
 		key String = field:slice(Int(1), at - 1);
 		value String = field:slice(at + 1, field:byteCount() - at);
@@ -112,8 +112,8 @@ Unit main() {
 	console!print(String(word:byteAt(Int(1))) + " is " + word:byteAt(Int(2)):hex());
 
 	bytes List<U8> = List(U8);
-	i Int(1);
-	i!to(word:byteCount()) {
+	loop(word:byteCount()) {
+		(i);
 		b U8 = word:byteAt(i);
 		ascii Bool = if(b < 128) {
 			bytes!push(b);

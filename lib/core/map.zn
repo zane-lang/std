@@ -80,8 +80,8 @@ Unit _added(this _Slots, h Int, count Int) mut {
 			size = Int(8);
 		}
 		this._slots = List(size, Int(0));
-		p Int = Int(1);
-		p!to(count) {
+		loop(count) {
+			(p);
 			this!_place(p);
 		}
 		return Unit();
@@ -181,8 +181,8 @@ Map<K, V>(values @concepts$Map<K, V>, K Type, V Type) {
 	keys @primitives$List<K> = @primitives$List.keys(values);
 	items @primitives$List<V> = @primitives$List.values(values);
 	map Map<K, V> = Map(K, V);
-	i Int = Int(1);
-	i!to(Int(keys:size())) {
+	loop(Int(keys:size())) {
+		(i);
 		map!set(keys[i._value], items[i._value]);
 	}
 	return init{
@@ -321,8 +321,8 @@ MapRef<K, V>(values @concepts$Map<K, V>, K Type, V Type) {
 		moved ^V = items!remove(items:size());
 		flipped!push(moved);
 	});
-	i Int = Int(1);
-	i!to(Int(written:size())) {
+	loop(Int(written:size())) {
+		(i);
 		key K = written[i._value];
 		item ^V = flipped!remove(flipped:size());
 		h Int = _mixed(key:hash());
