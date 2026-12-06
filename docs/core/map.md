@@ -51,6 +51,7 @@ no more "to"
 |---|---|
 | `Map(K, V)` | an empty map from `K` to `V` |
 | `Map({ k1, v1; k2, v2; })` | a map of a map literal's entries; a key written twice keeps the value written last |
+| `Map({ "a", 1; "b", 2; }, K, V)` | the same, from a literal whose keys convert to `K` and whose values convert to `V`, so bare literals need no wrapping |
 | `m:size()`, `m:isEmpty()` | the number of entries; whether there are none |
 | `m:has(key)` | whether the map holds `key` |
 | `m[key]` | the value of `key`, which may be assigned; a key the map does not hold stops the program |
@@ -146,8 +147,9 @@ Unit main() {
 
 A `MapRef` has the verbs of a `Map` except `get`, `getOr`, `valueAt` and
 `values`, which would copy a value out; `m[key]` reaches the value in place
-instead. `MapRef(K, V)` makes an empty one. Its values move as the map grows,
-so nothing may keep an `&` to one.
+instead. `MapRef(K, V)` makes an empty one, and `MapRef({ … }, K, V)`
+converts a literal's keys and values as `Map({ … }, K, V)` does. Its values
+move as the map grows, so nothing may keep an `&` to one.
 
 ## In the spec
 

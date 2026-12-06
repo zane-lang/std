@@ -29,9 +29,12 @@ take a literal of owners with `.roaming` and a literal of references with
 | literal of owners, moved in | | | `ListRef.roaming([x, y])` | `ArrayRef.roaming([x, y])` |
 | literal of references | | | `ListRef.refs([x, y])` | `ArrayRef.refs([x, y])` |
 
-A literal of bare literals, such as `[1, 2]`, fixes no element type, so its
-constructor takes the element type after it, and each element converts to
-that type through its implicit constructor.
+A literal of bare literals, such as `[1, 2]`, would fix the element type to
+the literals' concept type, `@concepts$Int`, which no container can store.
+Its constructor therefore takes the element type after it, and each element
+converts to that type through its implicit constructor. A map literal of
+bare literals works the same way: `Map({ "a", 1; }, String, Int)` (see
+[Map](map.md)).
 
 A list's `fill` takes its count as an `Int`, since a list's size is known
 only when the program runs; an array's takes a number written in the

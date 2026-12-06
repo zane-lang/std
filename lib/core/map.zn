@@ -166,6 +166,18 @@ Map<K, V>(K Type, V Type) => init{
 /// written twice keeps the value written last:
 /// `Map({ String("a"), Int(1); String("b"), Int(2); })`.
 Map<K, V>(values @concepts$Map<K Type, V Type>) {
+	map Map<K, V> = Map(values, K, V);
+	return init{
+		_keys = map._keys;
+		_values = map._values;
+		_table = map._table;
+	}
+}
+/// A map of a map literal's entries whose keys convert to `K` and whose
+/// values convert to `V`, added in written order as above, so bare literals
+/// need no wrapping:
+/// `Map({ "a", 1; "b", 2; }, String, Int)`.
+Map<K, V>(values @concepts$Map<K, V>, K Type, V Type) {
 	keys @primitives$List<K> = @primitives$List.keys(values);
 	items @primitives$List<V> = @primitives$List.values(values);
 	map Map<K, V> = Map(K, V);
@@ -286,6 +298,17 @@ MapRef<K, V>(K Type, V Type) => init{
 /// A map of a map literal's entries, added in written order, so a key
 /// written twice keeps the value written last; each value moves in.
 MapRef<K, V>(values @concepts$Map<K Type, V Type>) {
+	map ^MapRef<K, V> = MapRef(values, K, V);
+	return init{
+		_keys = map._keys;
+		_values = map._values;
+		_table = map._table;
+	}
+}
+/// A map of a map literal's entries whose keys convert to `K` and whose
+/// values convert to `V`, added and moved in as above, so bare literals need
+/// no wrapping: `MapRef({ "a", Jar(Int(1)); }, String, Jar)`.
+MapRef<K, V>(values @concepts$Map<K, V>, K Type, V Type) {
 	written @primitives$List<K> = @primitives$List.keys(values);
 	items @primitives$ListRef<V> = @primitives$ListRef.values(values);
 	keys List<K> = List(K);

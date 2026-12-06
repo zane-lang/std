@@ -96,6 +96,38 @@ Point(x Int, y Int) => init{ x; y; }
 Bool ==(left Point, right Point) => left.x == right.x and left.y == right.y;
 Int hash(this Point) => combineHash(this.x:hash(), this.y:hash());
 
+/// The first value is a marked occurrence of `T` and fixes it; the second is
+/// a bare occurrence, so a literal there converts to the fixed `T`.
+T larger(x T Type, y T) {
+	if(x < y) {
+		return y;
+	}
+	return x;
+}
+
+/// A concrete overload that a generic verb reaches with a value of concept
+/// type: `plusOne(41)` passes `@concepts$Int` through `relay`, and the literal
+/// converts to `Int` at this call.
+Int plusOne(x Int) => x + 1;
+Int relay(x T Type) => plusOne(x);
+/// An array literal passed through a generic verb to a concrete one, where
+/// each element converts to `Int`.
+Int sumOf(values @concepts$Array<Int, n @concepts$Int>) {
+	items List<Int> = List(values, Int);
+	sum Int = Int(0);
+	item Int = Int(0);
+	item!in(items) {
+		sum = sum + item;
+	}
+	return sum;
+}
+Int totalOf(values @concepts$Array<T Type, n @concepts$Int>) => sumOf(values);
+/// A nested array literal, whose inner elements convert to `Int` at every
+/// level, as written and through a generic verb.
+Int rows(grid @concepts$Array<@concepts$Array<Int, 2>, n @concepts$Int>) => Int(n);
+Int rowsOf(grid @concepts$Array<T Type, n @concepts$Int>) => rows(grid);
+Int firstRow(row @concepts$Array<Int, 2>) => sumOf(row);
+
 /// A worker's state: the number of steps taken, and the number of steps
 /// after which the worker stops.
 type Steps = struct {
@@ -336,6 +368,18 @@ Unit?@primitives$String main() {
 	checks!check(tenList:size() == 4 and tenList[Int(3)] == 6);
 	tenListRef ListRef<Int> = ListRef([1, 2], Int);
 	checks!check(tenListRef[Int(2)] == 2);
+
+	// A literal at a bare occurrence converts to the type fixed elsewhere: by
+	// a marked occurrence, or by the subject's type.
+	checks!check(larger(Int(3), 7) == 7 and larger(Float(2.5), 1.5) == 2.5);
+	tenList!push(8);
+	tenList!insert(Int(1), 3);
+	checks!check(tenList[Int(1)] == 3 and tenList:last() == 8 and tenList:contains(5) and tenList:indexOf(6) == 4);
+	// A concept-typed value passes through a generic verb to a concrete one,
+	// and converts there.
+	checks!check(relay(41) == 42 and totalOf([1, 2, 3]) == 6 and sumOf([4, 5]) == 9);
+	// A nested array literal converts at every level.
+	checks!check(rows([[1, 2], [3, 4], [5, 6]]) == 3 and rowsOf([[1, 2], [3, 4]]) == 2 and firstRow([7, 8]) == 15);
 
 	// ArrayRef.
 	refs ArrayRef<Int, 3> = ArrayRef([Int(4), Int(5), Int(6)]);
@@ -885,6 +929,15 @@ Unit?@primitives$String main() {
 	do() {
 		lit Map<String, Int> = Map({ String("a"), Int(1); String("b"), Int(2); String("a"), Int(3); });
 		checks!check(lit:size() == 2 and lit["a"] == 3 and lit["b"] == 2 and lit:keyAt(Int(1)) == "a");
+		// A map literal of bare literals, with the key and value types passed:
+		// each key converts to String and each value to Int.
+		bare Map<String, Int> = Map({ "a", 1; "b", 2; "a", 3; }, String, Int);
+		checks!check(bare:size() == 2 and bare["a"] == 3 and bare["b"] == 2 and bare:keyAt(Int(1)) == "a");
+		// Keys and values at bare occurrences convert to the map's K and V.
+		bare!set("c", 4);
+		checks!check(bare:getOr("c", 0) == 4 and bare:getOr("d", 5) == 5 and bare:has("c"));
+		quarters Map<Int, Float> = Map({ 1, 0.25; 2, 0.5; }, Int, Float);
+		checks!check(quarters[Int(2)] == 0.5);
 		switches Map<Bool, String> = Map(Bool, String);
 		switches!set(Bool(true), "on");
 		switches!set(Bool(false), "off");
@@ -937,6 +990,8 @@ Unit?@primitives$String main() {
 		checks!check(pantry:size() == 251 and pantry["499"].beans == 499 and ~pantry:has("500"));
 		lit ^MapRef<String, Jar> = MapRef({ String("a"), Jar(Int(1)); String("b"), Jar(Int(2)); String("a"), Jar(Int(3)); });
 		checks!check(lit:size() == 2 and lit["a"].beans == 3 and lit["b"].beans == 2);
+		keyed ^MapRef<String, Jar> = MapRef({ "a", Jar(Int(1)); "b", Jar(Int(2)); "a", Jar(Int(3)); }, String, Jar);
+		checks!check(keyed:size() == 2 and keyed["a"].beans == 3 and keyed["b"].beans == 2);
 		pantry!clear();
 		checks!check(pantry:isEmpty());
 	}
