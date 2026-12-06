@@ -876,6 +876,41 @@ Unit?@primitives$String main() {
 			sum = sum + s;
 		}
 		checks!check(sum == 15);
+		// Owners and references: the binder borrows each owner in place, and
+		// an `&` element reaches the binder as that reference. A binder is
+		// read-only, and the containers stay usable afterwards.
+		cupboard ListRef<Jar> = ListRef.roaming([Jar(Int(1)), Jar(Int(2))]);
+		ownedBeans Int = Int(0);
+		in(cupboard) {
+			(jar);
+			ownedBeans = ownedBeans * 10 + jar.beans;
+		}
+		cupboard[Int(1)]!add(Int(4));
+		checks!check(ownedBeans == 12 and cupboard[Int(1)].beans == 5 and cupboard:size() == 2);
+		rack ArrayRef<Jar, 2> = ArrayRef.roaming([Jar(Int(3)), Jar(Int(4))]);
+		rackBeans Int = Int(0);
+		in(rack) {
+			(jar);
+			rackBeans = rackBeans * 10 + jar.beans;
+		}
+		checks!check(rackBeans == 34 and rack[Int(2)].beans == 4);
+		green Jar(Int(6));
+		amber Jar(Int(7));
+		named ListRef<&Jar> = ListRef.refs([green, amber]);
+		namedBeans Int = Int(0);
+		in(named) {
+			(ref);
+			namedBeans = namedBeans * 10 + ref.beans;
+		}
+		amber!add(Int(10));
+		checks!check(namedBeans == 67 and named[Int(2)].beans == 17);
+		pointed ArrayRef<&Jar, 2> = ArrayRef.refs([amber, green]);
+		pointedBeans Int = Int(0);
+		in(pointed) {
+			(ref);
+			pointedBeans = pointedBeans * 100 + ref.beans;
+		}
+		checks!check(pointedBeans == 1706);
 		visits Int = Int(0);
 		in(List(Int)) {
 			visits = visits + 1;
