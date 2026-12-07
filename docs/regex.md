@@ -26,8 +26,8 @@ Unit main() {
 	first Match = word:find(text);
 	console!print(first:text(text) + " at " + String(first.start));
 	all List<Match> = word:findAll(text);
-	i Int(1);
-	i!to(all:size()) {
+	loop(all:size()) {
+		(i);
 		console!print(all[i]:text(text));
 	}
 	console!print(String(word:count(text)) + " words");

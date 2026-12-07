@@ -10,9 +10,9 @@ This page covers `core`'s branching, loops and workers, which are ordinary funct
 | `guard(condition)` | ends the block it is called in when `condition` holds |
 | `guard(condition) { … }` | when `condition` holds, runs the block and then ends the block it is called in |
 | `do() { … }` | runs the block once |
-| `i!to(end) { … }` | runs the block for each value of `i` up to `end`, advancing `i` |
-| `x!in(values) { … }` | runs the block once for each element of a `List`, `Array` or `ArrayRef`, in order, with the element copied into `x` ([Containers](containers.md#going-through-a-container)) |
-| `i!over(values) { … }` | runs the block once for each position of a `List` or `ListRef`, from 1, with the position in `i` |
+| `loop(count) { (i); … }` | runs the block `count` times and passes each run its number, `1` through `count`, as an `Int` |
+| `loop(start, end) { (i); … }` | runs the block once for each `Int` from `start` through `end`, both included, and passes it |
+| `in(values) { (x); … }` | runs the block once for each element of a `List`, `Array`, `ArrayRef` or `ListRef`, first to last, and passes the element ([Containers](containers.md#going-through-a-container)) |
 | `s!work(step)` | calls `step` on `s` until `step` returns `false` |
 | `s!register(source, step)` | works like `work`, and calls `step` again only once the `EventSource` `source` is ready |
 | `s!setInterval(every, step)` | `register` on a timer: calls `step` each time the `Duration` `every` has passed since the timer was last ready |
@@ -40,8 +40,8 @@ Unit main() {
 		console!print(String(n));
 	}
 
-	i Int(1);
-	i!to(Int(4)) {
+	loop(Int(4)) {
+		(i);
 		guard(i == 2);
 		guard(i == 3) {
 			console!print("skip 3");
@@ -66,6 +66,13 @@ skip 3
 pass 4
 countdown at 0
 ```
+
+A block names the value its verb passes with a binder, `(i);`, written as the
+block's first statement. The binder is read-only and ends with each run, and
+its identifier may not reuse one already in scope, so nested loops name their
+binders apart. A block without a binder ignores the value: `if`, `elif`,
+`else`, `guard` and `do` pass nothing useful, and their blocks write no
+binder.
 
 A `guard`'s block runs only when the guard ends the run, so it can record
 or report why before the code that follows is skipped.

@@ -194,16 +194,15 @@ Int assertion(this _Builder, kind Int) mut {
 }
 
 Int newSet(this _Builder) mut {
-	i Int = Int(1);
-	i!to(Int(256)) {
+	loop(Int(256)) {
 		this.sets!push(Bool(false));
 	}
 	return this.sets:size() / 256;
 }
 
 Unit addRange(this _Builder, set Int, low Int, high Int) mut {
-	b Int = low;
-	b!to(high) {
+	loop(low, high) {
+		(b);
 		this.sets[(set - 1) * 256 + b + 1] = Bool(true);
 	}
 	return Unit();
@@ -213,8 +212,8 @@ Bool has(this _Builder, set Int, b Int) => this.sets[(set - 1) * 256 + b + 1];
 
 // Adds every byte of set `other` to set `set`.
 Unit addSet(this _Builder, set Int, other Int) mut {
-	b Int = Int(0);
-	b!to(Int(255)) {
+	loop(Int(0), Int(255)) {
+		(b);
 		if(this:has(other, b)) {
 			this.sets[(set - 1) * 256 + b + 1] = Bool(true);
 		}
@@ -224,8 +223,8 @@ Unit addSet(this _Builder, set Int, other Int) mut {
 
 // Adds to `set` the other case of every ASCII letter in `set`.
 Unit fold(this _Builder, set Int) mut {
-	b Int = Int(65);
-	b!to(Int(90)) {
+	loop(Int(65), Int(90)) {
+		(b);
 		if(this:has(set, b) or this:has(set, b + 32)) {
 			this.sets[(set - 1) * 256 + b + 1] = Bool(true);
 			this.sets[(set - 1) * 256 + b + 33] = Bool(true);
@@ -235,8 +234,8 @@ Unit fold(this _Builder, set Int) mut {
 }
 
 Unit invert(this _Builder, set Int) mut {
-	b Int = Int(0);
-	b!to(Int(255)) {
+	loop(Int(0), Int(255)) {
+		(b);
 		this.sets[(set - 1) * 256 + b + 1] = ~this:has(set, b);
 	}
 	return Unit();
@@ -415,8 +414,7 @@ Unit parsePosix(this _Builder, set Int) mut {
 		this!skip();
 	}
 	start Int = this.at;
-	k Int = Int(1);
-	k!to(Int(8)) {
+	loop(Int(8)) {
 		c Int = this:peek();
 		guard(c < 97 or c > 122);
 		this!skip();
@@ -527,8 +525,7 @@ Int parseClass(this _Builder) mut {
 		this!skip();
 	}
 	first Bool = Bool(true);
-	k Int = Int(1);
-	k!to(this.pattern:byteCount() + 1) {
+	loop(this.pattern:byteCount() + 1) {
 		if(this.failed) {
 			return set;
 		}
@@ -599,8 +596,7 @@ Int parseGroup(this _Builder) mut {
 			}
 			this!skip();
 			start Int = this.at;
-			k Int = Int(1);
-			k!to(this.pattern:byteCount()) {
+			loop(this.pattern:byteCount()) {
 				c Int = this:peek();
 				guard(~_isAlnum(c) and c ~= 95);
 				this!skip();
@@ -612,8 +608,8 @@ Int parseGroup(this _Builder) mut {
 			}
 			name = _slice(this.pattern, start - 1, this.at - 1);
 			this!skip();
-			i Int = Int(1);
-			i!to(this.names:size()) {
+			loop(this.names:size()) {
+				(i);
 				if(this.names[i] == name) {
 					this!fail("two groups are named " + name);
 				}
@@ -622,8 +618,7 @@ Int parseGroup(this _Builder) mut {
 		if(~named) {
 			this!skip();
 			on Bool = Bool(true);
-			k Int = Int(1);
-			k!to(this.pattern:byteCount()) {
+			loop(this.pattern:byteCount()) {
 				guard(this.failed);
 				c Int = this:peek();
 				if(c == 41) {
@@ -795,8 +790,7 @@ Int parseAtom(this _Builder) mut {
 // returned as 1001, which is above the largest allowed bound.
 Int number(this _Builder) mut {
 	n Int = _none();
-	k Int = Int(1);
-	k!to(this.pattern:byteCount() + 1) {
+	loop(this.pattern:byteCount() + 1) {
 		c Int = this:peek();
 		if(~_isDigit(c)) {
 			return n;
@@ -905,8 +899,7 @@ Int parseRepeat(this _Builder) mut {
 Int parseCat(this _Builder) mut {
 	out Int = this!empty();
 	none Bool = Bool(true);
-	k Int = Int(1);
-	k!to(this.pattern:byteCount() + 1) {
+	loop(this.pattern:byteCount() + 1) {
 		if(this.failed) {
 			return out;
 		}
@@ -929,8 +922,7 @@ Int parseCat(this _Builder) mut {
 
 Int parseAlt(this _Builder) mut {
 	out Int = this!parseCat();
-	k Int = Int(1);
-	k!to(this.pattern:byteCount() + 1) {
+	loop(this.pattern:byteCount() + 1) {
 		if(this.failed or this:peek() ~= 124) {
 			return out;
 		}
@@ -945,8 +937,8 @@ Int parseAlt(this _Builder) mut {
 // from 0, with `end` just past the last byte.
 String _slice(text String, start Int, end Int) {
 	bytes List<U8> = List(U8);
-	i Int = start + 1;
-	i!to(end) {
+	loop(start + 1, end) {
+		(i);
 		bytes!push(text:byteAt(i));
 	}
 	return String(bytes);

@@ -117,8 +117,8 @@ Match named(this Captures, name String) {
 	if(name == "") {
 		return Match(Int(0), Int(0));
 	}
-	i Int = Int(1);
-	i!to(this._names:size()) {
+	loop(this._names:size()) {
+		(i);
 		if(this._names[i] == name) {
 			return this:group(i);
 		}
@@ -224,8 +224,7 @@ Int _skipInner(this Regex, text String, i Int) {
 	n Int = text:byteCount();
 	low Int = i;
 	q Int = i;
-	k Int = Int(1);
-	k!to(n + 1) {
+	loop(n + 1) {
 		if(q >= n) {
 			return n;
 		}
@@ -267,8 +266,7 @@ Int _findEnd(this Regex, text String, at Int, earliest Bool) {
 		return last;
 	}
 	s Int = Int(this._forward.starts[_contextAt(this._forward, text, i) + 1]);
-	k Int = Int(1);
-	k!to(n + 1) {
+	loop(n + 1) {
 		if(i >= n) {
 			s = Int(this._forward.trans[s + this._end + 1]);
 			if(s ~= 0) {
@@ -312,8 +310,7 @@ Int _scanBack(d _Table, classes List<I32>, endClass Int, text String, low Int, e
 	s Int = Int(d.starts[ctx + 1]);
 	first Int = _none();
 	i Int = end;
-	k Int = Int(1);
-	k!to(end - low) {
+	loop(end - low) {
 		s = Int(d.trans[s + Int(classes[Int(text:byteAt(i)) + 1]) + 1]);
 		if(s < matchEnd) {
 			if(s == 0) {
@@ -392,9 +389,8 @@ List<Int> _spans(this Regex, text String) {
 	n Int = text:byteCount();
 	at Int = Int(0);
 	lastEnd Int = _none();
-	k Int = Int(1);
 	fallback Bool = this._fallback;
-	k!to(n + 2) {
+	loop(n + 2) {
 		if(at > n) {
 			return out;
 		}
@@ -406,8 +402,8 @@ List<Int> _spans(this Regex, text String) {
 		s Int = _none();
 		e Int = _none();
 		done Bool = Bool(false);
-		j Int = Int(1);
-		j!to(Int(2)) {
+		loop(Int(2)) {
+			(j);
 			guard(done);
 			found Bool = if(fallback) {
 				span List<Int> = this:_search(text, from);
@@ -446,8 +442,8 @@ List<Int> _spans(this Regex, text String) {
 List<Match> findAll(this Regex, text String) {
 	spans List<Int> = this:_spans(text);
 	out List<Match> = List(Match);
-	i Int = Int(1);
-	i!to(spans:size() / 2) {
+	loop(spans:size() / 2) {
+		(i);
 		out!push(_span(spans[i * 2 - 1], spans[i * 2]));
 	}
 	return out;
@@ -462,8 +458,7 @@ Int count(this Regex, text String) {
 	}
 	total Int = Int(0);
 	at Int = Int(0);
-	k Int = Int(1);
-	k!to(text:byteCount() + 1) {
+	loop(text:byteCount() + 1) {
 		e Int = this:_findEnd(text, at, Bool(false));
 		if(e < 0) {
 			return total;
@@ -512,8 +507,8 @@ Captures capturesFrom(this Regex, text String, from Int) {
 List<Captures> capturesAll(this Regex, text String) {
 	spans List<Int> = this:_spans(text);
 	out List<Captures> = List(Captures);
-	i Int = Int(1);
-	i!to(spans:size() / 2) {
+	loop(spans:size() / 2) {
+		(i);
 		out!push(this:_groupsOf(text, spans[i * 2 - 1], spans[i * 2]));
 	}
 	return out;

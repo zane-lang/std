@@ -28,8 +28,8 @@ type _Index = struct {
 // The exponent of the smallest power of two that is at least `capacity`,
 // from 1 to 62: a table with that many slots holds `capacity` keys.
 Int _tableBits(capacity Int) {
-	bits Int = Int(1);
-	bits!to(Int(62)) {
+	loop(Int(62)) {
+		(bits);
 		if(shiftLeft(Int(1), bits) >= capacity) {
 			return bits;
 		}
@@ -50,8 +50,7 @@ _Index(capacity Int) => init{
 Int slotIn(this _Index, keys List<U8>, from List<U8>, start Int, count Int) {
 	capacity Int = this.slots:size();
 	index Int = shiftRightLogical(from:hashRange(start, count) * (Int(0) - Int(7046029254386353131)), this.shift) + 1;
-	probe Int = Int(1);
-	probe!to(capacity) {
+	loop(capacity) {
 		slot _Slot = this.slots[index];
 		if(Int(slot.start) == 0) {
 			return index;
@@ -90,8 +89,8 @@ Unit grow(this _Index, keys List<U8>) mut {
 	old List<_Slot> = this.slots;
 	this.slots = List(old:size() * 2, _Slot(I32(0), I32(0), I32(0)));
 	this.shift = this.shift - 1;
-	i Int = Int(1);
-	i!to(old:size()) {
+	loop(old:size()) {
+		(i);
 		slot _Slot = old[i];
 		if(Int(slot.start) ~= 0) {
 			this.slots[this:slotIn(keys, keys, Int(slot.start), Int(slot.length))] = slot;

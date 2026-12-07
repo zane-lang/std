@@ -12,8 +12,8 @@ Bool isEmpty(this String) => this:byteCount() == 0;
 /// The string's bytes, in order.
 List<U8> bytes(this String) {
 	out List<U8> = List(U8);
-	i Int = Int(1);
-	i!to(this:byteCount()) {
+	loop(this:byteCount()) {
+		(i);
 		out!push(this:byteAt(i));
 	}
 	return out;
@@ -24,8 +24,8 @@ List<U8> bytes(this String) {
 String slice(this String, start Int, count Int) {
 	_guardRange(this:byteCount(), start, count);
 	out List<U8> = List(U8);
-	i Int = start;
-	i!to(start + count - 1) {
+	loop(start, start + count - 1) {
+		(i);
 		out!push(this:byteAt(i));
 	}
 	return String(out);
@@ -37,8 +37,8 @@ Bool _at(this String, at Int, other String) {
 	if(this:byteCount() < at + n - 1) {
 		return Bool(false);
 	}
-	i Int = Int(1);
-	i!to(n) {
+	loop(n) {
+		(i);
 		if(~(this:byteAt(at + i - 1) == other:byteAt(i))) {
 			return Bool(false);
 		}
@@ -51,11 +51,12 @@ Bool _at(this String, at Int, other String) {
 /// is less than 1, as long as that is at most one past the last byte.
 Int indexOf(this String, needle String, from Int) {
 	last Int = this:byteCount() - needle:byteCount() + 1;
-	i Int = from;
-	if(i < 1) {
-		i = Int(1);
+	first Int = from;
+	if(first < 1) {
+		first = Int(1);
 	}
-	i!to(last) {
+	loop(first, last) {
+		(i);
 		if(this:_at(i, needle)) {
 			return i;
 		}
@@ -106,8 +107,8 @@ List<String> split(this String, separator String) {
 String join(this List<String>, separator String) {
 	out List<U8> = List(U8);
 	gap List<U8> = separator:bytes();
-	i Int = Int(1);
-	i!to(this:size()) {
+	loop(this:size()) {
+		(i);
 		if(1 < i) {
 			out!appendRange(gap, Int(1), gap:size());
 		}
@@ -165,8 +166,8 @@ String toLower(this String) => this:_shifted(Int(65), Int(90), Int(32));
 /// The string with each byte from `low` to `high` moved by `by`.
 String _shifted(this String, low Int, high Int, by Int) {
 	out List<U8> = List(U8);
-	i Int = Int(1);
-	i!to(this:byteCount()) {
+	loop(this:byteCount()) {
+		(i);
 		b Int = Int(this:byteAt(i));
 		if(~(b < low) and ~(high < b)) {
 			b = b + by;
@@ -182,8 +183,8 @@ String _shifted(this String, low Int, high Int, by Int) {
 Bool <(left String, right String) {
 	n Int = left:byteCount();
 	m Int = right:byteCount();
-	i Int = Int(1);
-	i!to(n) {
+	loop(n) {
+		(i);
 		if(m < i) {
 			return Bool(false);
 		}

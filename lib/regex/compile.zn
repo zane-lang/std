@@ -73,26 +73,25 @@ Int emit(this _Builder, n Int, next Int, backward Bool) mut {
 			// separate split, so a thread whose iteration matched the empty
 			// string still leaves the loop, keeping the positions that the
 			// iteration saved, as in PCRE.
-			loop Int = this!inst(Int(2), Int(0), Int(0));
+			repeatAt Int = this!inst(Int(2), Int(0), Int(0));
 			again Int = this!inst(Int(2), Int(0), Int(0));
 			body Int = this!emit(one, again, backward);
 			order Bool = if(greedy) {
-				this.xs[loop] = body;
-				this.ys[loop] = next;
-				this.xs[again] = loop;
+				this.xs[repeatAt] = body;
+				this.ys[repeatAt] = next;
+				this.xs[again] = repeatAt;
 				this.ys[again] = next;
 			}
 			order:else() {
-				this.xs[loop] = next;
-				this.ys[loop] = body;
+				this.xs[repeatAt] = next;
+				this.ys[repeatAt] = body;
 				this.xs[again] = next;
-				this.ys[again] = loop;
+				this.ys[again] = repeatAt;
 			}
-			entry = loop;
+			entry = repeatAt;
 		}
 		if(high > low) {
-			k Int = Int(1);
-			k!to(high - low) {
+			loop(high - low) {
 				guard(this.ops:size() > 65535);
 				body Int = this!emit(one, entry, backward);
 				split Bool = if(greedy) {
@@ -103,8 +102,7 @@ Int emit(this _Builder, n Int, next Int, backward Bool) mut {
 				}
 			}
 		}
-		k Int = Int(1);
-		k!to(low) {
+		loop(low) {
 			guard(this.ops:size() > 65535);
 			entry = this!emit(one, entry, backward);
 		}
@@ -234,13 +232,12 @@ Unit close(this _Builder, s Int, c Int, leftmost Bool) mut {
 	}
 	stack List<Int> = List(Int);
 	top Int = this.bounds[s + 1];
-	j Int = Int(1);
-	j!to(this.bounds[s + 1] - this.bounds[s]) {
+	loop(this.bounds[s + 1] - this.bounds[s]) {
+		(j);
 		pc Int = this.lists[top - j];
 		stack!push(pc);
 	}
-	k Int = Int(1);
-	k!to(this.ops:size() * 3 + this.bounds[s + 1] - this.bounds[s] + 3) {
+	loop(this.ops:size() * 3 + this.bounds[s + 1] - this.bounds[s] + 3) {
 		if(stack:size() == 0) {
 			return Unit();
 		}
@@ -281,8 +278,8 @@ Unit close(this _Builder, s Int, c Int, leftmost Bool) mut {
 // when no such state exists yet.
 Int intern(this _Builder, ctx Int) mut {
 	probe List<U8> = List(U8);
-	i Int = Int(1);
-	i!to(this.kernel:size()) {
+	loop(this.kernel:size()) {
+		(i);
 		pc Int = this.kernel[i];
 		probe!push(U8.wrap(shiftRightLogical(pc, Int(8))));
 		probe!push(U8.wrap(bitAnd(pc, Int(255))));
@@ -320,8 +317,8 @@ Int advance(this _Builder, s Int, c Int, leftmost Bool) mut {
 	ctx Int = Int(0);
 	if(c < this.reps:size()) {
 		b Int = this.reps[c + 1];
-		i Int = Int(1);
-		i!to(this.list:size()) {
+		loop(this.list:size()) {
+			(i);
 			pc Int = this.list[i];
 			if(this:has(this.xs[pc], b)) {
 				next Int = this.ys[pc];
@@ -375,8 +372,7 @@ _Table dfa(this _Builder, entry Int, leftmost Bool, skipStart Bool) mut {
 	word Int = this:context(Int(97));
 	starts[word + 1] = this!startState(entry, word);
 	s Int = Int(1);
-	n Int = Int(1);
-	n!to(Int(10001)) {
+	loop(Int(10001)) {
 		if(s > this.matching:size()) {
 			return this!renumber(starts, stride, skipStart);
 		}
@@ -384,8 +380,8 @@ _Table dfa(this _Builder, entry Int, leftmost Bool, skipStart Bool) mut {
 			this.overflow = Bool(true);
 			return _emptyTable();
 		}
-		c Int = Int(0);
-		c!to(stride - 1) {
+		loop(Int(0), stride - 1) {
+			(c);
 			t Int = this!advance(s, c, leftmost);
 			this.trans!push(t);
 		}
@@ -404,8 +400,8 @@ _Table renumber(this _Builder, starts List<Int>, stride Int, skipStart Bool) mut
 	placed List<Bool> = List(count, Bool(false));
 	order!push(Int(1));
 	placed[Int(1)] = Bool(true);
-	s Int = Int(2);
-	s!to(count) {
+	loop(Int(2), count) {
+		(s);
 		if(this.matching[s]) {
 			copy Int = s;
 			order!push(copy);
@@ -414,8 +410,8 @@ _Table renumber(this _Builder, starts List<Int>, stride Int, skipStart Bool) mut
 	}
 	matchEnd Int = order:size();
 	if(skipStart) {
-		k Int = Int(1);
-		k!to(Int(8)) {
+		loop(Int(8)) {
+			(k);
 			start Int = starts[k];
 			if(start > 0) {
 				if(~placed[start]) {
@@ -427,37 +423,37 @@ _Table renumber(this _Builder, starts List<Int>, stride Int, skipStart Bool) mut
 		}
 	}
 	special Int = order:size();
-	t Int = Int(2);
-	t!to(count) {
+	loop(Int(2), count) {
+		(t);
 		if(~placed[t]) {
 			copy Int = t;
 			order!push(copy);
 		}
 	}
 	number List<Int> = List(count, Int(0));
-	i Int = Int(1);
-	i!to(count) {
+	loop(count) {
+		(i);
 		number[order[i]] = i - 1;
 	}
 	table List<I32> = List(I32);
-	j Int = Int(1);
-	j!to(count) {
+	loop(count) {
+		(j);
 		old Int = order[j];
-		c Int = Int(1);
-		c!to(stride) {
+		loop(stride) {
+			(c);
 			table!push(I32.wrap(number[this.trans[(old - 1) * stride + c]] * stride));
 		}
 	}
 	firsts List<I32> = List(Int(8), I32(0));
-	k Int = Int(1);
-	k!to(Int(8)) {
+	loop(Int(8)) {
+		(k);
 		if(starts[k] > 0) {
 			firsts[k] = I32.wrap(number[starts[k]] * stride);
 		}
 	}
 	contexts List<I32> = List(I32);
-	b Int = Int(0);
-	b!to(Int(255)) {
+	loop(Int(0), Int(255)) {
+		(b);
 		contexts!push(I32.wrap(this:context(b)));
 	}
 	return _Table(firsts, matchEnd * stride, special * stride, table, contexts, this:startContext());
@@ -472,8 +468,7 @@ Bool follow(this _Builder, pc0 Int, leftmost Bool) mut {
 	stack List<Int> = List(Int);
 	p Int = pc0;
 	stack!push(p);
-	k Int = Int(1);
-	k!to(this.ops:size() * 3 + 3) {
+	loop(this.ops:size() * 3 + 3) {
 		if(stack:size() == 0) {
 			return Bool(false);
 		}
@@ -559,8 +554,8 @@ Unit alphabet(this _Builder, n Int) mut {
 	one Int = this.ones[n];
 	two Int = this.twos[n];
 	if(kind == 2) {
-		b Int = Int(0);
-		b!to(Int(255)) {
+		loop(Int(0), Int(255)) {
+			(b);
 			if(this:has(one, b)) {
 				this.acc[b + 1] = Bool(true);
 			}
@@ -584,8 +579,8 @@ Bool firstBytes(this _Builder, n Int) mut {
 	one Int = this.ones[n];
 	two Int = this.twos[n];
 	if(kind == 2) {
-		b Int = Int(0);
-		b!to(Int(255)) {
+		loop(Int(0), Int(255)) {
+			(b);
 			if(this:has(one, b)) {
 				this.acc[b + 1] = Bool(true);
 			}
@@ -620,8 +615,8 @@ Bool firstBytes(this _Builder, n Int) mut {
 // match with. Returns true when all those items can match the empty
 // string.
 Bool startsFrom(this _Builder, t Int) mut {
-	k Int = t;
-	k!to(this.items:size()) {
+	loop(t, this.items:size()) {
+		(k);
 		item Int = this.items[k];
 		if(~this!firstBytes(item)) {
 			return Bool(false);
@@ -636,8 +631,8 @@ Bool startsFrom(this _Builder, t Int) mut {
 ByteSet _prefixSet(prefix List<Bool>, at Int) {
 	members ArrayRef<Bool, 256> = ArrayRef.fill(256, Bool(i Int) => Bool(false));
 	if(prefix:size() >= (at + 1) * 256) {
-		b Int = Int(1);
-		b!to(Int(256)) {
+		loop(Int(256)) {
+			(b);
 			members[b] = prefix[at * 256 + b];
 		}
 	}
@@ -647,8 +642,8 @@ ByteSet _prefixSet(prefix List<Bool>, at Int) {
 // The byte set of a list of 256 flags.
 ByteSet _setOf(flags List<Bool>) {
 	members ArrayRef<Bool, 256> = ArrayRef.fill(256, Bool(i Int) => Bool(false));
-	b Int = Int(1);
-	b!to(Int(256)) {
+	loop(Int(256)) {
+		(b);
 		members[b] = flags[b];
 	}
 	return members:byteSet();
@@ -717,8 +712,8 @@ Regex finish(this _Builder, root Int) mut {
 	any Int = this!newSet();
 	this!addRange(any, Int(0), Int(255));
 	head Int = this!inst(Int(2), entry, Int(0));
-	loop Int = this!inst(Int(1), any, head);
-	this.ys[head] = loop;
+	skipLoop Int = this!inst(Int(1), any, head);
+	this.ys[head] = skipLoop;
 	backMatch Int = this!inst(Int(0), Int(0), Int(0));
 	backEntry Int = this!emit(root, backMatch, Bool(true));
 	if(this.ops:size() > 65535) {
@@ -734,22 +729,20 @@ Regex finish(this _Builder, root Int) mut {
 	reached Bool = this!follow(entry, Bool(false));
 	nullable Bool = this.matched;
 	if(~nullable) {
-		k Int = Int(1);
-		k!to(Int(8)) {
+		loop(Int(8)) {
 			if(~this.matched) {
 				front List<Int> = this.list;
 				this!begin();
 				base Int = prefix:size();
-				b Int = Int(1);
-				b!to(Int(256)) {
+				loop(Int(256)) {
 					prefix!push(Bool(false));
 				}
-				i Int = Int(1);
-				i!to(front:size()) {
+				loop(front:size()) {
+					(i);
 					pc Int = front[i];
 					set Int = this.xs[pc];
-					c Int = Int(0);
-					c!to(Int(255)) {
+					loop(Int(0), Int(255)) {
+						(c);
 						if(this:has(set, c)) {
 							prefix[base + c + 1] = Bool(true);
 						}
@@ -767,19 +760,19 @@ Regex finish(this _Builder, root Int) mut {
 	at1 Int = Int(0);
 	at2 Int = Int(0);
 	shares List<Int> = List(positions, Int(0));
-	j Int = Int(1);
-	j!to(positions) {
-		c Int = Int(0);
-		c!to(Int(255)) {
+	loop(positions) {
+		(j);
+		loop(Int(0), Int(255)) {
+			(c);
 			if(prefix[(j - 1) * 256 + c + 1]) {
 				shares[j] = shares[j] + _frequency(c);
 			}
 		}
 	}
-	p Int = Int(1);
-	p!to(positions) {
-		q Int = p;
-		q!to(positions) {
+	loop(positions) {
+		(p);
+		loop(p, positions) {
+			(q);
 			share Int = shares[p] * shares[q];
 			if(p == q) {
 				share = shares[p] * 2000;
@@ -799,11 +792,11 @@ Regex finish(this _Builder, root Int) mut {
 	innerShare Int = Int(2000);
 	innerAt Int = Int(0);
 	inner List<Bool> = List(Int(256), Bool(false));
-	t Int = Int(2);
-	t!to(this.items:size()) {
+	loop(Int(2), this.items:size()) {
+		(t);
 		this.acc = List(Int(256), Bool(false));
-		e Int = Int(1);
-		e!to(t - 1) {
+		loop(t - 1) {
+			(e);
 			item Int = this.items[e];
 			this!alphabet(item);
 		}
@@ -812,8 +805,8 @@ Regex finish(this _Builder, root Int) mut {
 		empty Bool = this!startsFrom(t);
 		share Int = Int(0);
 		disjoint Bool = ~empty;
-		c Int = Int(1);
-		c!to(Int(256)) {
+		loop(Int(256)) {
+			(c);
 			if(this.acc[c]) {
 				share = share + _frequency(c - 1);
 				if(before[c]) {
@@ -836,8 +829,8 @@ Regex finish(this _Builder, root Int) mut {
 	if(positions > 0 and innerAt > 1 and innerShare < 200 and innerShare * 8000 < best) {
 		skip = Int(2);
 		part = this.items[Int(1)];
-		q Int = Int(2);
-		q!to(innerAt - 1) {
+		loop(Int(2), innerAt - 1) {
+			(q);
 			item Int = this.items[q];
 			part = this!node(Int(3), part, item, Int(0), Int(0), Bool(true));
 		}
@@ -878,12 +871,12 @@ Regex finish(this _Builder, root Int) mut {
 	// or neither.
 	classes List<Int> = List(Int(256), Int(0));
 	sets Int = this.sets:size() / 256;
-	k Int = Int(1);
-	k!to(sets) {
+	loop(sets) {
+		(k);
 		split List<Int> = List(Int(512), _none());
 		n Int = Int(0);
-		b Int = Int(0);
-		b!to(Int(255)) {
+		loop(Int(0), Int(255)) {
+			(b);
 			key Int = classes[b + 1] * 2 + 1;
 			if(this:has(k, b)) {
 				key = key + 1;
@@ -895,8 +888,8 @@ Regex finish(this _Builder, root Int) mut {
 			classes[b + 1] = split[key];
 		}
 	}
-	b Int = Int(0);
-	b!to(Int(255)) {
+	loop(Int(0), Int(255)) {
+		(b);
 		if(classes[b + 1] == this.reps:size()) {
 			copy Int = b;
 			this.reps!push(copy);

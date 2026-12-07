@@ -62,8 +62,7 @@ Unit add(this _Pike, re Regex, text String, pc0 Int, pos Int) mut {
 	p Int = pc0;
 	stack!push(p);
 	stack!push(Int(0));
-	k Int = Int(1);
-	k!to(re._ops:size() * 4 + 4) {
+	loop(re._ops:size() * 4 + 4) {
 		if(stack:size() == 0) {
 			return Unit();
 		}
@@ -123,8 +122,7 @@ List<Int> _pike(this Regex, text String, from Int, anchored Bool, limit Int) {
 	vm.round = vm.round + 1;
 	vm!add(this, text, this._entry, from);
 	pos Int = from;
-	k Int = Int(1);
-	k!to(n - from + 2) {
+	loop(n - from + 2) {
 		pcs List<Int> = vm.pcs;
 		slots List<Int> = vm.slots;
 		if(pcs:size() == 0 and (found or anchored)) {
@@ -138,8 +136,8 @@ List<Int> _pike(this Regex, text String, from Int, anchored Bool, limit Int) {
 			b = Int(text:byteAt(pos + 1));
 		}
 		cut Bool = Bool(false);
-		t Int = Int(1);
-		t!to(pcs:size()) {
+		loop(pcs:size()) {
+			(t);
 			guard(cut);
 			pc Int = pcs[t];
 			op Int = this._ops[pc];

@@ -61,8 +61,8 @@ Unit?@primitives$String finish(this Checks) {
 /// Every match in `all` written as `start+count`, separated by spaces.
 String spans(all List<Match>) {
 	out String = String("");
-	i Int = Int(1);
-	i!to(all:size()) {
+	loop(all:size()) {
+		(i);
 		if(i > 1) {
 			out = out + String(" ");
 		}
@@ -76,8 +76,8 @@ String groups(c Captures) {
 	all List<Match> = List(Match);
 	found Bool = c:found();
 	if(found) {
-		i Int = Int(0);
-		i!to(c:size() - 1) {
+		loop(Int(0), c:size() - 1) {
+			(i);
 			all!push(c:group(i));
 		}
 	}

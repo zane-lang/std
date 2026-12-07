@@ -83,8 +83,8 @@ List<String>?FileError readLines(this Filesystem, path String) {
 	// Every line but a last one that no `\n` ends was followed by `\n`; a
 	// `\r` alone at the end of the file is kept.
 	ended Bool = text:endsWith("\n");
-	i Int = Int(1);
-	i!to(lines:size()) {
+	loop(lines:size()) {
+		(i);
 		if(lines[i]:endsWith("\r") and (i < lines:size() or ended)) {
 			lines[i] = lines[i]:slice(Int(1), lines[i]:byteCount() - 1);
 		}
@@ -147,8 +147,8 @@ List<String>?FileError list(this Filesystem, path String) {
 		abort _fileError(code);
 	}
 	names List<String> = List(String);
-	i Int = Int(1);
-	i!to(Int(raw:size())) {
+	loop(Int(raw:size())) {
+		(i);
 		names!push(String(raw[i._value]));
 	}
 	return names;

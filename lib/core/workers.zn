@@ -75,8 +75,8 @@ List<T>._made(values @primitives$List<T Type>) => init{ _value = values; }
 
 @primitives$List<@primitives$EventSource> _intervals(this List<EventSource>) {
 	out @primitives$List<@primitives$EventSource> = @primitives$List(@primitives$EventSource);
-	i Int = Int(1);
-	i!to(this:size()) {
+	loop(this:size()) {
+		(i);
 		out!push(this[i]._value);
 	}
 	return out;

@@ -17,15 +17,15 @@ Unit main() {
 	console Console(@program$console);
 	counts Map<String, Int> = Map(String, Int);
 	words List<String> = String("to be or not to be"):split(" ");
-	word String("");
-	word!in(words) {
+	in(words) {
+		(word);
 		counts!set(word, counts:getOr(word, Int(0)) + 1);
 	}
 	console!print(String(counts:size()) + " distinct words, \"be\" " + String(counts["be"]) + " times");
 	counts["or"] = Int(10);
 
-	i Int(1);
-	i!to(counts:size()) {
+	loop(counts:size()) {
+		(i);
 		console!print(counts:keyAt(i) + " " + String(counts:valueAt(i)));
 	}
 
