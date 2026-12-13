@@ -47,7 +47,7 @@ Unit do(body @concepts$Block[@primitives$Unit]) {
 /// ```zane
 /// loop(3) {
 ///     (i);
-///     console!print(i);    // 1, 2, 3
+///     console!print(String(i));    // 1, 2, 3
 /// }
 /// ```
 Unit loop(count Int, body @concepts$Block[Int]) {
