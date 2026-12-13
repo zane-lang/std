@@ -1,78 +1,78 @@
 package core;
 
 // Array
-type Array<T Type, n @concepts$Int> = struct {
-	_value @primitives$Array<T, n>;
+type Array[T Type, n @concepts$Int] = struct {
+	_value @primitives$Array[T, n];
 }
 /// Builds an `Array` from an array literal, copying each element in.
-Array<T, n>(values @concepts$Array<T Type, n @concepts$Int>) => init{
+Array[T, n](values @concepts$Array[T Type, n @concepts$Int]) => init{
 	_value = @primitives$Array(values);
 }
 /// Builds an `Array` of `T` from an array literal whose elements convert to
 /// `T`, so bare literals need no wrapping: `Array([1, 2, 3, 10], Int)`.
-Array<T, n>(values @concepts$Array<T, n @concepts$Int>, T Type) => init{
+Array[T, n](values @concepts$Array[T, n @concepts$Int], T Type) => init{
 	_value = @primitives$Array(values);
 }
 /// Builds an `Array` of `n` values by calling `make` once per position, in
 /// order, with the position counted from 1:
 /// `Array.fill(3, Int(i Int) => i * i)` holds 1, 4 and 9.
-Array<T, n>.fill(n @concepts$Int, make ^T Type[Int]) => init{
+Array[T, n].fill(n @concepts$Int, make [^T Type|Int]) => init{
 	_value = @primitives$Array.fill(n, make);
 }
 
-Int size(this Array<T Type, n @concepts$Int>) => Int(n);
-(this Array<T Type, n @concepts$Int>)[index Int] => this._value[index._value];
+Int size(this Array[T Type, n @concepts$Int]) => Int(n);
+(this Array[T Type, n @concepts$Int])[index Int] => this._value[index._value];
 
 
 // ArrayRef
-type ArrayRef<T Type, n @concepts$Int> = #struct {
-	_value @primitives$ArrayRef<T, n>;
+type ArrayRef[T Type, n @concepts$Int] = #struct {
+	_value @primitives$ArrayRef[T, n];
 }
 /// Builds an `ArrayRef` from an array literal by copying each element in. The
-/// elements are values, or `&` values for an `ArrayRef<&T, n>` (generics.md
+/// elements are values, or `&` values for an `ArrayRef[&T, n]` (generics.md
 /// §8.4).
-ArrayRef<T, n>(values @concepts$Array<T Type, n @concepts$Int>) => init{
+ArrayRef[T, n](values @concepts$Array[T Type, n @concepts$Int]) => init{
 	_value = @primitives$ArrayRef(values);
 }
 /// Builds an `ArrayRef` of `T` from an array literal whose elements convert
 /// to `T`: `ArrayRef([1, 2, 3], Int)`.
-ArrayRef<T, n>(values @concepts$Array<T, n @concepts$Int>, T Type) => init{
+ArrayRef[T, n](values @concepts$Array[T, n @concepts$Int], T Type) => init{
 	_value = @primitives$ArrayRef(values);
 }
 /// Builds an `ArrayRef` of owners from an array literal by taking each
 /// element: an owner of a reference type is moved in, and a value is copied
 /// in.
-ArrayRef<T, n>.roaming(values @concepts$Array<^T Type, n @concepts$Int>) => init{
+ArrayRef[T, n].roaming(values @concepts$Array[^T Type, n @concepts$Int]) => init{
 	_value = @primitives$ArrayRef.roaming(values);
 }
 /// Builds an `ArrayRef` of references from an array literal, one reference
 /// per element: a settled owner mints a new reference, and an `&` value is
 /// copied in.
-ArrayRef<&T, n>.refs(values @concepts$Array<&T Type, n @concepts$Int>) => init{
+ArrayRef[&T, n].refs(values @concepts$Array[&T Type, n @concepts$Int]) => init{
 	_value = @primitives$ArrayRef.refs(values);
 }
 /// Builds an `ArrayRef` of `n` elements by calling `make` once per position,
 /// in order, with the position counted from 1:
 /// `ArrayRef.fill(3, Int(i Int) => i * i)` holds 1, 4 and 9.
-ArrayRef<T, n>.fill(n @concepts$Int, make ^T Type[Int]) => init{
+ArrayRef[T, n].fill(n @concepts$Int, make [^T Type|Int]) => init{
 	_value = @primitives$ArrayRef.fill(n, make);
 }
 
-Int size(this ArrayRef<T Type, n @concepts$Int>) => Int(n);
-(this ArrayRef<T Type, n @concepts$Int>)[index Int] => this._value[index._value];
+Int size(this ArrayRef[T Type, n @concepts$Int]) => Int(n);
+(this ArrayRef[T Type, n @concepts$Int])[index Int] => this._value[index._value];
 
 
 // List
-type List<T Type> = struct {
-	_value @primitives$List<T>;
+type List[T Type] = struct {
+	_value @primitives$List[T];
 }
-List<T>(T Type) => init{
+List[T](T Type) => init{
 	_value = @primitives$List(T);
 }
 /// A list of `n` copies of `value`, allocated in one block; an empty list
 /// when `n` is below one.
-List<T>(n Int, value T Type) {
-	values @primitives$List<T> = @primitives$List(T);
+List[T](n Int, value T Type) {
+	values @primitives$List[T] = @primitives$List(T);
 	@controlflow$repeat(n, {
 		values!push(value);
 	});
@@ -81,19 +81,19 @@ List<T>(n Int, value T Type) {
 
 /// A list of the elements of an array literal, in order:
 /// `List([Int(1), Int(2), Int(3)])`. The elements are copied in.
-List<T>(values @concepts$Array<T Type, n @concepts$Int>) => init{
+List[T](values @concepts$Array[T Type, n @concepts$Int]) => init{
 	_value = @primitives$List(values);
 }
 /// A list of `T` from an array literal whose elements convert to `T`, in
 /// order: `List([1, 2, 3], Int)`.
-List<T>(values @concepts$Array<T, n @concepts$Int>, T Type) => init{
+List[T](values @concepts$Array[T, n @concepts$Int], T Type) => init{
 	_value = @primitives$List(values);
 }
 /// A list of `n` elements made by calling `make` once per position, in
 /// order, with the position counted from 1; an empty list when `n` is below
 /// one.
-List<T>.fill(n Int, make ^T Type[Int]) {
-	values @primitives$List<T> = @primitives$List(T);
+List[T].fill(n Int, make [^T Type|Int]) {
+	values @primitives$List[T] = @primitives$List(T);
 	loop(n) {
 		(i);
 		values!push(make(i));
@@ -101,8 +101,8 @@ List<T>.fill(n Int, make ^T Type[Int]) {
 	return init{ _value = values; }
 }
 /// A list of the elements of an `Array`, in order.
-List<T>(values Array<T Type, n @concepts$Int>) {
-	list @primitives$List<T> = @primitives$List(T);
+List[T](values Array[T Type, n @concepts$Int]) {
+	list @primitives$List[T] = @primitives$List(T);
 	loop(Int(n)) {
 		(i);
 		list!push(values[i]);
@@ -110,48 +110,48 @@ List<T>(values Array<T Type, n @concepts$Int>) {
 	return init{ _value = list; }
 }
 
-Int size(this List<T Type>) => Int(this._value:size());
+Int size(this List[T Type]) => Int(this._value:size());
 /// Whether the list has no elements.
-Bool isEmpty(this List<T Type>) => this:size() == 0;
-Unit push(this List<T Type>, value T) mut {
+Bool isEmpty(this List[T Type]) => this:size() == 0;
+Unit push(this List[T Type], value T) mut {
 	this._value!push(value);
 	return Unit();
 }
 /// Takes the element at `index` out and shifts the later elements down,
 /// keeping their order.
-T remove(this List<T Type>, index Int) mut => this._value!remove(index._value);
+T remove(this List[T Type], index Int) mut => this._value!remove(index._value);
 /// Takes the element at `index` out and moves the last element into its
 /// place. This moves only one element, whatever the index, but does not keep
 /// the order.
-T swapRemove(this List<T Type>, index Int) mut => this._value!swapRemove(index._value);
-(this List<T Type>)[index Int] => this._value[index._value];
+T swapRemove(this List[T Type], index Int) mut => this._value!swapRemove(index._value);
+(this List[T Type])[index Int] => this._value[index._value];
 /// Copies `count` elements of `from`, starting at element `start`, onto the
 /// end of the list in a single copy. Only for elements that own no blocks.
-Unit appendRange(this List<T Type>, from List<T>, start Int, count Int) mut {
+Unit appendRange(this List[T Type], from List[T], start Int, count Int) mut {
 	this._value!appendRange(from._value, start._value, count._value);
 	return Unit();
 }
 /// Copies `count` elements of `from`, starting at element `start`, over this
 /// list's elements starting at element `at`, in a single copy. Both ranges lie
 /// within their lists. For elements that own no blocks.
-Unit copyRange(this List<T Type>, at Int, from List<T>, start Int, count Int) mut {
+Unit copyRange(this List[T Type], at Int, from List[T], start Int, count Int) mut {
 	this._value!copyRange(at._value, from._value, start._value, count._value);
 	return Unit();
 }
 /// Takes the last element out. An empty list stops the program.
-T pop(this List<T Type>) mut => this._value!remove(this._value:size());
+T pop(this List[T Type]) mut => this._value!remove(this._value:size());
 /// The first and the last element. An empty list stops the program.
-T first(this List<T Type>) => this[Int(1)];
-T last(this List<T Type>) => this[this:size()];
+T first(this List[T Type]) => this[Int(1)];
+T last(this List[T Type]) => this[this:size()];
 /// Takes every element out, leaving the list empty.
-Unit clear(this List<T Type>) mut {
+Unit clear(this List[T Type]) mut {
 	this._value = @primitives$List(T);
 	return Unit();
 }
 /// Puts `value` at `index`, moving the element there and every later one up
 /// one position. `index` is from 1 to one past the last element; any other
 /// stops the program.
-Unit insert(this List<T Type>, index Int, value T) mut {
+Unit insert(this List[T Type], index Int, value T) mut {
 	this._value!push(value);
 	j Int = this:size();
 	@controlflow$repeat(j - index, {
@@ -163,7 +163,7 @@ Unit insert(this List<T Type>, index Int, value T) mut {
 }
 /// The position of the first element equal to `value`, counted from 1, or 0
 /// when there is none. For element types with `==`.
-Int indexOf(this List<T Type>, value T) {
+Int indexOf(this List[T Type], value T) {
 	loop(this:size()) {
 		(i);
 		if(this[i] == value) {
@@ -173,11 +173,11 @@ Int indexOf(this List<T Type>, value T) {
 	return Int(0);
 }
 /// Whether an element equals `value`. For element types with `==`.
-Bool contains(this List<T Type>, value T) => 0 < this:indexOf(value);
+Bool contains(this List[T Type], value T) => 0 < this:indexOf(value);
 /// A list of `count` elements from position `start`, in order. The range
 /// lies in the list, or the program stops (control-flow.md §5.2).
-List<T> slice(this List<T Type>, start Int, count Int) {
-	out List<T> = List(T);
+List[T] slice(this List[T Type], start Int, count Int) {
+	out List[T] = List(T);
 	_guardRange(this:size(), start, count);
 	loop(start, start + count - 1) {
 		(i);
@@ -186,8 +186,8 @@ List<T> slice(this List<T Type>, start Int, count Int) {
 	return out;
 }
 /// The elements in the opposite order.
-List<T> reversed(this List<T Type>) {
-	out List<T> = List(T);
+List[T] reversed(this List[T Type]) {
+	out List[T] = List(T);
 	n Int = this:size();
 	loop(n) {
 		(i);
@@ -196,8 +196,8 @@ List<T> reversed(this List<T Type>) {
 	return out;
 }
 /// The elements of `left`, then those of `right`.
-List<T> +(left List<T Type>, right List<T>) {
-	out List<T> = left;
+List[T] +(left List[T Type], right List[T]) {
+	out List[T] = left;
 	loop(right:size()) {
 		(i);
 		out!push(right[i]);
@@ -206,8 +206,8 @@ List<T> +(left List<T Type>, right List<T>) {
 }
 /// The result of `f` on each element, in order. `f` is a function value, so
 /// it captures nothing (functions.md §7.4).
-List<U> map(this List<T Type>, f U Type[T]) {
-	out @primitives$List<U> = @primitives$List(U);
+List[U] map(this List[T Type], f [U Type|T]) {
+	out @primitives$List[U] = @primitives$List(U);
 	loop(this:size()) {
 		(i);
 		out!push(f(this[i]));
@@ -215,8 +215,8 @@ List<U> map(this List<T Type>, f U Type[T]) {
 	return List._made(out);
 }
 /// The elements for which `keep` returns `true`, in order.
-List<T> filter(this List<T Type>, keep Bool[T]) {
-	out List<T> = List(T);
+List[T] filter(this List[T Type], keep [Bool|T]) {
+	out List[T] = List(T);
 	loop(this:size()) {
 		(i);
 		if(keep(this[i])) {
@@ -226,7 +226,7 @@ List<T> filter(this List<T Type>, keep Bool[T]) {
 	return out;
 }
 /// Whether `test` returns `true` for some element.
-Bool any(this List<T Type>, test Bool[T]) {
+Bool any(this List[T Type], test [Bool|T]) {
 	loop(this:size()) {
 		(i);
 		if(test(this[i])) {
@@ -236,7 +236,7 @@ Bool any(this List<T Type>, test Bool[T]) {
 	return Bool(false);
 }
 /// Whether `test` returns `true` for every element; `true` for an empty list.
-Bool all(this List<T Type>, test Bool[T]) {
+Bool all(this List[T Type], test [Bool|T]) {
 	loop(this:size()) {
 		(i);
 		if(~test(this[i])) {
@@ -251,7 +251,7 @@ Bool all(this List<T Type>, test Bool[T]) {
 Unit _guardRange(size Int, start Int, count Int) {
 	inside Bool = ~(count < 0) and ~(start < 1) and ~(size < start + count - 1);
 	if(~inside) {
-		nothing List<Int> = List(Int);
+		nothing List[Int] = List(Int);
 		gone Int = nothing[Int(1)];
 	}
 	return Unit();
@@ -261,66 +261,66 @@ Unit _guardRange(size Int, start Int, count Int) {
 /// from 1, in place, in ascending order of the key at each position.
 /// Positions with equal keys keep their order. A position outside `keys`
 /// stops the program.
-Unit sortBy(this List<T Type>, keys List<K Type>) mut {
+Unit sortBy(this List[T Type], keys List[K Type]) mut {
 	this._value!sortBy(keys._value);
 	return Unit();
 }
 /// Sorts the elements in place, in ascending order. For lists of integers:
 /// `I32`, `Int` and `U8`.
-Unit sort(this List<T Type>) mut {
+Unit sort(this List[T Type]) mut {
 	this._value!sort();
 	return Unit();
 }
 /// Like `appendRange`, but copies the list's own elements.
-Unit appendOwn(this List<T Type>, start Int, count Int) mut {
+Unit appendOwn(this List[T Type], start Int, count Int) mut {
 	this._value!appendOwn(start._value, count._value);
 	return Unit();
 }
 /// Whether `count` elements from `start` are the same as `count` of
 /// `other` from `otherStart`, as one comparison of their bytes. For lists
 /// of integers, bytes and truth values.
-Bool sameRange(this List<T Type>, start Int, other List<T>, otherStart Int, count Int) =>
+Bool sameRange(this List[T Type], start Int, other List[T], otherStart Int, count Int) =>
 	Bool(this._value:sameRange(start._value, other._value, otherStart._value, count._value));
 /// A hash of `count` elements from `start`, read a word at a time; equal
 /// ranges have equal hashes within one run of the program. For lists of integers.
-Int hashRange(this List<T Type>, start Int, count Int) => Int(this._value:hashRange(start._value, count._value));
+Int hashRange(this List[T Type], start Int, count Int) => Int(this._value:hashRange(start._value, count._value));
 
 
 // ListRef
-type ListRef<T Type> = #struct {
-	_value @primitives$ListRef<T>;
+type ListRef[T Type] = #struct {
+	_value @primitives$ListRef[T];
 }
-ListRef<T>(T Type) => init{
+ListRef[T](T Type) => init{
 	_value = @primitives$ListRef(T);
 }
 /// Builds a `ListRef` from an array literal by copying each element in, in
-/// order. The elements are values, or `&` values for a `ListRef<&T>`
+/// order. The elements are values, or `&` values for a `ListRef[&T]`
 /// (generics.md §8.5).
-ListRef<T>(values @concepts$Array<T Type, n @concepts$Int>) => init{
+ListRef[T](values @concepts$Array[T Type, n @concepts$Int]) => init{
 	_value = @primitives$ListRef(values);
 }
 /// Builds a `ListRef` of `T` from an array literal whose elements convert to
 /// `T`, in order: `ListRef([1, 2, 3], Int)`.
-ListRef<T>(values @concepts$Array<T, n @concepts$Int>, T Type) => init{
+ListRef[T](values @concepts$Array[T, n @concepts$Int], T Type) => init{
 	_value = @primitives$ListRef(values);
 }
 /// Builds a `ListRef` of owners from an array literal by taking each
 /// element, in order: an owner of a reference type is moved in, and a value
 /// is copied in.
-ListRef<T>.roaming(values @concepts$Array<^T Type, n @concepts$Int>) => init{
+ListRef[T].roaming(values @concepts$Array[^T Type, n @concepts$Int]) => init{
 	_value = @primitives$ListRef.roaming(values);
 }
 /// Builds a `ListRef` of references from an array literal, one reference
 /// per element, in order: a settled owner mints a new reference, and an `&`
 /// value is copied in. Each owner outlives the list.
-ListRef<&T>.refs(values @concepts$Array<&T Type, n @concepts$Int>) => init{
+ListRef[&T].refs(values @concepts$Array[&T Type, n @concepts$Int]) => init{
 	_value = @primitives$ListRef.refs(values);
 }
 /// A `ListRef` of `n` elements made by calling `make` once per position, in
 /// order, with the position counted from 1, each taken as `push` takes it;
 /// an empty list when `n` is below one.
-ListRef<T>.fill(n Int, make ^T Type[Int]) {
-	values ^@primitives$ListRef<T> = @primitives$ListRef(T);
+ListRef[T].fill(n Int, make [^T Type|Int]) {
+	values ^@primitives$ListRef[T] = @primitives$ListRef(T);
 	loop(n) {
 		(i);
 		values!push(make(i));
@@ -328,22 +328,22 @@ ListRef<T>.fill(n Int, make ^T Type[Int]) {
 	return init{ _value = values; }
 }
 
-Int size(this ListRef<T Type>) => Int(this._value:size());
+Int size(this ListRef[T Type]) => Int(this._value:size());
 /// Adds `value` after the last element: an owner moves in, a value is copied
-/// in, and for a `ListRef<&T>` a reference is minted from a settled owner or
+/// in, and for a `ListRef[&T]` a reference is minted from a settled owner or
 /// copied, and its owner outlives the list (generics.md §8.5).
-Unit push(this ListRef<T Type>, value ^T) mut {
+Unit push(this ListRef[T Type], value ^T) mut {
 	this._value!push(value);
 	return Unit();
 }
 /// Moves the element at `index` out and shifts the later elements down,
 /// keeping their order.
-^T remove(this ListRef<T Type>, index Int) mut => this._value!remove(index._value);
+^T remove(this ListRef[T Type], index Int) mut => this._value!remove(index._value);
 /// Moves the element at `index` out and moves the last element into its
 /// place. This moves only one element, whatever the index, but does not keep
 /// the order.
-^T swapRemove(this ListRef<T Type>, index Int) mut => this._value!swapRemove(index._value);
-(this ListRef<T Type>)[index Int] => this._value[index._value];
+^T swapRemove(this ListRef[T Type], index Int) mut => this._value!swapRemove(index._value);
+(this ListRef[T Type])[index Int] => this._value[index._value];
 
 /// A String holding the bytes of `bytes`.
-String(bytes List<U8>) => String(bytes._value:text());
+String(bytes List[U8]) => String(bytes._value:text());

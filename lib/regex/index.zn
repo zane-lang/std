@@ -20,7 +20,7 @@ _Slot(start I32, length I32, value I32) => init{
 }
 
 type _Index = struct {
-	slots List<_Slot>;
+	slots List[_Slot];
 	entries Int;
 	shift Int;
 }
@@ -47,7 +47,7 @@ _Index(capacity Int) => init{
 // at `start`, where every stored key is a range of `keys`. When no slot holds
 // that key, returns the empty slot where the key belongs, or 0 when the
 // table is full. An empty slot has the start 0.
-Int slotIn(this _Index, keys List<U8>, from List<U8>, start Int, count Int) {
+Int slotIn(this _Index, keys List[U8], from List[U8], start Int, count Int) {
 	capacity Int = this.slots:size();
 	index Int = shiftRightLogical(from:hashRange(start, count) * (Int(0) - Int(7046029254386353131)), this.shift) + 1;
 	loop(capacity) {
@@ -72,7 +72,7 @@ Int slotIn(this _Index, keys List<U8>, from List<U8>, start Int, count Int) {
 
 // The value of the key made of the `count` bytes of `from` starting at
 // `start`, or -1 when no such key is stored.
-Int findIn(this _Index, keys List<U8>, from List<U8>, start Int, count Int) {
+Int findIn(this _Index, keys List[U8], from List[U8], start Int, count Int) {
 	index Int = this:slotIn(keys, from, start, count);
 	if(index == 0) {
 		return Int(0) - Int(1);
@@ -85,8 +85,8 @@ Int findIn(this _Index, keys List<U8>, from List<U8>, start Int, count Int) {
 }
 
 // Doubles the table once it is two thirds full, and places each key again.
-Unit grow(this _Index, keys List<U8>) mut {
-	old List<_Slot> = this.slots;
+Unit grow(this _Index, keys List[U8]) mut {
+	old List[_Slot] = this.slots;
 	this.slots = List(old:size() * 2, _Slot(I32(0), I32(0), I32(0)));
 	this.shift = this.shift - 1;
 	loop(old:size()) {
@@ -101,7 +101,7 @@ Unit grow(this _Index, keys List<U8>) mut {
 
 // Stores the `count` bytes of `keys` starting at `start` as a key with the
 // value `value`.
-Unit put(this _Index, keys List<U8>, start Int, count Int, value Int) mut {
+Unit put(this _Index, keys List[U8], start Int, count Int, value Int) mut {
 	if((this.entries + 1) * 3 > this.slots:size() * 2) {
 		this!grow(keys);
 	}

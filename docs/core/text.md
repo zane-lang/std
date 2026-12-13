@@ -37,7 +37,7 @@ Zane has 4 bytes
 | `s:byteCount()` | the length in bytes |
 | `s:byteAt(i)` | the byte at position `i`, from 1, as a `U8`; a position outside the string stops the program |
 | `s:parseInt()`, `s:parseFloat()` | the number written in the text, or an abort ([Numbers](numbers.md#reading-numbers-from-text)) |
-| `String(bytes)` | a string of the bytes in a `List<U8>` |
+| `String(bytes)` | a string of the bytes in a `List[U8]` |
 | `s:hashBytes()` | a hash of the bytes, equal for equal strings within one run |
 
 A literal passed as an argument becomes a `String`, and so does a literal
@@ -55,7 +55,7 @@ import core$;
 Unit main() {
 	console Console(@program$console);
 	line String = String("  name=Ada; lang=Zane  "):trim();
-	fields List<String> = line:split("; ");
+	fields List[String] = line:split("; ");
 	in(fields) {
 		(field);
 		at Int = field:indexOf("=");
@@ -83,12 +83,12 @@ true true
 | `s:indexOf(needle)`, `s:indexOf(needle, from)` | the first position, from 1 or from `from`, where `needle` starts, or 0 |
 | `s:contains(needle)`, `s:startsWith(prefix)`, `s:endsWith(suffix)` | whether `needle` occurs in the string, starts it, ends it |
 | `s:split(separator)` | the parts between occurrences of `separator`: `"a,,b":split(",")` is `a`, an empty string and `b` |
-| `parts:join(separator)` | on a `List<String>`: its strings, with `separator` between each two |
+| `parts:join(separator)` | on a `List[String]`: its strings, with `separator` between each two |
 | `s:replace(old, new)` | every occurrence of `old` replaced by `new` |
 | `s:repeat(count)` | the string `count` times over |
 | `s:trim()` | without the spaces, tabs and line breaks at its start and end |
 | `s:toUpper()`, `s:toLower()` | with each ASCII letter made upper case, lower case |
-| `s:bytes()` | the bytes, as a `List<U8>` |
+| `s:bytes()` | the bytes, as a `List[U8]` |
 | `a < b` | bytewise order: the first byte that differs decides, and a string that starts the other comes first; `>`, `<=` and `>=` follow |
 
 These count bytes, as `byteAt` does. A position or count that falls inside a
@@ -111,7 +111,7 @@ Unit main() {
 	console!print(String(word:byteCount()));
 	console!print(String(word:byteAt(Int(1))) + " is " + word:byteAt(Int(2)):hex());
 
-	bytes List<U8> = List(U8);
+	bytes List[U8] = List(U8);
 	loop(word:byteCount()) {
 		(i);
 		b U8 = word:byteAt(i);
@@ -132,7 +132,7 @@ hllo
 
 ## Searching for bytes
 
-A `ByteSet` is a set of bytes, made from an `ArrayRef<Bool, 256>` of flags
+A `ByteSet` is a set of bytes, made from an `ArrayRef[Bool, 256]` of flags
 (byte `b`'s flag at position `b + 1`) by `flags:byteSet()`. `s:findAny(from, count,
 set)` searches the `count` positions starting at `from`, and returns the first
 position whose byte is in `set`, or 0 when there is none.
@@ -147,7 +147,7 @@ import core$;
 
 Unit main() {
 	console Console(@program$console);
-	flags ArrayRef<Bool, 256> = ArrayRef.fill(256, Bool(i Int) => i == 45);
+	flags ArrayRef[Bool, 256] = ArrayRef.fill(256, Bool(i Int) => i == 45);
 	commas ByteSet = flags:byteSet();
 	line String = String("name,age,city");
 	first Int = line:findAny(Int(1), line:byteCount(), commas);

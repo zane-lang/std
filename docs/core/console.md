@@ -16,7 +16,7 @@ Unit main() {
 	console Console(@program$console);
 	runtime Runtime(@program$runtime);
 	console!print("Hello");
-	args List<String> = runtime:arguments();
+	args List[String] = runtime:arguments();
 	console!print(String(args:size()) + " arguments");
 	runtime!setThreads(Int(4)) ? e {
 		console!print("could not resize the thread pool");
@@ -36,7 +36,7 @@ Hello
 | `Console(@program$console)` | the program's console |
 | `console!print(text)` | writes `text` and a newline to standard output |
 | `Runtime(@program$runtime)` | the program's runtime |
-| `runtime:arguments()` | the command-line arguments, without the program's name, as a `List<String>` |
+| `runtime:arguments()` | the command-line arguments, without the program's name, as a `List[String]` |
 | `runtime!setThreads(count)` | sets the thread pool's size to `count` threads; aborts with `Unit` when `count` is below one |
 | `runtime!setThreadsAuto()` | sets the thread pool's size to the number of threads the hardware runs at once |
 

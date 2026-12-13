@@ -111,7 +111,7 @@ Bool <(left @concepts$Float, right Float) => Float(left) < right;
 
 
 // I32
-/// A 32-bit integer, for compact storage of bounded data: a `List<I32>` takes
+/// A 32-bit integer, for compact storage of bounded data: a `List[I32]` takes
 /// 4 bytes per element. `Int` stays the default for counts, indices and loops;
 /// convert with `Int(x)` where an `Int` is needed.
 type I32 = struct {
@@ -156,7 +156,7 @@ Bool <(left @concepts$Int, right I32) => I32(left) < right;
 
 
 // U8
-/// An unsigned byte, for compact storage of bytes: a `List<U8>` takes 1
+/// An unsigned byte, for compact storage of bytes: a `List[U8]` takes 1
 /// byte per element. `U8` has no arithmetic of its own: convert a byte with
 /// `Int(b)` to compute with it, and store an `Int` as a byte with `U8.wrap(i)`.
 type U8 = struct {
@@ -243,7 +243,7 @@ String _hex(value Int, width Int) {
 	if(0 < value) {
 		n = ~value;
 	}
-	digits List<U8> = List(U8);
+	digits List[U8] = List(U8);
 	top Int = Int(1);
 	loop(Int(16)) {
 		(i);
@@ -258,7 +258,7 @@ String _hex(value Int, width Int) {
 	if(top < width) {
 		top = width;
 	}
-	text List<U8> = List(U8);
+	text List[U8] = List(U8);
 	if(value < 0) {
 		text!push(U8(45));
 	}
@@ -364,7 +364,7 @@ ByteSet(v @primitives$ByteSet) => init{
 
 /// The set of the bytes whose flags are `true`: byte `b`'s flag is the
 /// array's element `b + 1`.
-ByteSet byteSet(this ArrayRef<Bool, 256>) => ByteSet(this._value:byteSet());
+ByteSet byteSet(this ArrayRef[Bool, 256]) => ByteSet(this._value:byteSet());
 
 /// The first of the `count` positions from `from`, counted from 1 as
 /// `byteAt` counts, whose byte is in `first` and whose byte `gap` positions

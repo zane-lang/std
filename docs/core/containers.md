@@ -4,10 +4,10 @@ This page covers `core`'s four containers: `List`, `Array`, `ListRef` and `Array
 
 | Type | Size | Holds | Copied with the container |
 |---|---|---|---|
-| `List<T>` | grows and shrinks | values | yes: a `List` is a value |
-| `Array<T, n>` | fixed at `n` | values | yes |
-| `ListRef<T>` | grows and shrinks | values copied in, owners of a reference type `T` moved in and out, or references | no: it is a reference type |
-| `ArrayRef<T, n>` | fixed at `n` | elements that stay in place | no: it is a reference type |
+| `List[T]` | grows and shrinks | values | yes: a `List` is a value |
+| `Array[T, n]` | fixed at `n` | values | yes |
+| `ListRef[T]` | grows and shrinks | values copied in, owners of a reference type `T` moved in and out, or references | no: it is a reference type |
+| `ArrayRef[T, n]` | fixed at `n` | elements that stay in place | no: it is a reference type |
 
 Positions count from 1, so a container of `n` elements has positions `1` to
 `n`. Reading or writing a position outside that range stops the program with
@@ -50,7 +50,7 @@ import core$;
 
 Unit main() {
 	console Console(@program$console);
-	squares List<Int> = List(Int);
+	squares List[Int] = List(Int);
 	loop(Int(5)) {
 		(i);
 		squares!push(i * i);
@@ -61,8 +61,8 @@ Unit main() {
 	gone Int = squares!remove(Int(2));
 	console!print(String(gone) + " " + String(squares[Int(2)]));
 
-	zeros List<Int> = List(Int(3), Int(0));
-	copy List<Int> = zeros;
+	zeros List[Int] = List(Int(3), Int(0));
+	copy List[Int] = zeros;
 	copy!push(Int(7));
 	console!print(String(zeros:size()) + " " + String(copy:size()));
 	return Unit();
@@ -89,7 +89,7 @@ Unit main() {
 | `l!appendOwn(start, count)` | copies `count` elements of the list itself, from `start`, onto the end |
 | `l!copyRange(at, from, start, count)` | copies `count` elements of `from`, from `start`, over the list's own elements, starting at `at` |
 | `l!sort()` | sorts the elements in place, ascending, for lists of `Int`, `I32` or `U8` |
-| `l!sortBy(keys)` | for a `List<I32>` of positions in the `List<Int>` `keys`, counted from 1: sorts the positions by the key at each, ascending, keeping positions with equal keys in order |
+| `l!sortBy(keys)` | for a `List[I32]` of positions in the `List[Int]` `keys`, counted from 1: sorts the positions by the key at each, ascending, keeping positions with equal keys in order |
 | `l:sameRange(start, other, otherStart, count)` | whether two ranges hold the same elements, for lists of integers, `U8` or `Bool` |
 | `l:hashRange(start, count)` | a hash of a range, for lists of integers |
 | `l:isEmpty()` | whether the list has no elements |
@@ -119,10 +119,10 @@ import core$;
 
 Unit main() {
 	console Console(@program$console);
-	scores List<Int> = List([Int(7), Int(3), Int(9), Int(4)]);
-	high List<Int> = scores:filter(Bool(s Int) => 5 < s);
+	scores List[Int] = List([Int(7), Int(3), Int(9), Int(4)]);
+	high List[Int] = scores:filter(Bool(s Int) => 5 < s);
 	console!print(String(high:size()) + " high, the first " + String(high:first()));
-	labels List<String> = scores:map(String(s Int) => "#" + String(s));
+	labels List[String] = scores:map(String(s Int) => "#" + String(s));
 	console!print(labels:join(" "));
 	scores!insert(Int(1), Int(10));
 	console!print(String(scores:indexOf(Int(9))) + " " + String(scores:contains(Int(8))));
@@ -158,8 +158,8 @@ import core$;
 
 Unit main() {
 	console Console(@program$console);
-	prices List<Int> = List([Int(12), Int(5), Int(30)]);
-	names List<String> = List([String("tea"), String("bun"), String("pie")]);
+	prices List[Int] = List([Int(12), Int(5), Int(30)]);
+	names List[String] = List([String("tea"), String("bun"), String("pie")]);
 	total Int(0);
 	in(prices) {
 		(price);
@@ -206,7 +206,7 @@ import core$;
 
 Unit main() {
 	console Console(@program$console);
-	days Array<String, 3> = Array([String("Mon"), String("Tue"), String("Wed")]);
+	days Array[String, 3] = Array([String("Mon"), String("Tue"), String("Wed")]);
 	days[Int(3)] = String("Thu");
 	loop(days:size()) {
 		(i);
@@ -240,7 +240,7 @@ Jar(beans Int) => init{ beans; }
 
 Unit main() {
 	console Console(@program$console);
-	jars ListRef<Jar> = ListRef(Jar);
+	jars ListRef[Jar] = ListRef(Jar);
 	jars!push(Jar(Int(1)));
 	jars!push(Jar(Int(2)));
 	jars[Int(2)].beans = Int(20);
@@ -254,7 +254,7 @@ Unit main() {
 1 20
 ```
 
-A `ListRef<&T>` holds references instead: `push` takes each one from an owner
+A `ListRef[&T]` holds references instead: `push` takes each one from an owner
 that stays where it is, or copies a reference, and `remove` and `swapRemove`
 hand the reference back. Each owner must outlive the list, so an owner
 declared in a block inside the list's block cannot go in.
@@ -273,7 +273,7 @@ Unit main() {
 	console Console(@program$console);
 	small Jar(Int(1));
 	large Jar(Int(9));
-	picked ListRef<&Jar> = ListRef(&Jar);
+	picked ListRef[&Jar] = ListRef(&Jar);
 	picked!push(large);
 	picked!push(small);
 	first &Jar = picked!remove(Int(1));
@@ -301,7 +301,7 @@ import core$;
 
 Unit main() {
 	console Console(@program$console);
-	cells ArrayRef<Int, 3> = ArrayRef([Int(4), Int(5), Int(6)]);
+	cells ArrayRef[Int, 3] = ArrayRef([Int(4), Int(5), Int(6)]);
 	cells[Int(3)] = Int(60);
 	console!print(String(cells[Int(1)] + cells[Int(3)]) + " in " + String(cells:size()) + " cells");
 	return Unit();
@@ -329,7 +329,7 @@ Jar(beans Int) => init{ beans; }
 Unit main() {
 	console Console(@program$console);
 	spare ^Jar = Jar(Int(2));
-	jars ArrayRef<Jar, 2> = ArrayRef.roaming([Jar(Int(1)), spare]);
+	jars ArrayRef[Jar, 2] = ArrayRef.roaming([Jar(Int(1)), spare]);
 	jars[Int(2)].beans = jars[Int(2)].beans * 10;
 	console!print(String(jars[Int(1)].beans) + " " + String(jars[Int(2)].beans));
 	return Unit();
@@ -343,7 +343,7 @@ Unit main() {
 `ArrayRef.refs(values)` holds a reference to each element. Each element of
 the literal is a settled owner, from which the call takes a new reference, or
 an existing `&` value, which the call copies. The result is an
-`ArrayRef<&T, n>`. A read through it reaches the owner, and a `mut` method
+`ArrayRef[&T, n]`. A read through it reaches the owner, and a `mut` method
 called through it changes the owner:
 
 ```zane
@@ -364,7 +364,7 @@ Unit main() {
 	console Console(@program$console);
 	red Jar(Int(3));
 	blue Jar(Int(4));
-	picks ArrayRef<&Jar, 2> = ArrayRef.refs([red, blue]);
+	picks ArrayRef[&Jar, 2] = ArrayRef.refs([red, blue]);
 	picks[Int(2)]!add(Int(40));
 	console!print(String(picks[Int(1)].beans) + " " + String(blue.beans));
 	return Unit();
@@ -392,8 +392,8 @@ Jar(beans Int) => init{ beans; }
 
 Unit main() {
 	console Console(@program$console);
-	squares ArrayRef<Int, 4> = ArrayRef.fill(4, Int(i Int) => i * i);
-	jars ArrayRef<Jar, 3> = ArrayRef.fill(3, ^Jar(i Int) => Jar(i * 10));
+	squares ArrayRef[Int, 4] = ArrayRef.fill(4, Int(i Int) => i * i);
+	jars ArrayRef[Jar, 3] = ArrayRef.fill(3, ^Jar(i Int) => Jar(i * 10));
 	console!print(String(squares[Int(4)]) + " " + String(jars[Int(3)].beans));
 	return Unit();
 }

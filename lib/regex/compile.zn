@@ -143,14 +143,14 @@ Int emit(this _Builder, n Int, next Int, backward Bool) mut {
 // byte's context, and `startCtx` holds the context at the start of the
 // text.
 type _Table = struct {
-	starts List<I32>;
+	starts List[I32];
 	matchEnd Int;
 	special Int;
-	trans List<I32>;
-	contexts List<I32>;
+	trans List[I32];
+	contexts List[I32];
 	startCtx Int;
 }
-_Table(starts List<I32>, matchEnd Int, special Int, trans List<I32>, contexts List<I32>, startCtx Int) => init{
+_Table(starts List[I32], matchEnd Int, special Int, trans List[I32], contexts List[I32], startCtx Int) => init{
 	starts;
 	matchEnd;
 	special;
@@ -230,7 +230,7 @@ Unit close(this _Builder, s Int, c Int, leftmost Bool) mut {
 	if(c < this.reps:size()) {
 		next = this.reps[c + 1];
 	}
-	stack List<Int> = List(Int);
+	stack List[Int] = List(Int);
 	top Int = this.bounds[s + 1];
 	loop(this.bounds[s + 1] - this.bounds[s]) {
 		(j);
@@ -277,7 +277,7 @@ Unit close(this _Builder, s Int, c Int, leftmost Bool) mut {
 // The state for `kernel`, context `ctx` and `matched`; creates the state
 // when no such state exists yet.
 Int intern(this _Builder, ctx Int) mut {
-	probe List<U8> = List(U8);
+	probe List[U8] = List(U8);
 	loop(this.kernel:size()) {
 		(i);
 		pc Int = this.kernel[i];
@@ -363,7 +363,7 @@ _Table dfa(this _Builder, entry Int, leftmost Bool, skipStart Bool) mut {
 	this.kernel = List(Int);
 	this.matched = Bool(false);
 	dead Int = this!intern(Int(0));
-	starts List<Int> = List(Int(8), Int(0));
+	starts List[Int] = List(Int(8), Int(0));
 	startCtx Int = this:startContext();
 	starts[startCtx + 1] = this!startState(entry, startCtx);
 	starts[Int(1)] = this!startState(entry, Int(0));
@@ -394,10 +394,10 @@ _Table dfa(this _Builder, entry Int, leftmost Bool, skipStart Bool) mut {
 // Renumbers the states in this order: the dead state, the match states,
 // the start states when `skipStart` makes them special, then the other
 // states. Each new number is premultiplied by `stride`.
-_Table renumber(this _Builder, starts List<Int>, stride Int, skipStart Bool) mut {
+_Table renumber(this _Builder, starts List[Int], stride Int, skipStart Bool) mut {
 	count Int = this.matching:size();
-	order List<Int> = List(Int);
-	placed List<Bool> = List(count, Bool(false));
+	order List[Int] = List(Int);
+	placed List[Bool] = List(count, Bool(false));
 	order!push(Int(1));
 	placed[Int(1)] = Bool(true);
 	loop(Int(2), count) {
@@ -430,12 +430,12 @@ _Table renumber(this _Builder, starts List<Int>, stride Int, skipStart Bool) mut
 			order!push(copy);
 		}
 	}
-	number List<Int> = List(count, Int(0));
+	number List[Int] = List(count, Int(0));
 	loop(count) {
 		(i);
 		number[order[i]] = i - 1;
 	}
-	table List<I32> = List(I32);
+	table List[I32] = List(I32);
 	loop(count) {
 		(j);
 		old Int = order[j];
@@ -444,14 +444,14 @@ _Table renumber(this _Builder, starts List<Int>, stride Int, skipStart Bool) mut
 			table!push(I32.wrap(number[this.trans[(old - 1) * stride + c]] * stride));
 		}
 	}
-	firsts List<I32> = List(Int(8), I32(0));
+	firsts List[I32] = List(Int(8), I32(0));
 	loop(Int(8)) {
 		(k);
 		if(starts[k] > 0) {
 			firsts[k] = I32.wrap(number[starts[k]] * stride);
 		}
 	}
-	contexts List<I32> = List(I32);
+	contexts List[I32] = List(I32);
 	loop(Int(0), Int(255)) {
 		(b);
 		contexts!push(I32.wrap(this:context(b)));
@@ -465,7 +465,7 @@ _Table renumber(this _Builder, starts List<Int>, stride Int, skipStart Bool) mut
 // reaches without consuming a byte, treating every assertion as passing.
 // Returns true when `leftmost` is set and a match cut the list short.
 Bool follow(this _Builder, pc0 Int, leftmost Bool) mut {
-	stack List<Int> = List(Int);
+	stack List[Int] = List(Int);
 	p Int = pc0;
 	stack!push(p);
 	loop(this.ops:size() * 3 + 3) {
@@ -628,8 +628,8 @@ Bool startsFrom(this _Builder, t Int) mut {
 // The byte set at position `at` (counted from 0) of `prefix`. The 256 flags
 // for that position start at element at*256+1. The set is empty when
 // `prefix` has no flags at that position.
-ByteSet _prefixSet(prefix List<Bool>, at Int) {
-	members ArrayRef<Bool, 256> = ArrayRef.fill(256, Bool(i Int) => Bool(false));
+ByteSet _prefixSet(prefix List[Bool], at Int) {
+	members ArrayRef[Bool, 256] = ArrayRef.fill(256, Bool(i Int) => Bool(false));
 	if(prefix:size() >= (at + 1) * 256) {
 		loop(Int(256)) {
 			(b);
@@ -640,8 +640,8 @@ ByteSet _prefixSet(prefix List<Bool>, at Int) {
 }
 
 // The byte set of a list of 256 flags.
-ByteSet _setOf(flags List<Bool>) {
-	members ArrayRef<Bool, 256> = ArrayRef.fill(256, Bool(i Int) => Bool(false));
+ByteSet _setOf(flags List[Bool]) {
+	members ArrayRef[Bool, 256] = ArrayRef.fill(256, Bool(i Int) => Bool(false));
 	loop(Int(256)) {
 		(b);
 		members[b] = flags[b];
@@ -724,14 +724,14 @@ Regex finish(this _Builder, root Int) mut {
 	this.seen = List(this.ops:size(), Int(0));
 	// For each of the first 8 bytes of a match, the set of bytes that byte
 	// can be.
-	prefix List<Bool> = List(Bool);
+	prefix List[Bool] = List(Bool);
 	this!begin();
 	reached Bool = this!follow(entry, Bool(false));
 	nullable Bool = this.matched;
 	if(~nullable) {
 		loop(Int(8)) {
 			if(~this.matched) {
-				front List<Int> = this.list;
+				front List[Int] = this.list;
 				this!begin();
 				base Int = prefix:size();
 				loop(Int(256)) {
@@ -759,7 +759,7 @@ Regex finish(this _Builder, root Int) mut {
 	best Int = Int(4000000);
 	at1 Int = Int(0);
 	at2 Int = Int(0);
-	shares List<Int> = List(positions, Int(0));
+	shares List[Int] = List(positions, Int(0));
 	loop(positions) {
 		(j);
 		loop(Int(0), Int(255)) {
@@ -791,7 +791,7 @@ Regex finish(this _Builder, root Int) mut {
 	this!flatten(root);
 	innerShare Int = Int(2000);
 	innerAt Int = Int(0);
-	inner List<Bool> = List(Int(256), Bool(false));
+	inner List[Bool] = List(Int(256), Bool(false));
 	loop(Int(2), this.items:size()) {
 		(t);
 		this.acc = List(Int(256), Bool(false));
@@ -800,7 +800,7 @@ Regex finish(this _Builder, root Int) mut {
 			item Int = this.items[e];
 			this!alphabet(item);
 		}
-		before List<Bool> = this.acc;
+		before List[Bool] = this.acc;
 		this.acc = List(Int(256), Bool(false));
 		empty Bool = this!startsFrom(t);
 		share Int = Int(0);
@@ -869,11 +869,11 @@ Regex finish(this _Builder, root Int) mut {
 	}
 	// The byte classes: two bytes share a class when every set holds both
 	// or neither.
-	classes List<Int> = List(Int(256), Int(0));
+	classes List[Int] = List(Int(256), Int(0));
 	sets Int = this.sets:size() / 256;
 	loop(sets) {
 		(k);
-		split List<Int> = List(Int(512), _none());
+		split List[Int] = List(Int(512), _none());
 		n Int = Int(0);
 		loop(Int(0), Int(255)) {
 			(b);

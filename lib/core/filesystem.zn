@@ -70,11 +70,11 @@ String?FileError read(this Filesystem, path String) {
 /// The lines of the file at `path`: its text split at each `\n`, with a
 /// `\r` right before a `\n` dropped, and with no last empty line when the file ends
 /// in a line break.
-List<String>?FileError readLines(this Filesystem, path String) {
+List[String]?FileError readLines(this Filesystem, path String) {
 	text String = this:read(path) ? e {
 		abort e;
 	}
-	lines List<String> = text:split("\n");
+	lines List[String] = text:split("\n");
 	if(0 < lines:size()) {
 		if(lines:last():isEmpty()) {
 			gone String = lines!pop();
@@ -142,11 +142,11 @@ Unit?FileError removeDirectory(this Filesystem, path String) mut {
 
 /// The names in the directory at `path`, without `.` and `..`, in
 /// bytewise order.
-List<String>?FileError list(this Filesystem, path String) {
-	raw @primitives$List<@primitives$String> = this._fs:listDirectory(path._value) ? code {
+List[String]?FileError list(this Filesystem, path String) {
+	raw @primitives$List[@primitives$String] = this._fs:listDirectory(path._value) ? code {
 		abort _fileError(code);
 	}
-	names List<String> = List(String);
+	names List[String] = List(String);
 	loop(Int(raw:size())) {
 		(i);
 		names!push(String(raw[i._value]));
