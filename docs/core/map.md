@@ -3,7 +3,7 @@
 This page covers `Map` and `MapRef`, `core`'s maps from keys to values,
 and the `hash` a key declares.
 
-A `Map<K, V>` holds entries, each a key of type `K` and its value of type
+A `Map[K, V]` holds entries, each a key of type `K` and its value of type
 `V`. Finding a key takes about the same time however many entries the map
 holds, as long as different keys mostly have different hashes (see Keys
 below); keys that share a hash are compared one by one. `Map(K, V)` makes an empty one.
@@ -15,8 +15,8 @@ import core$;
 
 Unit main() {
 	console Console(@program$console);
-	counts Map<String, Int> = Map(String, Int);
-	words List<String> = String("to be or not to be"):split(" ");
+	counts Map[String, Int] = Map(String, Int);
+	words List[String] = String("to be or not to be"):split(" ");
 	in(words) {
 		(word);
 		counts!set(word, counts:getOr(word, Int(0)) + 1);
@@ -90,7 +90,7 @@ Int hash(this Point) => combineHash(this.x:hash(), this.y:hash());
 
 Unit main() {
 	console Console(@program$console);
-	names Map<Point, String> = Map(Point, String);
+	names Map[Point, String] = Map(Point, String);
 	names!set(Point(Int(0), Int(0)), "origin");
 	names!set(Point(Int(1), Int(2)), "home");
 	console!print(names[Point(Int(1), Int(2))]);
@@ -116,7 +116,7 @@ names the missing `hash`.
 
 ## Maps of owners
 
-A `MapRef<K, V>` holds values that may be owners of a reference type, as a
+A `MapRef[K, V]` holds values that may be owners of a reference type, as a
 `ListRef` does; the owners move in with `set` and out with `remove`. A
 `MapRef` is itself a reference type, with one owner, never copied.
 
@@ -132,7 +132,7 @@ Jar(beans Int) => init{ beans; }
 
 Unit main() {
 	console Console(@program$console);
-	jars ^MapRef<String, Jar> = MapRef({ String("red"), Jar(Int(1)); String("blue"), Jar(Int(2)); });
+	jars ^MapRef[String, Jar] = MapRef({ String("red"), Jar(Int(1)); String("blue"), Jar(Int(2)); });
 	jars["red"].beans = jars["red"].beans + 10;
 	jars!set("green", Jar(Int(3)));
 	blue ^Jar = jars!remove("blue") ?? Jar(Int(0));

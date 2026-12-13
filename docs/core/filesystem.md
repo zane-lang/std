@@ -24,12 +24,12 @@ Unit main() {
 	fs!write("notes/todo.txt", "buy milk\n") ?? Unit();
 	fs!append("notes/todo.txt", "write docs\n") ?? Unit();
 
-	lines List<String> = fs:readLines("notes/todo.txt") ?? List(String);
+	lines List[String] = fs:readLines("notes/todo.txt") ?? List(String);
 	in(lines) {
 		(line);
 		console!print("- " + line);
 	}
-	names List<String> = fs:list("notes") ?? List(String);
+	names List[String] = fs:list("notes") ?? List(String);
 	console!print(names:join(", "));
 
 	text String = fs:read("notes/done.txt") ? e {

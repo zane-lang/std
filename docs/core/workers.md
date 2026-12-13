@@ -32,7 +32,7 @@ Total() => init{ sum = Int(0); events = Int(0); }
 
 Unit main() {
 	do() {
-		pool WorkerPool<Counter, Total, Int> = WorkerPool(Counter, Total(), Unit(this Total, n Int) mut {
+		pool WorkerPool[Counter, Total, Int] = WorkerPool(Counter, Total(), Unit(this Total, n Int) mut {
 			this.sum = this.sum + n;
 			this.events = this.events + 1;
 			if(this.events == 6) {
@@ -41,7 +41,7 @@ Unit main() {
 			}
 			return Unit();
 		});
-		count Bool[this Counter, Total, Unit[Int]] mut = Bool(this Counter, total Total, publish Unit[Int]) mut {
+		count [Bool|this Counter, Total, [Unit|Int]] mut = Bool(this Counter, total Total, publish [Unit|Int]) mut {
 			this.n = this.n + 1;
 			publish(this.n);
 			return this.n < this.limit;

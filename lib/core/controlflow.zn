@@ -1,17 +1,17 @@
 package core;
 
-Bool if(condition Bool, body @concepts$Block<@primitives$Unit>) {
+Bool if(condition Bool, body @concepts$Block[@primitives$Unit]) {
 	@controlflow$branch(condition, body);
 	return condition;
 }
 
-Unit elif(this Bool, condition Bool, body @concepts$Block<@primitives$Unit>) mut {
+Unit elif(this Bool, condition Bool, body @concepts$Block[@primitives$Unit]) mut {
 	@controlflow$branch(~this and condition, body);
 	this = this or condition;
 	return Unit();
 }
 
-Unit else(this Bool, body @concepts$Block<@primitives$Unit>) {
+Unit else(this Bool, body @concepts$Block[@primitives$Unit]) {
 	@controlflow$branch(~this, body);
 	return Unit();
 }
@@ -27,7 +27,7 @@ Unit guard(condition Bool) {
 /// ends the run of the block argument around the call: `guard(done) {
 /// console!print("skipped"); }`. `body` runs only when the run is about to
 /// end, and a `return` in it returns from the verb around the call.
-Unit guard(condition Bool, body @concepts$Block<@primitives$Unit>) {
+Unit guard(condition Bool, body @concepts$Block[@primitives$Unit]) {
 	@controlflow$branch(condition, {
 		@controlflow$branch(true, body);
 		@controlflow$exitFromCall();
@@ -35,7 +35,7 @@ Unit guard(condition Bool, body @concepts$Block<@primitives$Unit>) {
 	return Unit();
 }
 
-Unit do(body @concepts$Block<@primitives$Unit>) {
+Unit do(body @concepts$Block[@primitives$Unit]) {
 	@controlflow$branch(true, body);
 	return Unit();
 }
@@ -50,7 +50,7 @@ Unit do(body @concepts$Block<@primitives$Unit>) {
 ///     console!print(i);    // 1, 2, 3
 /// }
 /// ```
-Unit loop(count Int, body @concepts$Block<Int>) {
+Unit loop(count Int, body @concepts$Block[Int]) {
 	@controlflow$repeat(count, {
 		(pass);
 		@controlflow$run(Int(pass), body);
@@ -61,7 +61,7 @@ Unit loop(count Int, body @concepts$Block<Int>) {
 /// Runs `body` once for each `Int` from `start` through `end`, both
 /// included, and passes it: `loop(5, 7) { (i); ... }` passes 5, 6 and 7.
 /// An `end` below `start` runs `body` zero times.
-Unit loop(start Int, end Int, body @concepts$Block<Int>) {
+Unit loop(start Int, end Int, body @concepts$Block[Int]) {
 	@controlflow$repeat(end - start + Int(1), {
 		(pass);
 		@controlflow$run(start + Int(pass) - Int(1), body);
@@ -83,28 +83,28 @@ Unit loop(start Int, end Int, body @concepts$Block<Int>) {
 /// borrows `values`, so `body` may read it but not write it (memory.md
 /// §2.9.1). A block that needs each element's position walks the positions
 /// instead, with `loop(values:size())`.
-Unit in(values List<T Type>, body @concepts$Block<T>) {
+Unit in(values List[T Type], body @concepts$Block[T]) {
 	@controlflow$repeat(values:size(), {
 		(pass);
 		@controlflow$run(values[Int(pass)], body);
 	});
 	return Unit();
 }
-Unit in(values Array<T Type, n @concepts$Int>, body @concepts$Block<T>) {
+Unit in(values Array[T Type, n @concepts$Int], body @concepts$Block[T]) {
 	@controlflow$repeat(Int(n), {
 		(pass);
 		@controlflow$run(values[Int(pass)], body);
 	});
 	return Unit();
 }
-Unit in(values ArrayRef<T Type, n @concepts$Int>, body @concepts$Block<T>) {
+Unit in(values ArrayRef[T Type, n @concepts$Int], body @concepts$Block[T]) {
 	@controlflow$repeat(Int(n), {
 		(pass);
 		@controlflow$run(values[Int(pass)], body);
 	});
 	return Unit();
 }
-Unit in(values ListRef<T Type>, body @concepts$Block<T>) {
+Unit in(values ListRef[T Type], body @concepts$Block[T]) {
 	@controlflow$repeat(values:size(), {
 		(pass);
 		@controlflow$run(values[Int(pass)], body);
@@ -116,7 +116,7 @@ Unit in(values ListRef<T Type>, body @concepts$Block<T>) {
 /// calls it again each time `step` returns `true`, until `step` returns
 /// `false`. `work` is a method on a subject of any type; it takes no block, so
 /// a call to it may be spawned.
-Unit work(this S Type, step Bool[this S] mut) mut {
+Unit work(this S Type, step [Bool|this S] mut) mut {
 	this!@controlflow$work(step);
 	return Unit();
 }
@@ -124,7 +124,7 @@ Unit work(this S Type, step Bool[this S] mut) mut {
 /// Runs a worker as `work` does, but calls `step` again only once `source`
 /// is ready, and waits for it in between; it does not wait before the first
 /// step. The wait holds back only this worker (concurrency.md §3.4).
-Unit register(this S Type, source EventSource, step Bool[this S] mut) mut {
+Unit register(this S Type, source EventSource, step [Bool|this S] mut) mut {
 	this!@controlflow$register(source._value, step);
 	return Unit();
 }
@@ -132,7 +132,7 @@ Unit register(this S Type, source EventSource, step Bool[this S] mut) mut {
 /// Runs a worker as `register` does on a timer that is ready each time
 /// `every` has passed since it was last ready, counted from the timer rather
 /// than from the end of a step.
-Unit setInterval(this S Type, every Duration, step Bool[this S] mut) mut {
+Unit setInterval(this S Type, every Duration, step [Bool|this S] mut) mut {
 	this!register(EventSource.every(every), step);
 	return Unit();
 }

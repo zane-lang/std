@@ -10,14 +10,14 @@ import math$;
 type _Pike = #struct {
 	// The threads for the next position: their instructions, and their
 	// slots, `width` slots per thread.
-	pcs List<Int>;
-	slots List<Int>;
+	pcs List[Int];
+	slots List[Int];
 	width Int;
 	// The slots of the thread that `add` is following.
-	current List<Int>;
+	current List[Int];
 	// The round number that marks the instructions the current closure has
 	// already visited.
-	marks List<Int>;
+	marks List[Int];
 	round Int;
 }
 _Pike(width Int, size Int) => init{
@@ -58,7 +58,7 @@ Unit add(this _Pike, re Regex, text String, pc0 Int, pos Int) mut {
 	// A stack of pairs: an instruction to follow and 0, or a negated slot
 	// number (counted from 1) and the value to restore in that slot once
 	// the instructions after the save are done.
-	stack List<Int> = List(Int);
+	stack List[Int] = List(Int);
 	p Int = pc0;
 	stack!push(p);
 	stack!push(Int(0));
@@ -113,18 +113,18 @@ Unit add(this _Pike, re Regex, text String, pc0 Int, pos Int) mut {
 // (counted from 0) when `anchored` is set, or at or after `from` otherwise.
 // Every slot is -1 when there is no match. When `limit` is not -1, the
 // search stops at position `limit`, where the match is known to end.
-List<Int> _pike(this Regex, text String, from Int, anchored Bool, limit Int) {
+List[Int] _pike(this Regex, text String, from Int, anchored Bool, limit Int) {
 	width Int = (this._groups + 1) * 2;
 	n Int = text:byteCount();
 	vm _Pike = _Pike(width, this._ops:size());
-	best List<Int> = List(width, _none());
+	best List[Int] = List(width, _none());
 	found Bool = Bool(false);
 	vm.round = vm.round + 1;
 	vm!add(this, text, this._entry, from);
 	pos Int = from;
 	loop(n - from + 2) {
-		pcs List<Int> = vm.pcs;
-		slots List<Int> = vm.slots;
+		pcs List[Int] = vm.pcs;
+		slots List[Int] = vm.slots;
 		if(pcs:size() == 0 and (found or anchored)) {
 			return best;
 		}

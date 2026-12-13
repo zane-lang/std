@@ -25,7 +25,7 @@ Unit main() {
 	}
 	first Match = word:find(text);
 	console!print(first:text(text) + " at " + String(first.start));
-	all List<Match> = word:findAll(text);
+	all List[Match] = word:findAll(text);
 	loop(all:size()) {
 		(i);
 		console!print(all[i]:text(text));
@@ -56,7 +56,7 @@ pattern byte where `compile` found it. A pattern is a string literal, so a backs
 | `r:isMatch(text)` | whether `r` matches anywhere in `text` |
 | `r:find(text)` | the leftmost-first match, a `Match` |
 | `r:findFrom(text, from)` | the leftmost-first match starting at or after byte `from` |
-| `r:findAll(text)` | every match, left to right, as a `List<Match>` |
+| `r:findAll(text)` | every match, left to right, as a `List[Match]` |
 | `r:count(text)` | the number of matches `findAll` finds |
 | `r:captures(text)`, `r:capturesFrom(text, from)` | a match and its groups, a `Captures` |
 | `r:capturesAll(text)` | every match with its groups |

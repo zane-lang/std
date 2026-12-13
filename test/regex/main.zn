@@ -59,7 +59,7 @@ Unit?@primitives$String finish(this Checks) {
 }
 
 /// Every match in `all` written as `start+count`, separated by spaces.
-String spans(all List<Match>) {
+String spans(all List[Match]) {
 	out String = String("");
 	loop(all:size()) {
 		(i);
@@ -73,7 +73,7 @@ String spans(all List<Match>) {
 
 /// The groups of `c`, group 0 first, written in the format of `spans`.
 String groups(c Captures) {
-	all List<Match> = List(Match);
+	all List[Match] = List(Match);
 	found Bool = c:found();
 	if(found) {
 		loop(Int(0), c:size() - 1) {
@@ -244,7 +244,7 @@ Unit?@primitives$String main() {
 	checks!check(c:named("hour"):found() == Bool(false));
 	checks!check(c:group(Int(5)):found() == Bool(false));
 	checks!check(c:group(Int(0)):text(text) == "2026-11");
-	all List<Captures> = d:capturesAll(text);
+	all List[Captures] = d:capturesAll(text);
 	checks!check(all:size() == 2);
 	checks!check(all[Int(2)]:named("day"):text(text) == "05");
 	// Group 3 is unnamed and took part in the match: no name finds group 3,

@@ -57,7 +57,7 @@ Unit?@primitives$String finish(this Checks) {
 	return Unit();
 }
 
-Int firstAbove(values List<Int>, limit Int) {
+Int firstAbove(values List[Int], limit Int) {
 	loop(values:size()) {
 		(i);
 		if(limit < values[i]) {
@@ -70,9 +70,9 @@ Int firstAbove(values List<Int>, limit Int) {
 /// A value type that holds a list; a value type may hold a `List` because a
 /// `List` is a value.
 type Shelf = struct {
-	labels List<String>;
+	labels List[String];
 }
-Shelf(labels List<String>) => init{ labels; }
+Shelf(labels List[String]) => init{ labels; }
 
 /// An owner type: a `ListRef` and an `ArrayRef` can hold owners, and a `List`
 /// cannot.
@@ -112,8 +112,8 @@ Int plusOne(x Int) => x + 1;
 Int relay(x T Type) => plusOne(x);
 /// An array literal passed through a generic verb to a concrete one, where
 /// each element converts to `Int`.
-Int sumOf(values @concepts$Array<Int, n @concepts$Int>) {
-	items List<Int> = List(values, Int);
+Int sumOf(values @concepts$Array[Int, n @concepts$Int]) {
+	items List[Int] = List(values, Int);
 	sum Int = Int(0);
 	in(items) {
 		(item);
@@ -121,12 +121,12 @@ Int sumOf(values @concepts$Array<Int, n @concepts$Int>) {
 	}
 	return sum;
 }
-Int totalOf(values @concepts$Array<T Type, n @concepts$Int>) => sumOf(values);
+Int totalOf(values @concepts$Array[T Type, n @concepts$Int]) => sumOf(values);
 /// A nested array literal, whose inner elements convert to `Int` at every
 /// level, as written and through a generic verb.
-Int rows(grid @concepts$Array<@concepts$Array<Int, 2>, n @concepts$Int>) => Int(n);
-Int rowsOf(grid @concepts$Array<T Type, n @concepts$Int>) => rows(grid);
-Int firstRow(row @concepts$Array<Int, 2>) => sumOf(row);
+Int rows(grid @concepts$Array[@concepts$Array[Int, 2], n @concepts$Int]) => Int(n);
+Int rowsOf(grid @concepts$Array[T Type, n @concepts$Int]) => rows(grid);
+Int firstRow(row @concepts$Array[Int, 2]) => sumOf(row);
 
 /// A worker's state: the number of steps taken, and the number of steps
 /// after which the worker stops.
@@ -155,7 +155,7 @@ Sent(id Int, n Int) => init{ id; n; }
 type Tally = struct {
 	sum Int;
 	events Int;
-	last List<Int>;
+	last List[Int];
 	disordered Bool;
 }
 Tally(workers Int) => init{
@@ -177,7 +177,7 @@ Unit add(this Tally, event Sent) mut {
 
 /// The pool's state once `events` events are applied, read while the
 /// workers run.
-Tally applied(pool WorkerPool<Sender, Tally, Sent>, events Int) {
+Tally applied(pool WorkerPool[Sender, Tally, Sent], events Int) {
 	loop(Int(1000000000)) {
 		now Tally = pool:state();
 		if(now.events == events) {
@@ -189,7 +189,7 @@ Tally applied(pool WorkerPool<Sender, Tally, Sent>, events Int) {
 
 /// A package constant, which the elements of a pool read through an `&`.
 type Threes = #struct {
-	values List<Int>;
+	values List[Int];
 }
 Threes() => init{ values = List(Int(10), Int(3)); }
 
@@ -203,8 +203,8 @@ type Summer = #struct {
 Summer(table &Threes) => init{ table; at = Int(0); }
 
 /// Starts a summer on `table`: its callers pass a package constant.
-Unit summing(this WorkerPool<Summer, Int, Int>, table &Threes) mut {
-	this!start(Summer(table), Bool(this Summer, total Int, publish Unit[Int]) mut {
+Unit summing(this WorkerPool[Summer, Int, Int], table &Threes) mut {
+	this!start(Summer(table), Bool(this Summer, total Int, publish [Unit|Int]) mut {
 		this.at = this.at + 1;
 		publish(this.table.values[this.at]);
 		return this.at < this.table.values:size();
@@ -213,7 +213,7 @@ Unit summing(this WorkerPool<Summer, Int, Int>, table &Threes) mut {
 }
 
 /// The pool's state once it reaches `total`, read while the workers run.
-Int summed(pool WorkerPool<Summer, Int, Int>, total Int) {
+Int summed(pool WorkerPool[Summer, Int, Int], total Int) {
 	loop(Int(1000000000)) {
 		now Int = pool:state();
 		if(now == total) {
@@ -295,8 +295,8 @@ Unit?@primitives$String main() {
 
 	// The program's arguments, as `String`s.
 	runtime Runtime(@program$runtime);
-	args List<String> = runtime:arguments();
-	raw @primitives$List<@primitives$String> = @program$runtime:arguments();
+	args List[String] = runtime:arguments();
+	raw @primitives$List[@primitives$String] = @program$runtime:arguments();
 	checks!check(args:size() == Int(raw:size()));
 	same Bool = Bool(true);
 	loop(args:size()) {
@@ -389,23 +389,23 @@ Unit?@primitives$String main() {
 	checks!printUnlessStopped(Bool(true));
 
 	// Array.
-	numbers Array<Int, 4> = Array([Int(1), Int(2), ~Int(5), Int(4)]);
+	numbers Array[Int, 4] = Array([Int(1), Int(2), ~Int(5), Int(4)]);
 	checks!check(numbers:size() == 4);
 	checks!check(numbers[Int(2)] == 2);
 	numbers[Int(2)] = Int(20);
 	checks!check(numbers[Int(2)] == 20);
 
 	// Containers from bare literals, with the element type passed.
-	tens Array<Int, 4> = Array([1, 2, 3, 10], Int);
+	tens Array[Int, 4] = Array([1, 2, 3, 10], Int);
 	checks!check(tens:size() == 4 and tens[Int(4)] == 10);
-	halves Array<Float, 2> = Array([0.5, 1.5], Float);
+	halves Array[Float, 2] = Array([0.5, 1.5], Float);
 	checks!check(halves[Int(2)] == 1.5);
-	tenRefs ArrayRef<Int, 3> = ArrayRef([7, 8, 9], Int);
+	tenRefs ArrayRef[Int, 3] = ArrayRef([7, 8, 9], Int);
 	checks!check(tenRefs[Int(1)] == 7);
-	tenList List<Int> = List([4, 5, 6], Int);
+	tenList List[Int] = List([4, 5, 6], Int);
 	tenList!push(Int(7));
 	checks!check(tenList:size() == 4 and tenList[Int(3)] == 6);
-	tenListRef ListRef<Int> = ListRef([1, 2], Int);
+	tenListRef ListRef[Int] = ListRef([1, 2], Int);
 	checks!check(tenListRef[Int(2)] == 2);
 
 	// A literal at a bare occurrence converts to the type fixed elsewhere: by
@@ -421,24 +421,24 @@ Unit?@primitives$String main() {
 	checks!check(rows([[1, 2], [3, 4], [5, 6]]) == 3 and rowsOf([[1, 2], [3, 4]]) == 2 and firstRow([7, 8]) == 15);
 
 	// ArrayRef.
-	refs ArrayRef<Int, 3> = ArrayRef([Int(4), Int(5), Int(6)]);
+	refs ArrayRef[Int, 3] = ArrayRef([Int(4), Int(5), Int(6)]);
 	checks!check(refs:size() == 3);
 	refs[Int(3)] = Int(60);
 	checks!check(refs[Int(1)] + refs[Int(3)] == 64);
 	// ArrayRef.roaming: two owners are moved in, a temporary and a roaming
 	// owner, and then the elements are changed in place.
 	loose ^Jar = Jar(Int(2));
-	stood ArrayRef<Jar, 2> = ArrayRef.roaming([Jar(Int(1)), loose]);
+	stood ArrayRef[Jar, 2] = ArrayRef.roaming([Jar(Int(1)), loose]);
 	stood[Int(2)].beans = stood[Int(2)].beans * 10;
 	checks!check(stood:size() == 2 and stood[Int(1)].beans == 1 and stood[Int(2)].beans == 20);
 	// ArrayRef.roaming copies values in, as `ArrayRef` does.
-	pair ArrayRef<Int, 2> = ArrayRef.roaming([Int(7), Int(8)]);
+	pair ArrayRef[Int, 2] = ArrayRef.roaming([Int(7), Int(8)]);
 	checks!check(pair[Int(1)] + pair[Int(2)] == 15);
 	// ArrayRef.refs: one reference per settled owner. The test reads through
 	// each reference and uses it to change the owner it names.
 	red Jar(Int(3));
 	blue Jar(Int(4));
-	picks ArrayRef<&Jar, 2> = ArrayRef.refs([red, blue]);
+	picks ArrayRef[&Jar, 2] = ArrayRef.refs([red, blue]);
 	checks!check(picks[Int(1)].beans == 3 and picks[Int(2)].beans == 4);
 	picks[Int(2)]!add(Int(40));
 	checks!check(blue.beans == 44);
@@ -446,18 +446,18 @@ Unit?@primitives$String main() {
 	checks!check(picks[Int(1)].beans == 44);
 	// Both `ArrayRef.refs` and `ArrayRef` copy an `&` value in.
 	held &Jar = red;
-	twice ArrayRef<&Jar, 2> = ArrayRef([held, held]);
-	both ArrayRef<&Jar, 2> = ArrayRef.refs([blue, held]);
+	twice ArrayRef[&Jar, 2] = ArrayRef([held, held]);
+	both ArrayRef[&Jar, 2] = ArrayRef.refs([blue, held]);
 	checks!check(twice[Int(2)].beans == 3 and both[Int(1)].beans == 44 and both[Int(2)].beans == 3);
 	// ArrayRef.fill: each element is made from its position, counted from 1,
 	// for elements that are values and for elements that are owners.
-	squares ArrayRef<Int, 4> = ArrayRef.fill(4, Int(i Int) => i * i);
+	squares ArrayRef[Int, 4] = ArrayRef.fill(4, Int(i Int) => i * i);
 	checks!check(squares:size() == 4 and squares[Int(1)] == 1 and squares[Int(4)] == 16);
-	shelf2 ArrayRef<Jar, 3> = ArrayRef.fill(3, ^Jar(i Int) => Jar(i * 10));
+	shelf2 ArrayRef[Jar, 3] = ArrayRef.fill(3, ^Jar(i Int) => Jar(i * 10));
 	checks!check(shelf2[Int(1)].beans == 10 and shelf2[Int(3)].beans == 30);
 
 	// List.
-	list List<Int> = List(Int);
+	list List[Int] = List(Int);
 	checks!check(list:size() == 0);
 	loop(Int(5)) {
 		(j);
@@ -467,31 +467,31 @@ Unit?@primitives$String main() {
 	checks!check(list[Int(5)] == 25);
 	list[Int(5)] = Int(0);
 	checks!check(firstAbove(list, Int(5)) == 3);
-	words List<String> = List(String);
+	words List[String] = List(String);
 	words!push("a");
 	words!push("b");
 	checks!check(words[Int(1)] + words[Int(2)] == "ab");
 
 	// A List of n copies of a value.
-	zeros List<I32> = List(Int(1000), I32(0));
+	zeros List[I32] = List(Int(1000), I32(0));
 	checks!check(zeros:size() == 1000);
 	checks!check(zeros[Int(1)] == 0 and zeros[Int(1000)] == 0);
 	zeros[Int(500)] = I32(5);
 	checks!check(zeros[Int(499)] == 0 and zeros[Int(500)] == 5 and zeros[Int(501)] == 0);
-	none List<Int> = List(Int(0), Int(7));
+	none List[Int] = List(Int(0), Int(7));
 	checks!check(none:size() == 0);
-	below List<Int> = List(~Int(3), Int(7));
+	below List[Int] = List(~Int(3), Int(7));
 	checks!check(below:size() == 0);
 	none!push(Int(8));
 	checks!check(none:size() == 1 and none[Int(1)] == 8);
-	flags List<Bool> = List(Int(3), Bool(false));
+	flags List[Bool] = List(Int(3), Bool(false));
 	checks!check(flags:size() == 3 and ~flags[Int(3)]);
 	// Each copy owns its own bytes: changing one copy leaves the other copies
 	// unchanged.
-	marks List<String> = List(Int(3), String("ab"));
+	marks List[String] = List(Int(3), String("ab"));
 	marks[Int(2)] = marks[Int(2)] + "c";
 	checks!check(marks[Int(1)] + marks[Int(2)] + marks[Int(3)] == "ababcab");
-	nested List<List<Int>> = List(Int(2), List(Int(2), Int(1)));
+	nested List[List[Int]] = List(Int(2), List(Int(2), Int(1)));
 	nested[Int(1)]!push(Int(9));
 	checks!check(nested[Int(1)]:size() == 3 and nested[Int(2)]:size() == 2);
 
@@ -511,7 +511,7 @@ Unit?@primitives$String main() {
 	checks!check(words[Int(1)] == "c");
 
 	// A List is a value: a copy of a List owns its own elements.
-	copied List<String> = words;
+	copied List[String] = words;
 	copied!push("d");
 	copied[Int(1)] = String("e");
 	checks!check(words:size() == 1);
@@ -523,7 +523,7 @@ Unit?@primitives$String main() {
 	checks!check(shelf.labels:size() == 3);
 
 	// ListRef: a list of owners.
-	jars ListRef<Jar> = ListRef(Jar);
+	jars ListRef[Jar] = ListRef(Jar);
 	jars!push(Jar(Int(1)));
 	jars!push(Jar(Int(2)));
 	jars!push(Jar(Int(3)));
@@ -536,11 +536,11 @@ Unit?@primitives$String main() {
 	checks!check(jars!swapRemove(Int(1)).beans == 20);
 	checks!check(jars:size() == 1);
 	checks!check(jars[Int(1)].beans == 3);
-	// ListRef<&T>: a list of references, each naming an owner kept elsewhere.
+	// ListRef[&T]: a list of references, each naming an owner kept elsewhere.
 	left Jar(Int(4));
 	right Jar(Int(5));
 	viaRight &Jar = right;
-	picked ListRef<&Jar> = ListRef(&Jar);
+	picked ListRef[&Jar] = ListRef(&Jar);
 	picked!push(left);
 	picked!push(viaRight);
 	picked!push(left);
@@ -554,22 +554,22 @@ Unit?@primitives$String main() {
 	checks!check(picked!swapRemove(Int(1)).beans == 5 and picked:size() == 1);
 	// Every container is built the same ways: from a literal, by `fill`, and
 	// for the reference containers with `.roaming` and `.refs`.
-	filledArray Array<Int, 3> = Array.fill(3, Int(i Int) => i * i);
+	filledArray Array[Int, 3] = Array.fill(3, Int(i Int) => i * i);
 	checks!check(filledArray[Int(3)] == 9);
-	filledList List<Int> = List.fill(Int(4), Int(i Int) => i * 10);
+	filledList List[Int] = List.fill(Int(4), Int(i Int) => i * 10);
 	checks!check(filledList:size() == 4 and filledList[Int(4)] == 40);
 	checks!check(List.fill(Int(0), Int(i Int) => i):isEmpty());
-	literalCells ListRef<Int> = ListRef([Int(7), Int(8), Int(9)]);
+	literalCells ListRef[Int] = ListRef([Int(7), Int(8), Int(9)]);
 	checks!check(literalCells:size() == 3 and literalCells[Int(3)] == 9);
-	literalJars ListRef<Jar> = ListRef.roaming([Jar(Int(6)), Jar(Int(7))]);
+	literalJars ListRef[Jar] = ListRef.roaming([Jar(Int(6)), Jar(Int(7))]);
 	checks!check(literalJars[Int(2)].beans == 7);
 	literalJars!push(Jar(Int(8)));
 	checks!check(literalJars:size() == 3);
-	literalRefs ListRef<&Jar> = ListRef.refs([left, viaRight]);
+	literalRefs ListRef[&Jar] = ListRef.refs([left, viaRight]);
 	checks!check(literalRefs[Int(1)].beans == 14 and literalRefs[Int(2)].beans == 5);
-	copiedRefs ListRef<&Jar> = ListRef([viaRight]);
+	copiedRefs ListRef[&Jar] = ListRef([viaRight]);
 	checks!check(copiedRefs[Int(1)].beans == 5);
-	filledJars ListRef<Jar> = ListRef.fill(Int(3), ^Jar(i Int) => Jar(i));
+	filledJars ListRef[Jar] = ListRef.fill(Int(3), ^Jar(i Int) => Jar(i));
 	checks!check(filledJars:size() == 3 and filledJars[Int(2)].beans == 2);
 	// I32 and F32: narrow scalars for compact storage.
 	big I32 = I32(2147483647);
@@ -611,7 +611,7 @@ Unit?@primitives$String main() {
 	checks!check(byte == 200 and U8(3) < U8(200) and ~(byte < U8(3)));
 	checks!check(String(byte) == "200" and String(U8(0)) == "0");
 	checks!check(byte:hex() == "c8" and U8(10):hex() == "0a" and U8(0):hex() == "00" and U8(255):hex() == "ff");
-	bytes List<U8> = List(U8);
+	bytes List[U8] = List(U8);
 	loop(Int(0), Int(299)) {
 		(b);
 		bytes!push(U8.wrap(b));
@@ -619,7 +619,7 @@ Unit?@primitives$String main() {
 	checks!check(bytes:size() == 300 and Int(bytes[Int(256)]) == 255 and Int(bytes[Int(258)]) == 1);
 	word String = String("héllo");
 	checks!check(word:byteCount() == 6 and Int(word:byteAt(Int(1))) == 104 and Int(word:byteAt(Int(2))) == 195);
-	abc List<U8> = List(U8);
+	abc List[U8] = List(U8);
 	abc!push(U8(97));
 	abc!push(U8(98));
 	abc!push(U8(99));
@@ -627,13 +627,13 @@ Unit?@primitives$String main() {
 
 	// Ranges of a List: appending a range in one copy, comparing and hashing
 	// ranges, sorting, and reading a float from a range of a string's bytes.
-	nums List<Int> = List(Int);
+	nums List[Int] = List(Int);
 	nums!push(Int(1));
 	nums!push(Int(2));
 	nums!push(Int(3));
 	nums!appendOwn(Int(2), Int(2));
 	checks!check(nums:size() == 5 and nums[Int(4)] == 2 and nums[Int(5)] == 3);
-	tail List<Int> = List(Int);
+	tail List[Int] = List(Int);
 	tail!appendRange(nums, Int(3), Int(3));
 	checks!check(tail:size() == 3 and tail[Int(1)] == 3 and tail[Int(2)] == 2 and tail[Int(3)] == 3);
 	nums!sort();
@@ -641,7 +641,7 @@ Unit?@primitives$String main() {
 	abc!sort();
 	checks!check(String(abc) == "abc");
 	// Bytes sort as unsigned values: 128 and 255 come after 127.
-	mixed List<U8> = List(U8);
+	mixed List[U8] = List(U8);
 	mixed!push(U8(255));
 	mixed!push(U8(1));
 	mixed!push(U8(128));
@@ -656,7 +656,7 @@ Unit?@primitives$String main() {
 	checks!check(nums:hashRange(Int(4), Int(1)) == tail:hashRange(Int(1), Int(1)));
 	// copyRange: copying a range of another list over a range of this list,
 	// at either end of this list, and copying zero elements.
-	over List<Int> = List(Int);
+	over List[Int] = List(Int);
 	loop(6) {
 		(o);
 		over!push(o * 10);
@@ -669,13 +669,13 @@ Unit?@primitives$String main() {
 	checks!check(over[Int(1)] == 10 and over:size() == 6);
 	// sortBy: positions into the keys, counted from 1, sorted by the key at
 	// each position, so the two positions of key 5 keep their order.
-	keys List<Int> = List(Int);
+	keys List[Int] = List(Int);
 	keys!push(Int(5));
 	keys!push(Int(2));
 	keys!push(Int(9));
 	keys!push(Int(5));
 	keys!push(Int(1));
-	order List<I32> = List(I32);
+	order List[I32] = List(I32);
 	loop(5) {
 		(at);
 		order!push(I32.wrap(at));
@@ -687,8 +687,8 @@ Unit?@primitives$String main() {
 	checks!check((line:parseFloat(Int(3), Int(4)) ?? Float(0.0)) == 4.35);
 	checks!check((line:parseFloat(Int(8), Int(6)) ?? Float(0.0)) == ~Float(0.125));
 	checks!check((line:parseFloat(Int(1), Int(2)) ?? Float(1.5)) == 1.5);
-	commaFlags ArrayRef<Bool, 256> = ArrayRef.fill(256, Bool(i Int) => i == 45);
-	dashFlags ArrayRef<Bool, 256> = ArrayRef.fill(256, Bool(i Int) => i == 46);
+	commaFlags ArrayRef[Bool, 256] = ArrayRef.fill(256, Bool(i Int) => i == 45);
+	dashFlags ArrayRef[Bool, 256] = ArrayRef.fill(256, Bool(i Int) => i == 46);
 	commas ByteSet = commaFlags:byteSet();
 	dashes ByteSet = dashFlags:byteSet();
 	checks!check(line:findAny(1, line:byteCount(), commas) == 2 and line:findAny(3, 4, commas) == 0);
@@ -713,7 +713,7 @@ Unit?@primitives$String main() {
 	checks!check(F32.round(Int(3)) == 3.0);
 	checks!check(String(F32(2.5)) == "2.5");
 	checks!check(String(~F32(0.5)) == "-0.5");
-	counts List<I32> = List(I32);
+	counts List[I32] = List(I32);
 	counts!push(I32(7));
 	counts!push(big);
 	checks!check(counts[Int(1)] == 7 and counts[Int(2)] == big);
@@ -778,13 +778,13 @@ Unit?@primitives$String main() {
 	// are read while they run; elements that read a package constant; and
 	// workers on timers.
 	do() {
-		pool WorkerPool<Sender, Tally, Sent> = WorkerPool(Sender, Tally(Int(10)), Unit(this Tally, event Sent) mut {
+		pool WorkerPool[Sender, Tally, Sent] = WorkerPool(Sender, Tally(Int(10)), Unit(this Tally, event Sent) mut {
 			this!add(event);
 			return Unit();
 		});
 		loop(Int(10)) {
 			(id);
-			pool!start(Sender(id, id), Bool(this Sender, shared Tally, publish Unit[Sent]) mut {
+			pool!start(Sender(id, id), Bool(this Sender, shared Tally, publish [Unit|Sent]) mut {
 				this.sent = this.sent + 1;
 				publish(Sent(this.id, this.sent));
 				return this.sent < this.limit;
@@ -794,14 +794,14 @@ Unit?@primitives$String main() {
 		checks!check(done.events == 55 and done.sum == 220 and ~done.disordered);
 	}
 	do() {
-		counters WorkerPool<Steps, Unit, Unit> = WorkerPool(Steps);
+		counters WorkerPool[Steps, Unit, Unit] = WorkerPool(Steps);
 		loop(Int(3)) {
 			counters!start(Steps(100000), Bool(this Steps) mut {
 				this.taken = this.taken + 1;
 				return this.taken < this.limit;
 			});
 		}
-		seen List<Steps> = counters:elements();
+		seen List[Steps] = counters:elements();
 		whole Bool = seen:size() <= 3;
 		loop(seen:size()) {
 			(read);
@@ -810,7 +810,7 @@ Unit?@primitives$String main() {
 		checks!check(whole);
 	}
 	do() {
-		sums WorkerPool<Summer, Int, Int> = WorkerPool(Summer, Int(0), Unit(this Int, n Int) mut {
+		sums WorkerPool[Summer, Int, Int] = WorkerPool(Summer, Int(0), Unit(this Int, n Int) mut {
 			this = this + n;
 			return Unit();
 		});
@@ -819,8 +819,8 @@ Unit?@primitives$String main() {
 		checks!check(summed(sums, Int(60)) == 60);
 	}
 	do() {
-		timed WorkerPool<Steps, Unit, Unit> = WorkerPool(Steps);
-		every List<EventSource> = List(EventSource);
+		timed WorkerPool[Steps, Unit, Unit] = WorkerPool(Steps);
+		every List[EventSource] = List(EventSource);
 		every!push(EventSource.every(Duration.milliseconds(1)));
 		timed!start(Steps(5), every, Bool(this Steps) mut {
 			this.taken = this.taken + 1;
@@ -831,16 +831,16 @@ Unit?@primitives$String main() {
 
 	// A list from an array literal, and from an `Array` (issue #40).
 	do() {
-		made List<Int> = List([Int(3), Int(1), Int(2)]);
+		made List[Int] = List([Int(3), Int(1), Int(2)]);
 		checks!check(made:size() == 3 and made[1] == 3 and made[3] == 2);
-		fixed Array<String, 2> = Array([String("a"), String("b")]);
-		fromFixed List<String> = List(fixed);
+		fixed Array[String, 2] = Array([String("a"), String("b")]);
+		fromFixed List[String] = List(fixed);
 		checks!check(fromFixed:size() == 2 and fromFixed[2] == "b");
 	}
 	// Iterating the elements of a list, an array, an `ArrayRef` and a
 	// `ListRef`, and the positions of a list (control-flow.md §3.4).
 	do() {
-		values List<Int> = List([Int(4), Int(5), Int(6)]);
+		values List[Int] = List([Int(4), Int(5), Int(6)]);
 		total Int = Int(0);
 		sequence Int = Int(0);
 		in(values) {
@@ -849,7 +849,7 @@ Unit?@primitives$String main() {
 			sequence = sequence * 10 + v;
 		}
 		checks!check(total == 15 and sequence == 456);
-		letters List<String> = List([String("a"), String("b"), String("c")]);
+		letters List[String] = List([String("a"), String("b"), String("c")]);
 		spelled String = String("");
 		in(letters) {
 			(letter);
@@ -869,7 +869,7 @@ Unit?@primitives$String main() {
 			product = product * f;
 		}
 		checks!check(product == 6);
-		shared ListRef<Int> = ListRef([Int(7), Int(8)]);
+		shared ListRef[Int] = ListRef([Int(7), Int(8)]);
 		sum Int = Int(0);
 		in(shared) {
 			(s);
@@ -879,7 +879,7 @@ Unit?@primitives$String main() {
 		// Owners and references: the binder borrows each owner in place, and
 		// an `&` element reaches the binder as that reference. A binder is
 		// read-only, and the containers stay usable afterwards.
-		cupboard ListRef<Jar> = ListRef.roaming([Jar(Int(1)), Jar(Int(2))]);
+		cupboard ListRef[Jar] = ListRef.roaming([Jar(Int(1)), Jar(Int(2))]);
 		ownedBeans Int = Int(0);
 		in(cupboard) {
 			(jar);
@@ -887,7 +887,7 @@ Unit?@primitives$String main() {
 		}
 		cupboard[Int(1)]!add(Int(4));
 		checks!check(ownedBeans == 12 and cupboard[Int(1)].beans == 5 and cupboard:size() == 2);
-		rack ArrayRef<Jar, 2> = ArrayRef.roaming([Jar(Int(3)), Jar(Int(4))]);
+		rack ArrayRef[Jar, 2] = ArrayRef.roaming([Jar(Int(3)), Jar(Int(4))]);
 		rackBeans Int = Int(0);
 		in(rack) {
 			(jar);
@@ -896,7 +896,7 @@ Unit?@primitives$String main() {
 		checks!check(rackBeans == 34 and rack[Int(2)].beans == 4);
 		green Jar(Int(6));
 		amber Jar(Int(7));
-		named ListRef<&Jar> = ListRef.refs([green, amber]);
+		named ListRef[&Jar] = ListRef.refs([green, amber]);
 		namedBeans Int = Int(0);
 		in(named) {
 			(ref);
@@ -904,7 +904,7 @@ Unit?@primitives$String main() {
 		}
 		amber!add(Int(10));
 		checks!check(namedBeans == 67 and named[Int(2)].beans == 17);
-		pointed ArrayRef<&Jar, 2> = ArrayRef.refs([amber, green]);
+		pointed ArrayRef[&Jar, 2] = ArrayRef.refs([amber, green]);
 		pointedBeans Int = Int(0);
 		in(pointed) {
 			(ref);
@@ -945,11 +945,11 @@ Unit?@primitives$String main() {
 	}
 	// The list helpers.
 	do() {
-		l List<Int> = List([Int(1), Int(2), Int(3)]);
+		l List[Int] = List([Int(1), Int(2), Int(3)]);
 		l!insert(Int(1), Int(0));
 		l!insert(Int(5), Int(4));
 		l!insert(Int(3), Int(9));
-		letters List<String> = List(String);
+		letters List[String] = List(String);
 		letters!push("b");
 		letters!insert(Int(1), "a");
 		letters!insert(Int(3), "c");
@@ -960,18 +960,18 @@ Unit?@primitives$String main() {
 		checks!check(l:first() == 0 and l:last() == 4);
 		popped Int = l!pop();
 		checks!check(popped == 4 and l:size() == 5);
-		part List<Int> = l:slice(Int(2), Int(3));
+		part List[Int] = l:slice(Int(2), Int(3));
 		checks!check(part:size() == 3 and part[1] == 1 and part[3] == 2);
 		checks!check(l:slice(Int(6), Int(0)):isEmpty());
-		back List<Int> = part:reversed();
+		back List[Int] = part:reversed();
 		checks!check(back[1] == 2 and back[3] == 1);
-		joinedList List<Int> = part + back;
+		joinedList List[Int] = part + back;
 		checks!check(joinedList:size() == 6 and joinedList[4] == 2);
-		doubled List<Int> = part:map(Int(x Int) => x * 2);
+		doubled List[Int] = part:map(Int(x Int) => x * 2);
 		checks!check(doubled[2] == 18);
-		texts List<String> = part:map(String(x Int) => String(x));
+		texts List[String] = part:map(String(x Int) => String(x));
 		checks!check(texts:join("-") == "1-9-2");
-		odd List<Int> = l:filter(Bool(x Int) => ~(x / 2 * 2 == x));
+		odd List[Int] = l:filter(Bool(x Int) => ~(x / 2 * 2 == x));
 		checks!check(odd:size() == 3 and odd[1] == 1 and odd[2] == 9 and odd[3] == 3);
 		checks!check(l:any(Bool(x Int) => x == 9) and ~l:all(Bool(x Int) => 0 < x));
 		l!clear();
@@ -979,7 +979,7 @@ Unit?@primitives$String main() {
 	}
 	// A map.
 	do() {
-		ages Map<String, Int> = Map(String, Int);
+		ages Map[String, Int] = Map(String, Int);
 		checks!check(ages:isEmpty());
 		ages!set("ada", Int(36));
 		ages!set("alan", Int(41));
@@ -990,7 +990,7 @@ Unit?@primitives$String main() {
 		checks!check(ages:getOr("alan", Int(0)) == 42 and ages:getOr("bob", Int(0)) == 0);
 		missing Int = ages:get("bob") ?? Int(99);
 		checks!check(missing == 99);
-		copy Map<String, Int> = ages;
+		copy Map[String, Int] = ages;
 		taken Int = ages!remove("ada") ?? Int(0);
 		checks!check(taken == 37 and ages:size() == 2 and copy:size() == 3);
 		checks!check(ages:keyAt(Int(1)) == "grace" and ages:valueAt(Int(2)) == 42);
@@ -1003,7 +1003,7 @@ Unit?@primitives$String main() {
 			seen = seen + key + "=" + String(copy[key]) + ";";
 		}
 		checks!check(seen == "ada=37;alan=42;grace=85;");
-		sq Map<Int, Int> = Map(Int, Int);
+		sq Map[Int, Int] = Map(Int, Int);
 		loop(Int(2000)) {
 			(q);
 			sq!set(q, q * q);
@@ -1020,23 +1020,23 @@ Unit?@primitives$String main() {
 	}
 	// A map from a literal, and keys of other types.
 	do() {
-		lit Map<String, Int> = Map({ String("a"), Int(1); String("b"), Int(2); String("a"), Int(3); });
+		lit Map[String, Int] = Map({ String("a"), Int(1); String("b"), Int(2); String("a"), Int(3); });
 		checks!check(lit:size() == 2 and lit["a"] == 3 and lit["b"] == 2 and lit:keyAt(Int(1)) == "a");
 		// A map literal of bare literals, with the key and value types passed:
 		// each key converts to String and each value to Int.
-		bare Map<String, Int> = Map({ "a", 1; "b", 2; "a", 3; }, String, Int);
+		bare Map[String, Int] = Map({ "a", 1; "b", 2; "a", 3; }, String, Int);
 		checks!check(bare:size() == 2 and bare["a"] == 3 and bare["b"] == 2 and bare:keyAt(Int(1)) == "a");
 		// Keys and values at bare occurrences convert to the map's K and V.
 		bare!set("c", 4);
 		checks!check(bare:getOr("c", 0) == 4 and bare:getOr("d", 5) == 5 and bare:has("c"));
-		quarters Map<Int, Float> = Map({ 1, 0.25; 2, 0.5; }, Int, Float);
+		quarters Map[Int, Float] = Map({ 1, 0.25; 2, 0.5; }, Int, Float);
 		checks!check(quarters[Int(2)] == 0.5);
-		switches Map<Bool, String> = Map(Bool, String);
+		switches Map[Bool, String] = Map(Bool, String);
 		switches!set(Bool(true), "on");
 		switches!set(Bool(false), "off");
 		checks!check(switches[Bool(true)] == "on" and switches[Bool(false)] == "off");
 		checks!check(Int(5):hash() == I32(5):hash() and combineHash(Int(1), Int(2)) ~= combineHash(Int(2), Int(1)));
-		grid Map<Point, Int> = Map(Point, Int);
+		grid Map[Point, Int] = Map(Point, Int);
 		loop(Int(30)) {
 			(gx);
 			loop(Int(30)) {
@@ -1063,7 +1063,7 @@ Unit?@primitives$String main() {
 	}
 	// A map of owners.
 	do() {
-		pantry ^MapRef<String, Jar> = MapRef(String, Jar);
+		pantry ^MapRef[String, Jar] = MapRef(String, Jar);
 		pantry!set("red", Jar(Int(1)));
 		pantry!set("blue", Jar(Int(2)));
 		pantry["red"]!add(Int(10));
@@ -1081,9 +1081,9 @@ Unit?@primitives$String main() {
 			out ^Jar = pantry!remove(String(few * 2)) ?? Jar(Int(0));
 		}
 		checks!check(pantry:size() == 251 and pantry["499"].beans == 499 and ~pantry:has("500"));
-		lit ^MapRef<String, Jar> = MapRef({ String("a"), Jar(Int(1)); String("b"), Jar(Int(2)); String("a"), Jar(Int(3)); });
+		lit ^MapRef[String, Jar] = MapRef({ String("a"), Jar(Int(1)); String("b"), Jar(Int(2)); String("a"), Jar(Int(3)); });
 		checks!check(lit:size() == 2 and lit["a"].beans == 3 and lit["b"].beans == 2);
-		keyed ^MapRef<String, Jar> = MapRef({ "a", Jar(Int(1)); "b", Jar(Int(2)); "a", Jar(Int(3)); }, String, Jar);
+		keyed ^MapRef[String, Jar] = MapRef({ "a", Jar(Int(1)); "b", Jar(Int(2)); "a", Jar(Int(3)); }, String, Jar);
 		checks!check(keyed:size() == 2 and keyed["a"].beans == 3 and keyed["b"].beans == 2);
 		pantry!clear();
 		checks!check(pantry:isEmpty());
@@ -1096,12 +1096,12 @@ Unit?@primitives$String main() {
 		checks!check(s:indexOf("World") == 8 and s:indexOf("o", Int(6)) == 9 and s:indexOf("x") == 0);
 		checks!check(s:contains("lo,") and s:startsWith("Hell") and s:endsWith("ld") and ~s:endsWith("Hello, World!"));
 		checks!check(s:slice(Int(1), Int(5)) == "Hello" and s:slice(Int(13), Int(0)) == "");
-		parts List<String> = String("a,b,,c"):split(",");
+		parts List[String] = String("a,b,,c"):split(",");
 		checks!check(parts:size() == 4 and parts[3] == "" and parts:join("|") == "a|b||c");
 		checks!check(String(""):split(","):size() == 1 and String("ab"):split(""):size() == 1);
 		checks!check(String("aXbXc"):replace("X", "--") == "a--b--c");
 		checks!check(String("ab"):repeat(Int(3)) == "ababab" and String("ab"):repeat(Int(0)) == "");
-		noTexts List<String> = List(String);
+		noTexts List[String] = List(String);
 		checks!check(noTexts:join(",") == "" and String(""):repeat(Int(4)) == "" and String("."):repeat(Int(300)):byteCount() == 300);
 		checks!check(String("-"):repeat(Int(200)):replace("-", "ab"):byteCount() == 400 and String("a-b"):replace("-", "") == "ab");
 		checks!check(String(" \t "):trim() == "" and String(""):isEmpty() and ~s:isEmpty());
@@ -1120,14 +1120,14 @@ Unit?@primitives$String main() {
 		fs!append(path, "three") ?? Unit();
 		text String = fs:read(path) ?? String("");
 		checks!check(text == "one\r\ntwo\nthree" and fs:isFile(path));
-		lines List<String> = fs:readLines(path) ?? List(String);
+		lines List[String] = fs:readLines(path) ?? List(String);
 		checks!check(lines:join("+") == "one+two+three");
 		fs!write(path, "a\r\nb\r") ?? Unit();
-		alone List<String> = fs:readLines(path) ?? List(String);
+		alone List[String] = fs:readLines(path) ?? List(String);
 		checks!check(alone:size() == 2 and alone[1] == "a" and alone[2] == "b\r");
 		fs!rename(path, dir + "/b.txt") ?? Unit();
 		fs!write(dir + "/a.txt", "") ?? Unit();
-		names List<String> = fs:list(dir) ?? List(String);
+		names List[String] = fs:list(dir) ?? List(String);
 		checks!check(names:join(",") == "a.txt,b.txt");
 		reason String = String("");
 		unread String = fs:read(path) ? e {

@@ -10,8 +10,8 @@ package core;
 Bool isEmpty(this String) => this:byteCount() == 0;
 
 /// The string's bytes, in order.
-List<U8> bytes(this String) {
-	out List<U8> = List(U8);
+List[U8] bytes(this String) {
+	out List[U8] = List(U8);
 	loop(this:byteCount()) {
 		(i);
 		out!push(this:byteAt(i));
@@ -23,7 +23,7 @@ List<U8> bytes(this String) {
 /// or the program stops (control-flow.md §5.2).
 String slice(this String, start Int, count Int) {
 	_guardRange(this:byteCount(), start, count);
-	out List<U8> = List(U8);
+	out List[U8] = List(U8);
 	loop(start, start + count - 1) {
 		(i);
 		out!push(this:byteAt(i));
@@ -81,8 +81,8 @@ Bool endsWith(this String, suffix String) {
 /// `"a,b,,c":split(",")` is `a`, `b`, an empty string and `c`. A string
 /// with no occurrence is one part. An empty separator makes the whole
 /// string one part.
-List<String> split(this String, separator String) {
-	parts List<String> = List(String);
+List[String] split(this String, separator String) {
+	parts List[String] = List(String);
 	n Int = separator:byteCount();
 	if(n == 0) {
 		parts!push(this);
@@ -104,15 +104,15 @@ List<String> split(this String, separator String) {
 }
 
 /// The strings of the list, with `separator` between each two.
-String join(this List<String>, separator String) {
-	out List<U8> = List(U8);
-	gap List<U8> = separator:bytes();
+String join(this List[String], separator String) {
+	out List[U8] = List(U8);
+	gap List[U8] = separator:bytes();
 	loop(this:size()) {
 		(i);
 		if(1 < i) {
 			out!appendRange(gap, Int(1), gap:size());
 		}
-		part List<U8> = this[i]:bytes();
+		part List[U8] = this[i]:bytes();
 		out!appendRange(part, Int(1), part:size());
 	}
 	return String(out);
@@ -125,8 +125,8 @@ String replace(this String, old String, new String) => this:split(old):join(new)
 
 /// The string `count` times over; empty when `count` is below 1.
 String repeat(this String, count Int) {
-	out List<U8> = List(U8);
-	piece List<U8> = this:bytes();
+	out List[U8] = List(U8);
+	piece List[U8] = this:bytes();
 	@controlflow$repeat(count, {
 		out!appendRange(piece, Int(1), piece:size());
 	});
@@ -165,7 +165,7 @@ String toLower(this String) => this:_shifted(Int(65), Int(90), Int(32));
 
 /// The string with each byte from `low` to `high` moved by `by`.
 String _shifted(this String, low Int, high Int, by Int) {
-	out List<U8> = List(U8);
+	out List[U8] = List(U8);
 	loop(this:byteCount()) {
 		(i);
 		b Int = Int(this:byteAt(i));

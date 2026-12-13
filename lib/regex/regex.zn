@@ -86,10 +86,10 @@ Match _span(start Int, end Int) {
 type Captures = struct {
 	// Each group's start and end, counted from 0; both are -1 for a group
 	// that took no part in the match.
-	_slots List<Int>;
-	_names List<String>;
+	_slots List[Int];
+	_names List[String];
 }
-Captures._of(slots List<Int>, names List<String>) => init{
+Captures._of(slots List[Int], names List[String]) => init{
 	_slots = slots;
 	_names = names;
 }
@@ -131,7 +131,7 @@ type Regex = struct {
 	_nullable Bool;
 	// The class of each byte, at index byte + 1, followed by the class of
 	// the end of the text.
-	_classes List<I32>;
+	_classes List[I32];
 	_end Int;
 	_forward _Table;
 	_reverse _Table;
@@ -153,16 +153,16 @@ type Regex = struct {
 	// Whether the Pike VM does the search because the DFAs grew too large.
 	_fallback Bool;
 	_groups Int;
-	_names List<String>;
+	_names List[String];
 	// The capturing program, which starts at instruction `entry`, and its
 	// byte sets.
-	_ops List<Int>;
-	_xs List<Int>;
-	_ys List<Int>;
-	_sets List<Bool>;
+	_ops List[Int];
+	_xs List[Int];
+	_ys List[Int];
+	_sets List[Bool];
 	_entry Int;
 }
-Regex._built(nullable Bool, classes List<I32>, end Int, forward _Table, reverse _Table, skip Int, inner ByteSet, before _Table, least Int, at1 Int, at2 Int, set1 ByteSet, set2 ByteSet, fallback Bool, groups Int, names List<String>, ops List<Int>, xs List<Int>, ys List<Int>, sets List<Bool>, entry Int) => init{
+Regex._built(nullable Bool, classes List[I32], end Int, forward _Table, reverse _Table, skip Int, inner ByteSet, before _Table, least Int, at1 Int, at2 Int, set1 ByteSet, set2 ByteSet, fallback Bool, groups Int, names List[String], ops List[Int], xs List[Int], ys List[Int], sets List[Bool], entry Int) => init{
 	_nullable = nullable;
 	_classes = classes;
 	_end = end;
@@ -301,7 +301,7 @@ Int _findEnd(this Regex, text String, at Int, earliest Bool) {
 // Runs the reverse DFA `d` back from `end`, no further than `low`, and
 // returns the position where it last matched, which is the leftmost start
 // of a match of `d`'s pattern that ends at `end`; -1 when there is none.
-Int _scanBack(d _Table, classes List<I32>, endClass Int, text String, low Int, end Int) {
+Int _scanBack(d _Table, classes List[I32], endClass Int, text String, low Int, end Int) {
 	matchEnd Int = d.matchEnd;
 	ctx Int = d.startCtx;
 	if(end < text:byteCount()) {
@@ -333,11 +333,11 @@ Int _scanBack(d _Table, classes List<I32>, endClass Int, text String, low Int, e
 
 // The start and end of the leftmost-first match that starts at or after
 // `at` (counted from 0); both are -1 when there is no match.
-List<Int> _search(this Regex, text String, at Int) {
-	out List<Int> = List(Int);
+List[Int] _search(this Regex, text String, at Int) {
+	out List[Int] = List(Int);
 	fallback Bool = this._fallback;
 	if(fallback) {
-		slots List<Int> = this:_pike(text, at, Bool(false), _none());
+		slots List[Int] = this:_pike(text, at, Bool(false), _none());
 		s Int = slots[Int(1)];
 		e Int = slots[Int(2)];
 		out!push(s);
@@ -376,7 +376,7 @@ Match findFrom(this Regex, text String, from Int) {
 	if(at > text:byteCount()) {
 		return Match(Int(0), Int(0));
 	}
-	span List<Int> = this:_search(text, at);
+	span List[Int] = this:_search(text, at);
 	return _span(span[Int(1)], span[Int(2)]);
 }
 
@@ -384,8 +384,8 @@ Match findFrom(this Regex, text String, from Int) {
 // them, as a start and an end (counted from 0) for each match. No two
 // matches overlap, and no empty match starts where the previous match
 // ended.
-List<Int> _spans(this Regex, text String) {
-	out List<Int> = List(Int);
+List[Int] _spans(this Regex, text String) {
+	out List[Int] = List(Int);
 	n Int = text:byteCount();
 	at Int = Int(0);
 	lastEnd Int = _none();
@@ -406,7 +406,7 @@ List<Int> _spans(this Regex, text String) {
 			(j);
 			guard(done);
 			found Bool = if(fallback) {
-				span List<Int> = this:_search(text, from);
+				span List[Int] = this:_search(text, from);
 				s = span[Int(1)];
 				e = span[Int(2)];
 			}
@@ -439,9 +439,9 @@ List<Int> _spans(this Regex, text String) {
 
 /// Every match, left to right. No two matches overlap, and no empty match
 /// starts right where the previous match ended.
-List<Match> findAll(this Regex, text String) {
-	spans List<Int> = this:_spans(text);
-	out List<Match> = List(Match);
+List[Match] findAll(this Regex, text String) {
+	spans List[Int] = this:_spans(text);
+	out List[Match] = List(Match);
 	loop(spans:size() / 2) {
 		(i);
 		out!push(_span(spans[i * 2 - 1], spans[i * 2]));
@@ -472,7 +472,7 @@ Int count(this Regex, text String) {
 // The groups of the match from `s` to `e` (counted from 0); every slot is
 // -1 when `s` is -1.
 Captures _groupsOf(this Regex, text String, s Int, e Int) {
-	slots List<Int> = List((this._groups + 1) * 2, _none());
+	slots List[Int] = List((this._groups + 1) * 2, _none());
 	if(s >= 0) {
 		groups Bool = this._groups > 0;
 		known Bool = if(groups) {
@@ -499,14 +499,14 @@ Captures capturesFrom(this Regex, text String, from Int) {
 	if(at > text:byteCount()) {
 		return this:_groupsOf(text, _none(), _none());
 	}
-	span List<Int> = this:_search(text, at);
+	span List[Int] = this:_search(text, at);
 	return this:_groupsOf(text, span[Int(1)], span[Int(2)]);
 }
 
 /// Every match, as `findAll` finds them, each with its groups.
-List<Captures> capturesAll(this Regex, text String) {
-	spans List<Int> = this:_spans(text);
-	out List<Captures> = List(Captures);
+List[Captures] capturesAll(this Regex, text String) {
+	spans List[Int] = this:_spans(text);
+	out List[Captures] = List(Captures);
 	loop(spans:size() / 2) {
 		(i);
 		out!push(this:_groupsOf(text, spans[i * 2 - 1], spans[i * 2]));

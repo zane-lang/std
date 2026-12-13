@@ -8,7 +8,7 @@ This page covers `core`'s number types, their operators, the conversions between
 |---|---|---|
 | `Int` | a 64-bit signed integer | counts, indices, loops, general arithmetic |
 | `Float` | a 64-bit floating-point number | general arithmetic with fractions |
-| `I32` | a 32-bit signed integer | compact storage: a `List<I32>` takes 4 bytes per element |
+| `I32` | a 32-bit signed integer | compact storage: a `List[I32]` takes 4 bytes per element |
 | `F32` | a 32-bit floating-point number | compact storage of fractions |
 | `U8` | an unsigned byte, 0 to 255 | bytes; it has comparisons but no arithmetic |
 

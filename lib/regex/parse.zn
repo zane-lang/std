@@ -16,7 +16,7 @@ type _Builder = #struct {
 	message String;
 	errorAt Int;
 	groups Int;
-	names List<String>;
+	names List[String];
 	// The bounds of the counted repeat that `quantifier` read last.
 	low Int;
 	high Int;
@@ -25,24 +25,24 @@ type _Builder = #struct {
 	// `two`, 5 node `one` repeated `low` to `high` times (a `high` of -1
 	// marks no upper bound), greedily or lazily, 6 node `one` captured as
 	// group `two`, 7 the assertion of kind `one` (see _assertions).
-	kinds List<Int>;
-	ones List<Int>;
-	twos List<Int>;
-	lows List<Int>;
-	highs List<Int>;
-	greedy List<Bool>;
+	kinds List[Int];
+	ones List[Int];
+	twos List[Int];
+	lows List[Int];
+	highs List[Int];
+	greedy List[Bool];
 	// Whether the pattern contains an assertion, indexed by assertion kind.
-	asserts List<Bool>;
+	asserts List[Bool];
 	// Byte sets, 256 flags per set: the flag of byte b in set k is at
 	// element (k-1)*256+b+1.
-	sets List<Bool>;
+	sets List[Bool];
 	// Instructions, by op: 0 match; 1 a byte of set `x`, then go to `y`; 2
 	// split to `x` first and `y` second; 3 the assertion of kind `x`, then go
 	// to `y`; 4 save the position in slot `x` (counted from 0), then go to
 	// `y`.
-	ops List<Int>;
-	xs List<Int>;
-	ys List<Int>;
+	ops List[Int];
+	xs List[Int];
+	ys List[Int];
 	// Whether `emit` is emitting a part whose assertions are skipped over
 	// instead of tested.
 	loose Bool;
@@ -51,15 +51,15 @@ type _Builder = #struct {
 	// of each state's kernel), its context, and whether a match ended before
 	// its last byte. Then the states' keys, the index of those keys, and the
 	// transitions found so far.
-	classes List<I32>;
-	reps List<Int>;
-	lists List<Int>;
-	bounds List<Int>;
-	contexts List<Int>;
-	matching List<Bool>;
-	keys List<U8>;
+	classes List[I32];
+	reps List[Int];
+	lists List[Int];
+	bounds List[Int];
+	contexts List[Int];
+	matching List[Bool];
+	keys List[U8];
 	index _Index;
-	trans List<Int>;
+	trans List[Int];
 	// Which context bits the DFA's assertions need: whether a context
 	// records the start of the text, the start of a line, and a preceding
 	// word byte.
@@ -70,17 +70,17 @@ type _Builder = #struct {
 	// The closure being computed: its byte instructions in priority order,
 	// whether it reached a match instruction, and the round number that
 	// marks the instructions the closure has already visited.
-	list List<Int>;
+	list List[Int];
 	matched Bool;
-	seen List<Int>;
+	seen List[Int];
 	round Int;
-	kernel List<Int>;
-	marks List<Int>;
+	kernel List[Int];
+	marks List[Int];
 	markRound Int;
 	// Scratch space for the analysis: a byte set, and the items of the
 	// pattern's top-level concatenation.
-	acc List<Bool>;
-	items List<Int>;
+	acc List[Bool];
+	items List[Int];
 }
 
 _Builder(pattern String) => init{
@@ -936,7 +936,7 @@ Int parseAlt(this _Builder) mut {
 // The bytes of `text` from position `start` to position `end`, both counted
 // from 0, with `end` just past the last byte.
 String _slice(text String, start Int, end Int) {
-	bytes List<U8> = List(U8);
+	bytes List[U8] = List(U8);
 	loop(start + 1, end) {
 		(i);
 		bytes!push(text:byteAt(i));
