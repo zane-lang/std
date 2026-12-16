@@ -1094,6 +1094,23 @@ Unit?@primitives$String main() {
 		pantry!clear();
 		checks!check(pantry:isEmpty());
 	}
+	// A map of references: each value refers to an owner that outlives the
+	// map, and a `mut` method called through one changes that owner.
+	do() {
+		crimson Jar(Int(1));
+		navy Jar(Int(2));
+		rack ^MapRef[String, &Jar] = MapRef(String, &Jar);
+		rack!set("red", crimson);
+		rack!set("blue", navy);
+		rack["red"]!add(Int(10));
+		checks!check(rack:size() == 2 and crimson.beans == 11 and rack["blue"].beans == 2);
+		rack!set("red", navy);
+		checks!check(rack:size() == 2 and rack["red"].beans == 2 and crimson.beans == 11 and rack:keyAt(Int(1)) == "blue" and rack:keyAt(Int(2)) == "red");
+		back &Jar = rack!remove("blue") ?? crimson;
+		checks!check(back.beans == 2 and rack:size() == 1 and ~rack:has("blue") and rack:keyAt(Int(1)) == "red");
+		rack!clear();
+		checks!check(rack:isEmpty() and crimson.beans == 11 and navy.beans == 2);
+	}
 	// The string helpers.
 	do() {
 		s String = String("  Hello, World\n"):trim();

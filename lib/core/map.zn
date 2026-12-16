@@ -275,8 +275,8 @@ List[V] values(this Map[K Key, V Type]) => this._values;
 
 // MapRef
 /// A map from keys of type `K` to values of type `V` that may be owners of a
-/// reference type (generics.md §8.7), as a `ListRef` holds owners where a
-/// `List` holds values. A `MapRef` is itself a reference type: it has one
+/// reference type or references to them (generics.md §8.7, §3.10), as a
+/// `ListRef` holds owners and references where a `List` holds values. A `MapRef` is itself a reference type: it has one
 /// owner and is never copied. Its keys are values, of a type that declares
 /// `hash` and `==`, as a `Map`'s are.
 ///
@@ -526,3 +526,76 @@ K keyAt(this MapRef[K Key, ^V #Type], position Int) => this._keys[position];
 
 /// The keys, in the entries' order: each call copies the list.
 List[K] keys(this MapRef[K Key, ^V #Type]) => this._keys;
+
+// The same verbs on a map of references, `MapRef[K, &V]`, as a
+// `ListRef[&T]` holds references (generics.md §3.10). It is built empty and
+// filled with `set`: a map literal holds no `&` values (§8.7).
+/// An empty map of references: `MapRef(String, &Jar)`.
+MapRef[K, &V](K Key, &V #Type) => init{
+	_keys = List(K);
+	_values = ListRef(&V);
+	_table = _Slots();
+}
+
+/// The number of entries.
+Int size(this MapRef[K Key, &V #Type]) => this._keys:size();
+/// Whether the map has no entries.
+Bool isEmpty(this MapRef[K Key, &V #Type]) => this._keys:size() == 0;
+
+/// The position of `key` among the entries, counted from 1, or 0 when the
+/// map does not hold it.
+Int position(this MapRef[K Key, &V #Type], key K) => this._table:_find(this._keys, key, _mixed(key:hash()));
+
+/// Whether the map holds `key`.
+Bool has(this MapRef[K Key, &V #Type], key K) => 0 < this:position(key);
+
+/// The reference `key` holds: a read reaches its owner. A key the map does
+/// not hold stops the program (control-flow.md §5.2).
+(this MapRef[K Key, &V #Type])[key K] => this._values[this:position(key)];
+
+/// Makes `value` the reference `key` holds and puts its entry after the last.
+/// When the map holds the key, its old entry goes out first and the last
+/// entry moves into its place, as `remove` does. The owner `value` refers to
+/// must outlive the map. `value` is a read-only reference, and once the list
+/// holds it no `!` call may reach the list (effects.md §4.4), so the push
+/// comes last and a held entry cannot be replaced where it stands.
+Unit set(this MapRef[K Key, &V #Type], key K, value &V) mut {
+	h Int = _mixed(key:hash());
+	at Int = this._table:_find(this._keys, key, h);
+	if(0 < at) {
+		this._table!_removing(at, this._keys:size());
+		gone K = this._keys!swapRemove(at);
+		replaced &V = this._values!swapRemove(at);
+	}
+	this._keys!push(key);
+	this._table!_added(h, this._keys:size());
+	this._values!push(value);
+	return Unit();
+}
+
+/// Takes the entry of `key` out and hands its reference back, moving the
+/// last entry into its place; aborts when the map does not hold the key.
+&V?Unit remove(this MapRef[K Key, &V #Type], key K) mut {
+	at Int = this:position(key);
+	if(at == 0) {
+		abort Unit();
+	}
+	this._table!_removing(at, this._keys:size());
+	gone K = this._keys!swapRemove(at);
+	return this._values!swapRemove(at);
+}
+
+/// Takes every entry out and leaves the map empty; the owners stay.
+Unit clear(this MapRef[K Key, &V #Type]) mut {
+	this._keys!clear();
+	this._values = ListRef(&V);
+	this._table = _Slots();
+	return Unit();
+}
+
+/// The key of the entry at `position`, counted from 1 in the entries'
+/// order; a position outside the map stops the program.
+K keyAt(this MapRef[K Key, &V #Type], position Int) => this._keys[position];
+
+/// The keys, in the entries' order: each call copies the list.
+List[K] keys(this MapRef[K Key, &V #Type]) => this._keys;

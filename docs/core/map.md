@@ -155,6 +155,50 @@ instead. `MapRef(K, ^V)` makes an empty one, and `MapRef({ … }, K, ^V)`
 converts a literal's keys and values as `Map({ … }, K, V)` does. Its values
 move as the map grows, so nothing may keep an `&` to one.
 
+## Maps of references
+
+A `MapRef[K, &V]` holds references, as a `ListRef[&V]` does: each value refers
+to an owner kept elsewhere, which must outlive the map. `MapRef(K, &V)` makes
+an empty one and `set` fills it; a map literal cannot, since it holds no `&`
+values. A `!` call through `m[key]` writes the owner the reference refers to.
+
+```zane
+package hello;
+
+import core$;
+
+type Jar = #struct {
+	beans Int;
+}
+Jar(beans Int) => init{ beans; }
+Unit add(this Jar, count Int) mut {
+	this.beans = this.beans + count;
+	return Unit();
+}
+
+Unit main() {
+	console Console(@program$console);
+	red Jar(Int(1));
+	blue Jar(Int(2));
+	shelf ^MapRef[String, &Jar] = MapRef(String, &Jar);
+	shelf!set("red", red);
+	shelf!set("blue", blue);
+	shelf["red"]!add(Int(10));
+	shelf!set("red", blue);
+	console!print(String(red.beans) + " " + String(shelf["red"].beans) + " " + shelf:keyAt(Int(1)));
+	return Unit();
+}
+```
+
+```output
+11 2 blue
+```
+
+`remove` hands the reference back and `clear` drops them all; the owners stay.
+Setting a key the map holds takes its old entry out, as `remove` does, and
+adds the new entry after the last: the map holds `value` only once the call
+is done with every other write (effects.md §4.4).
+
 ## In the spec
 
 [Generics](https://github.com/zane-lang/spec/blob/main/spec/generics.md): the
