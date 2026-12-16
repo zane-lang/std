@@ -168,8 +168,8 @@ Unit skip(this _Builder) mut {
 	return Unit();
 }
 
-Int node(this _Builder, kind Int, one Int, two Int, low Int, high Int, greedy Bool) mut {
-	k Int = kind;
+Int node(this _Builder, nodeKind Int, one Int, two Int, low Int, high Int, greedy Bool) mut {
+	k Int = nodeKind;
 	this.kinds!push(k);
 	a Int = one;
 	this.ones!push(a);
@@ -188,9 +188,9 @@ Int empty(this _Builder) mut => this!node(Int(1), Int(0), Int(0), Int(0), Int(0)
 
 Int byteNode(this _Builder, set Int) mut => this!node(Int(2), set, Int(0), Int(0), Int(0), Bool(true));
 
-Int assertion(this _Builder, kind Int) mut {
-	this.asserts[kind] = Bool(true);
-	return this!node(Int(7), kind, Int(0), Int(0), Int(0), Bool(true));
+Int assertion(this _Builder, nodeKind Int) mut {
+	this.asserts[nodeKind] = Bool(true);
+	return this!node(Int(7), nodeKind, Int(0), Int(0), Int(0), Bool(true));
 }
 
 Int newSet(this _Builder) mut {
