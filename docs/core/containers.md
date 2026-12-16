@@ -90,15 +90,15 @@ Unit main() {
 | `l!copyRange(at, from, start, count)` | copies `count` elements of `from`, from `start`, over the list's own elements, starting at `at` |
 | `l!sort()` | sorts the elements in place, ascending, for lists of an `Ordered` type; today `Int`, `I32` or `U8` |
 | `l!sortBy(keys)` | for a `List[I32]` of positions in the list `keys`, of an `Ordered` type such as `Int`, counted from 1: sorts the positions by the key at each, ascending, keeping positions with equal keys in order |
-| `l:sameRange(start, other, otherStart, count)` | whether two ranges hold the same elements, for lists of integers, `U8` or `Bool` |
-| `l:hashRange(start, count)` | a hash of a range, for lists of integers |
+| `l:sameRange(start, other, otherStart, count)` | whether two ranges hold the same elements, for lists of an `Equal` type; today integers, `U8` or `Bool` |
+| `l:hashRange(start, count)` | a hash of a range, for lists of a `Key` type; today integers |
 | `l:isEmpty()` | whether the list has no elements |
 | `l:first()`, `l:last()` | the first and the last element; on an empty list they stop the program |
 | `l!pop()` | takes out the last element and returns it |
 | `l!insert(i, value)` | puts `value` at `i`, shifting the elements from `i` on up; `i` may be one past the end |
 | `l!clear()` | takes out every element |
-| `l:indexOf(value)` | the first position holding `value`, or 0, for lists of a `Key` type |
-| `l:contains(value)` | whether some element is `value`, for lists of a `Key` type |
+| `l:indexOf(value)` | the first position holding `value`, or 0, for lists of an `Equal` type |
+| `l:contains(value)` | whether some element is `value`, for lists of an `Equal` type |
 | `l:slice(start, count)` | a new list of `count` elements from `start`; a range outside the list stops the program |
 | `l:reversed()` | a new list of the elements in reverse order |
 | `a + b` | a new list of `a`'s elements, then `b`'s |

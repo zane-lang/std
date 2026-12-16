@@ -165,7 +165,7 @@ Unit insert(this List[T Type], index Int, value T) mut {
 }
 /// The position of the first element equal to `value`, counted from 1, or 0
 /// when there is none. For element types with `==`.
-Int indexOf(this List[T Key], value T) {
+Int indexOf(this List[T Equal], value T) {
 	loop(this:size()) {
 		(i);
 		if(this[i] == value) {
@@ -175,7 +175,7 @@ Int indexOf(this List[T Key], value T) {
 	return Int(0);
 }
 /// Whether an element equals `value`. For element types with `==`.
-Bool contains(this List[T Key], value T) => 0 < this:indexOf(value);
+Bool contains(this List[T Equal], value T) => 0 < this:indexOf(value);
 /// A list of `count` elements from position `start`, in order. The range
 /// lies in the list, or the program stops (control-flow.md §5.2).
 List[T] slice(this List[T Type], start Int, count Int) {
@@ -259,6 +259,11 @@ Unit _guardRange(size Int, start Int, count Int) {
 	return Unit();
 }
 
+/// A type whose values `==` compares, as `indexOf`, `contains` and
+/// `sameRange` need (generics.md §8.6).
+kind Equal = Type;
+Bool ==(left Equal, right Equal);
+
 /// A type whose values `<` orders, as `sort` and `sortBy` need
 /// (generics.md §8.6).
 kind Ordered = Type;
@@ -286,7 +291,7 @@ Unit appendOwn(this List[T Type], start Int, count Int) mut {
 /// Whether `count` elements from `start` are the same as `count` of
 /// `other` from `otherStart`, as one comparison of their bytes. For lists
 /// of integers, bytes and truth values.
-Bool sameRange(this List[T Key], start Int, other List[T], otherStart Int, count Int) =>
+Bool sameRange(this List[T Equal], start Int, other List[T], otherStart Int, count Int) =>
 	Bool(this._value:sameRange(start._value, other._value, otherStart._value, count._value));
 /// A hash of `count` elements from `start`, read a word at a time; equal
 /// ranges have equal hashes within one run of the program. For lists of integers.

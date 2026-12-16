@@ -960,6 +960,9 @@ Unit?@primitives$String main() {
 		checks!check(l:size() == 6 and l[1] == 0 and l[3] == 9 and l[6] == 4);
 		checks!check(l:indexOf(Int(9)) == 3 and l:indexOf(Int(8)) == 0);
 		checks!check(l:contains(Int(4)) and ~l:contains(Int(5)));
+		// `Equal` asks only for `==`, so a list of floats, which have no `hash`, is searchable.
+		weights List[Float] = List([Float(0.5), Float(2.5)]);
+		checks!check(weights:indexOf(Float(2.5)) == 2 and ~weights:contains(Float(1.0)));
 		checks!check(l:first() == 0 and l:last() == 4);
 		popped Int = l!pop();
 		checks!check(popped == 4 and l:size() == 5);

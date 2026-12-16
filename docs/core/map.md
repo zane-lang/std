@@ -71,8 +71,9 @@ field.
 
 ## Keys
 
-A key's type is of the kind `Key`, which requires `Int hash(this Key)` and
-`Bool ==(left Key, right Key)`: `Map` is declared `Map[K Key, V Type]`.
+A key's type satisfies `Key`: it is an `Equal` type, with
+`Bool ==(left Equal, right Equal)`, that also declares `Int hash(this Key)`.
+`Map` is declared `Map[K Key, V Type]`.
 `core` declares `hash` on
 `Int`, `I32`, `U8`, `Bool` and `String`. A type of your own hashes its fields
 with `combineHash`, whose result depends on the order of its two arguments:
