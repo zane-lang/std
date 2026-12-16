@@ -97,19 +97,22 @@ Bool ==(left Point, right Point) => left.x == right.x and left.y == right.y;
 Int hash(this Point) => combineHash(this.x:hash(), this.y:hash());
 
 /// The first value is a marked occurrence of `T` and fixes it; the second is
-/// a bare occurrence, so a literal there converts to the fixed `T`.
-T larger(x T Type, y T) {
+/// a bare occurrence, so a literal there converts to the fixed `T`. `<` is
+/// what `Ordered` requires, so the body may apply it (generics.md §3.8).
+T larger(x T Ordered, y T) {
 	if(x < y) {
 		return y;
 	}
 	return x;
 }
 
-/// A concrete overload that a generic verb reaches with a value of concept
-/// type: `plusOne(41)` passes `@concepts$Int` through `relay`, and the literal
-/// converts to `Int` at this call.
-Int plusOne(x Int) => x + 1;
-Int relay(x T Type) => plusOne(x);
+/// A generic verb reaches a concrete overload through the kind of its
+/// parameter: `Bumped` requires `plusOne`, `Point` declares it, so `relay`
+/// applies it to a value of any `Bumped` type (generics.md §3.11).
+kind Bumped = Type;
+Int plusOne(x Bumped);
+Int plusOne(x Point) => x.x + 1;
+Int relay(x T Bumped) => plusOne(x);
 /// An array literal passed through a generic verb to a concrete one, where
 /// each element converts to `Int`.
 Int sumOf(values @concepts$Array[Int, n @concepts$Int]) {
@@ -416,7 +419,7 @@ Unit?@primitives$String main() {
 	checks!check(tenList[Int(1)] == 3 and tenList:last() == 8 and tenList:contains(5) and tenList:indexOf(6) == 4);
 	// A concept-typed value passes through a generic verb to a concrete one,
 	// and converts there.
-	checks!check(relay(41) == 42 and totalOf([1, 2, 3]) == 6 and sumOf([4, 5]) == 9);
+	checks!check(relay(Point(Int(41), Int(0))) == 42 and totalOf([1, 2, 3]) == 6 and sumOf([4, 5]) == 9);
 	// A nested array literal converts at every level.
 	checks!check(rows([[1, 2], [3, 4], [5, 6]]) == 3 and rowsOf([[1, 2], [3, 4]]) == 2 and firstRow([7, 8]) == 15);
 
@@ -444,9 +447,9 @@ Unit?@primitives$String main() {
 	checks!check(blue.beans == 44);
 	picks[Int(1)] = blue;
 	checks!check(picks[Int(1)].beans == 44);
-	// Both `ArrayRef.refs` and `ArrayRef` copy an `&` value in.
+	// `ArrayRef.refs` copies an `&` value in.
 	held &Jar = red;
-	twice ArrayRef[&Jar, 2] = ArrayRef([held, held]);
+	twice ArrayRef[&Jar, 2] = ArrayRef.refs([held, held]);
 	both ArrayRef[&Jar, 2] = ArrayRef.refs([blue, held]);
 	checks!check(twice[Int(2)].beans == 3 and both[Int(1)].beans == 44 and both[Int(2)].beans == 3);
 	// ArrayRef.fill: each element is made from its position, counted from 1,
@@ -523,7 +526,7 @@ Unit?@primitives$String main() {
 	checks!check(shelf.labels:size() == 3);
 
 	// ListRef: a list of owners.
-	jars ListRef[Jar] = ListRef(Jar);
+	jars ListRef[^Jar] = ListRef(^Jar);
 	jars!push(Jar(Int(1)));
 	jars!push(Jar(Int(2)));
 	jars!push(Jar(Int(3)));
@@ -561,15 +564,15 @@ Unit?@primitives$String main() {
 	checks!check(List.fill(Int(0), Int(i Int) => i):isEmpty());
 	literalCells ListRef[Int] = ListRef([Int(7), Int(8), Int(9)]);
 	checks!check(literalCells:size() == 3 and literalCells[Int(3)] == 9);
-	literalJars ListRef[Jar] = ListRef.roaming([Jar(Int(6)), Jar(Int(7))]);
+	literalJars ListRef[^Jar] = ListRef.roaming([Jar(Int(6)), Jar(Int(7))]);
 	checks!check(literalJars[Int(2)].beans == 7);
 	literalJars!push(Jar(Int(8)));
 	checks!check(literalJars:size() == 3);
 	literalRefs ListRef[&Jar] = ListRef.refs([left, viaRight]);
 	checks!check(literalRefs[Int(1)].beans == 14 and literalRefs[Int(2)].beans == 5);
-	copiedRefs ListRef[&Jar] = ListRef([viaRight]);
+	copiedRefs ListRef[&Jar] = ListRef.refs([viaRight]);
 	checks!check(copiedRefs[Int(1)].beans == 5);
-	filledJars ListRef[Jar] = ListRef.fill(Int(3), ^Jar(i Int) => Jar(i));
+	filledJars ListRef[^Jar] = ListRef.fill(Int(3), ^Jar(i Int) => Jar(i));
 	checks!check(filledJars:size() == 3 and filledJars[Int(2)].beans == 2);
 	// I32 and F32: narrow scalars for compact storage.
 	big I32 = I32(2147483647);
@@ -879,7 +882,7 @@ Unit?@primitives$String main() {
 		// Owners and references: the binder borrows each owner in place, and
 		// an `&` element reaches the binder as that reference. A binder is
 		// read-only, and the containers stay usable afterwards.
-		cupboard ListRef[Jar] = ListRef.roaming([Jar(Int(1)), Jar(Int(2))]);
+		cupboard ListRef[^Jar] = ListRef.roaming([Jar(Int(1)), Jar(Int(2))]);
 		ownedBeans Int = Int(0);
 		in(cupboard) {
 			(jar);
@@ -1063,7 +1066,7 @@ Unit?@primitives$String main() {
 	}
 	// A map of owners.
 	do() {
-		pantry ^MapRef[String, Jar] = MapRef(String, Jar);
+		pantry ^MapRef[String, ^Jar] = MapRef(String, ^Jar);
 		pantry!set("red", Jar(Int(1)));
 		pantry!set("blue", Jar(Int(2)));
 		pantry["red"]!add(Int(10));
@@ -1081,9 +1084,9 @@ Unit?@primitives$String main() {
 			out ^Jar = pantry!remove(String(few * 2)) ?? Jar(Int(0));
 		}
 		checks!check(pantry:size() == 251 and pantry["499"].beans == 499 and ~pantry:has("500"));
-		lit ^MapRef[String, Jar] = MapRef({ String("a"), Jar(Int(1)); String("b"), Jar(Int(2)); String("a"), Jar(Int(3)); });
+		lit ^MapRef[String, ^Jar] = MapRef({ String("a"), Jar(Int(1)); String("b"), Jar(Int(2)); String("a"), Jar(Int(3)); });
 		checks!check(lit:size() == 2 and lit["a"].beans == 3 and lit["b"].beans == 2);
-		keyed ^MapRef[String, Jar] = MapRef({ "a", Jar(Int(1)); "b", Jar(Int(2)); "a", Jar(Int(3)); }, String, Jar);
+		keyed ^MapRef[String, ^Jar] = MapRef({ "a", Jar(Int(1)); "b", Jar(Int(2)); "a", Jar(Int(3)); }, String, ^Jar);
 		checks!check(keyed:size() == 2 and keyed["a"].beans == 3 and keyed["b"].beans == 2);
 		pantry!clear();
 		checks!check(pantry:isEmpty());

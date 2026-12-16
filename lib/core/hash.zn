@@ -1,6 +1,12 @@
 package core;
 
 // Hashing
+/// A key of a `Map` or `MapRef`: a type that declares `hash` and `==`
+/// (generics.md §8.7). Two keys that `==` finds equal have equal hashes.
+kind Key = Type;
+Int hash(this Key);
+Bool ==(left Key, right Key);
+
 /// `hash` gives a value's hash: an `Int` that is equal for equal values,
 /// as `==` judges them. A type is a key of a `Map` or `MapRef` when it
 /// declares `hash` and `==`. Two different values may share a hash, so a

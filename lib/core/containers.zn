@@ -25,12 +25,12 @@ Int size(this Array[T Type, n @concepts$Int]) => Int(n);
 
 
 // ArrayRef
-type ArrayRef[T Type, n @concepts$Int] = #struct {
+type ArrayRef[T Either, n @concepts$Int] = #struct {
 	_value @primitives$ArrayRef[T, n];
 }
 /// Builds an `ArrayRef` from an array literal by copying each element in. The
-/// elements are values, or `&` values for an `ArrayRef[&T, n]` (generics.md
-/// §8.4).
+/// elements are values; `ArrayRef.roaming` takes owners, and `ArrayRef.refs`
+/// takes references (generics.md §8.4).
 ArrayRef[T, n](values @concepts$Array[T Type, n @concepts$Int]) => init{
 	_value = @primitives$ArrayRef(values);
 }
@@ -42,24 +42,26 @@ ArrayRef[T, n](values @concepts$Array[T, n @concepts$Int], T Type) => init{
 /// Builds an `ArrayRef` of owners from an array literal by taking each
 /// element: an owner of a reference type is moved in, and a value is copied
 /// in.
-ArrayRef[T, n].roaming(values @concepts$Array[^T Type, n @concepts$Int]) => init{
+ArrayRef[T, n].roaming(values @concepts$Array[^T Either, n @concepts$Int]) => init{
 	_value = @primitives$ArrayRef.roaming(values);
 }
 /// Builds an `ArrayRef` of references from an array literal, one reference
 /// per element: a settled owner mints a new reference, and an `&` value is
 /// copied in.
-ArrayRef[&T, n].refs(values @concepts$Array[&T Type, n @concepts$Int]) => init{
+ArrayRef[&T, n].refs(values @concepts$Array[&T #Type, n @concepts$Int]) => init{
 	_value = @primitives$ArrayRef.refs(values);
 }
 /// Builds an `ArrayRef` of `n` elements by calling `make` once per position,
 /// in order, with the position counted from 1:
 /// `ArrayRef.fill(3, Int(i Int) => i * i)` holds 1, 4 and 9.
-ArrayRef[T, n].fill(n @concepts$Int, make [^T Type|Int]) => init{
+ArrayRef[T, n].fill(n @concepts$Int, make [^T Either|Int]) => init{
 	_value = @primitives$ArrayRef.fill(n, make);
 }
 
-Int size(this ArrayRef[T Type, n @concepts$Int]) => Int(n);
-(this ArrayRef[T Type, n @concepts$Int])[index Int] => this._value[index._value];
+Int size(this ArrayRef[T Either, n @concepts$Int]) => Int(n);
+Int size(this ArrayRef[&T #Type, n @concepts$Int]) => Int(n);
+(this ArrayRef[T Either, n @concepts$Int])[index Int] => this._value[index._value];
+(this ArrayRef[&T #Type, n @concepts$Int])[index Int] => this._value[index._value];
 
 
 // List
@@ -163,7 +165,7 @@ Unit insert(this List[T Type], index Int, value T) mut {
 }
 /// The position of the first element equal to `value`, counted from 1, or 0
 /// when there is none. For element types with `==`.
-Int indexOf(this List[T Type], value T) {
+Int indexOf(this List[T Key], value T) {
 	loop(this:size()) {
 		(i);
 		if(this[i] == value) {
@@ -173,7 +175,7 @@ Int indexOf(this List[T Type], value T) {
 	return Int(0);
 }
 /// Whether an element equals `value`. For element types with `==`.
-Bool contains(this List[T Type], value T) => 0 < this:indexOf(value);
+Bool contains(this List[T Key], value T) => 0 < this:indexOf(value);
 /// A list of `count` elements from position `start`, in order. The range
 /// lies in the list, or the program stops (control-flow.md §5.2).
 List[T] slice(this List[T Type], start Int, count Int) {
@@ -257,17 +259,22 @@ Unit _guardRange(size Int, start Int, count Int) {
 	return Unit();
 }
 
+/// A type whose values `<` orders, as `sort` and `sortBy` need
+/// (generics.md §8.6).
+kind Ordered = Type;
+Bool <(left Ordered, right Ordered);
+
 /// Sorts this list of `I32` positions into the `Int` list `keys`, counted
 /// from 1, in place, in ascending order of the key at each position.
 /// Positions with equal keys keep their order. A position outside `keys`
 /// stops the program.
-Unit sortBy(this List[T Type], keys List[K Type]) mut {
+Unit sortBy(this List[I32], keys List[K Ordered]) mut {
 	this._value!sortBy(keys._value);
 	return Unit();
 }
 /// Sorts the elements in place, in ascending order. For lists of integers:
 /// `I32`, `Int` and `U8`.
-Unit sort(this List[T Type]) mut {
+Unit sort(this List[T Ordered]) mut {
 	this._value!sort();
 	return Unit();
 }
@@ -279,23 +286,36 @@ Unit appendOwn(this List[T Type], start Int, count Int) mut {
 /// Whether `count` elements from `start` are the same as `count` of
 /// `other` from `otherStart`, as one comparison of their bytes. For lists
 /// of integers, bytes and truth values.
-Bool sameRange(this List[T Type], start Int, other List[T], otherStart Int, count Int) =>
+Bool sameRange(this List[T Key], start Int, other List[T], otherStart Int, count Int) =>
 	Bool(this._value:sameRange(start._value, other._value, otherStart._value, count._value));
 /// A hash of `count` elements from `start`, read a word at a time; equal
 /// ranges have equal hashes within one run of the program. For lists of integers.
-Int hashRange(this List[T Type], start Int, count Int) => Int(this._value:hashRange(start._value, count._value));
+Int hashRange(this List[T Key], start Int, count Int) => Int(this._value:hashRange(start._value, count._value));
 
 
 // ListRef
-type ListRef[T Type] = #struct {
+/// A list of values, of owners or of references, written `ListRef[Int]`,
+/// `ListRef[^Jar]` and `ListRef[&Jar]`. A list never holds a settled owner,
+/// so `ListRef[Jar]` for a reference type `Jar` is an error (generics.md
+/// §8.5). A verb's `T` is never a `^` or `&` type, so each verb below has
+/// one overload for each of the three (generics.md §3.10, §8.6).
+type ListRef[T Either] = #struct {
 	_value @primitives$ListRef[T];
 }
+/// An empty list of values: `ListRef(Int)`.
 ListRef[T](T Type) => init{
 	_value = @primitives$ListRef(T);
 }
-/// Builds a `ListRef` from an array literal by copying each element in, in
-/// order. The elements are values, or `&` values for a `ListRef[&T]`
-/// (generics.md §8.5).
+/// An empty list of owners: `ListRef(^Jar)`.
+ListRef[^T](^T #Type) => init{
+	_value = @primitives$ListRef(^T);
+}
+/// An empty list of references: `ListRef(&Jar)`.
+ListRef[&T](&T #Type) => init{
+	_value = @primitives$ListRef(&T);
+}
+/// Builds a `ListRef` of values from an array literal by copying each
+/// element in, in order (generics.md §8.5).
 ListRef[T](values @concepts$Array[T Type, n @concepts$Int]) => init{
 	_value = @primitives$ListRef(values);
 }
@@ -305,20 +325,19 @@ ListRef[T](values @concepts$Array[T, n @concepts$Int], T Type) => init{
 	_value = @primitives$ListRef(values);
 }
 /// Builds a `ListRef` of owners from an array literal by taking each
-/// element, in order: an owner of a reference type is moved in, and a value
-/// is copied in.
-ListRef[T].roaming(values @concepts$Array[^T Type, n @concepts$Int]) => init{
+/// element, in order: each owner is moved in.
+ListRef[^T].roaming(values @concepts$Array[^T #Type, n @concepts$Int]) => init{
 	_value = @primitives$ListRef.roaming(values);
 }
 /// Builds a `ListRef` of references from an array literal, one reference
 /// per element, in order: a settled owner mints a new reference, and an `&`
 /// value is copied in. Each owner outlives the list.
-ListRef[&T].refs(values @concepts$Array[&T Type, n @concepts$Int]) => init{
+ListRef[&T].refs(values @concepts$Array[&T #Type, n @concepts$Int]) => init{
 	_value = @primitives$ListRef.refs(values);
 }
-/// A `ListRef` of `n` elements made by calling `make` once per position, in
-/// order, with the position counted from 1, each taken as `push` takes it;
-/// an empty list when `n` is below one.
+/// A `ListRef` of `n` values made by calling `make` once per position, in
+/// order, with the position counted from 1; an empty list when `n` is below
+/// one.
 ListRef[T].fill(n Int, make [^T Type|Int]) {
 	values ^@primitives$ListRef[T] = @primitives$ListRef(T);
 	loop(n) {
@@ -327,23 +346,51 @@ ListRef[T].fill(n Int, make [^T Type|Int]) {
 	}
 	return init{ _value = values; }
 }
+/// A `ListRef` of `n` owners made as the `fill` for values makes its
+/// elements, each moved in.
+ListRef[^T].fill(n Int, make [^T #Type|Int]) {
+	values ^@primitives$ListRef[^T] = @primitives$ListRef(^T);
+	loop(n) {
+		(i);
+		values!push(make(i));
+	}
+	return init{ _value = values; }
+}
 
 Int size(this ListRef[T Type]) => Int(this._value:size());
-/// Adds `value` after the last element: an owner moves in, a value is copied
-/// in, and for a `ListRef[&T]` a reference is minted from a settled owner or
-/// copied, and its owner outlives the list (generics.md §8.5).
+Int size(this ListRef[^T #Type]) => Int(this._value:size());
+Int size(this ListRef[&T #Type]) => Int(this._value:size());
+/// Adds `value` after the last element: a value is copied in, and an owner
+/// moves in (generics.md §8.5).
 Unit push(this ListRef[T Type], value ^T) mut {
+	this._value!push(value);
+	return Unit();
+}
+Unit push(this ListRef[^T #Type], value ^T) mut {
+	this._value!push(value);
+	return Unit();
+}
+/// Adds a reference to `value` after the last element: one minted from a
+/// settled owner, or a copy of an `&` value. Its owner outlives the list
+/// (generics.md §8.5).
+Unit push(this ListRef[&T #Type], value &T) mut {
 	this._value!push(value);
 	return Unit();
 }
 /// Moves the element at `index` out and shifts the later elements down,
 /// keeping their order.
 ^T remove(this ListRef[T Type], index Int) mut => this._value!remove(index._value);
+^T remove(this ListRef[^T #Type], index Int) mut => this._value!remove(index._value);
+&T remove(this ListRef[&T #Type], index Int) mut => this._value!remove(index._value);
 /// Moves the element at `index` out and moves the last element into its
 /// place. This moves only one element, whatever the index, but does not keep
 /// the order.
 ^T swapRemove(this ListRef[T Type], index Int) mut => this._value!swapRemove(index._value);
+^T swapRemove(this ListRef[^T #Type], index Int) mut => this._value!swapRemove(index._value);
+&T swapRemove(this ListRef[&T #Type], index Int) mut => this._value!swapRemove(index._value);
 (this ListRef[T Type])[index Int] => this._value[index._value];
+(this ListRef[^T #Type])[index Int] => this._value[index._value];
+(this ListRef[&T #Type])[index Int] => this._value[index._value];
 
 /// A String holding the bytes of `bytes`.
 String(bytes List[U8]) => String(bytes._value:text());

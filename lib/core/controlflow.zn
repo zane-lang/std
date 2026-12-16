@@ -97,7 +97,14 @@ Unit in(values Array[T Type, n @concepts$Int], body @concepts$Block[T]) {
 	});
 	return Unit();
 }
-Unit in(values ArrayRef[T Type, n @concepts$Int], body @concepts$Block[T]) {
+Unit in(values ArrayRef[T Either, n @concepts$Int], body @concepts$Block[T]) {
+	@controlflow$repeat(Int(n), {
+		(pass);
+		@controlflow$run(values[Int(pass)], body);
+	});
+	return Unit();
+}
+Unit in(values ArrayRef[&T #Type, n @concepts$Int], body @concepts$Block[&T]) {
 	@controlflow$repeat(Int(n), {
 		(pass);
 		@controlflow$run(values[Int(pass)], body);
@@ -105,6 +112,20 @@ Unit in(values ArrayRef[T Type, n @concepts$Int], body @concepts$Block[T]) {
 	return Unit();
 }
 Unit in(values ListRef[T Type], body @concepts$Block[T]) {
+	@controlflow$repeat(values:size(), {
+		(pass);
+		@controlflow$run(values[Int(pass)], body);
+	});
+	return Unit();
+}
+Unit in(values ListRef[^T #Type], body @concepts$Block[T]) {
+	@controlflow$repeat(values:size(), {
+		(pass);
+		@controlflow$run(values[Int(pass)], body);
+	});
+	return Unit();
+}
+Unit in(values ListRef[&T #Type], body @concepts$Block[&T]) {
 	@controlflow$repeat(values:size(), {
 		(pass);
 		@controlflow$run(values[Int(pass)], body);
