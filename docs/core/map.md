@@ -191,13 +191,12 @@ Unit main() {
 ```
 
 ```output
-11 2 blue
+11 2 red
 ```
 
 `remove` hands the reference back and `clear` drops them all; the owners stay.
-Setting a key the map holds takes its old entry out, as `remove` does, and
-adds the new entry after the last: the map holds `value` only once the call
-is done with every other write (effects.md §4.4).
+Setting a key the map holds replaces its reference in place, so the entries
+keep their order.
 
 ## In the spec
 
