@@ -71,7 +71,9 @@ field.
 
 ## Keys
 
-A key's type declares `Int hash(this K)` and `==`. `core` declares `hash` on
+A key's type is of the kind `Key`, which requires `Int hash(this Key)` and
+`Bool ==(left Key, right Key)`: `Map` is declared `Map[K Key, V Type]`.
+`core` declares `hash` on
 `Int`, `I32`, `U8`, `Bool` and `String`. A type of your own hashes its fields
 with `combineHash`, whose result depends on the order of its two arguments:
 
@@ -116,8 +118,9 @@ names the missing `hash`.
 
 ## Maps of owners
 
-A `MapRef[K, V]` holds values that may be owners of a reference type, as a
-`ListRef` does; the owners move in with `set` and out with `remove`. A
+A `MapRef[K, ^V]` holds owners of a reference type, as a `ListRef[^V]` does;
+the owners move in with `set` and out with `remove`. A `MapRef[K, V]` of plain
+values works the same way. A
 `MapRef` is itself a reference type, with one owner, never copied.
 
 ```zane
@@ -132,7 +135,7 @@ Jar(beans Int) => init{ beans; }
 
 Unit main() {
 	console Console(@program$console);
-	jars ^MapRef[String, Jar] = MapRef({ String("red"), Jar(Int(1)); String("blue"), Jar(Int(2)); });
+	jars ^MapRef[String, ^Jar] = MapRef({ String("red"), Jar(Int(1)); String("blue"), Jar(Int(2)); });
 	jars["red"].beans = jars["red"].beans + 10;
 	jars!set("green", Jar(Int(3)));
 	blue ^Jar = jars!remove("blue") ?? Jar(Int(0));
@@ -147,7 +150,7 @@ Unit main() {
 
 A `MapRef` has the verbs of a `Map` except `get`, `getOr`, `valueAt` and
 `values`, which would copy a value out; `m[key]` reaches the value in place
-instead. `MapRef(K, V)` makes an empty one, and `MapRef({ … }, K, V)`
+instead. `MapRef(K, ^V)` makes an empty one, and `MapRef({ … }, K, ^V)`
 converts a literal's keys and values as `Map({ … }, K, V)` does. Its values
 move as the map grows, so nothing may keep an `&` to one.
 

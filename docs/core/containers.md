@@ -6,8 +6,8 @@ This page covers `core`'s four containers: `List`, `Array`, `ListRef` and `Array
 |---|---|---|---|
 | `List[T]` | grows and shrinks | values | yes: a `List` is a value |
 | `Array[T, n]` | fixed at `n` | values | yes |
-| `ListRef[T]` | grows and shrinks | values copied in, owners of a reference type `T` moved in and out, or references | no: it is a reference type |
-| `ArrayRef[T, n]` | fixed at `n` | elements that stay in place | no: it is a reference type |
+| `ListRef[T]` | grows and shrinks | values copied in (`ListRef[Int]`), owners of a reference type moved in and out (`ListRef[^Jar]`), or references (`ListRef[&Jar]`) | no: it is a reference type |
+| `ArrayRef[T, n]` | fixed at `n` | values, owners (`ArrayRef[^Jar, n]`) or references (`ArrayRef[&Jar, n]`), which stay in place | no: it is a reference type |
 
 Positions count from 1, so a container of `n` elements has positions `1` to
 `n`. Reading or writing a position outside that range stops the program with
@@ -22,7 +22,7 @@ take a literal of owners with `.roaming` and a literal of references with
 
 | Built with | `List` | `Array` | `ListRef` | `ArrayRef` |
 |---|---|---|---|---|
-| element type, empty | `List(Int)` | | `ListRef(Jar)` | |
+| element type, empty | `List(Int)` | | `ListRef(Int)`, `ListRef(^Jar)`, `ListRef(&Jar)` | |
 | array literal, copied | `List([a, b])` | `Array([a, b])` | `ListRef([a, b])` | `ArrayRef([a, b])` |
 | literal of bare literals, element type passed | `List([1, 2], Int)` | `Array([1, 2], Int)` | `ListRef([1, 2], Int)` | `ArrayRef([1, 2], Int)` |
 | `fill` | `List.fill(Int(3), make)` | `Array.fill(3, make)` | `ListRef.fill(Int(3), make)` | `ArrayRef.fill(3, make)` |
@@ -88,8 +88,8 @@ Unit main() {
 | `l!appendRange(from, start, count)` | copies `count` elements of `from`, from `start`, onto the end |
 | `l!appendOwn(start, count)` | copies `count` elements of the list itself, from `start`, onto the end |
 | `l!copyRange(at, from, start, count)` | copies `count` elements of `from`, from `start`, over the list's own elements, starting at `at` |
-| `l!sort()` | sorts the elements in place, ascending, for lists of `Int`, `I32` or `U8` |
-| `l!sortBy(keys)` | for a `List[I32]` of positions in the `List[Int]` `keys`, counted from 1: sorts the positions by the key at each, ascending, keeping positions with equal keys in order |
+| `l!sort()` | sorts the elements in place, ascending, for lists of an `Ordered` type; today `Int`, `I32` or `U8` |
+| `l!sortBy(keys)` | for a `List[I32]` of positions in the list `keys`, of an `Ordered` type such as `Int`, counted from 1: sorts the positions by the key at each, ascending, keeping positions with equal keys in order |
 | `l:sameRange(start, other, otherStart, count)` | whether two ranges hold the same elements, for lists of integers, `U8` or `Bool` |
 | `l:hashRange(start, count)` | a hash of a range, for lists of integers |
 | `l:isEmpty()` | whether the list has no elements |
@@ -97,8 +97,8 @@ Unit main() {
 | `l!pop()` | takes out the last element and returns it |
 | `l!insert(i, value)` | puts `value` at `i`, shifting the elements from `i` on up; `i` may be one past the end |
 | `l!clear()` | takes out every element |
-| `l:indexOf(value)` | the first position holding `value`, or 0 |
-| `l:contains(value)` | whether some element is `value` |
+| `l:indexOf(value)` | the first position holding `value`, or 0, for lists of a `Key` type |
+| `l:contains(value)` | whether some element is `value`, for lists of a `Key` type |
 | `l:slice(start, count)` | a new list of `count` elements from `start`; a range outside the list stops the program |
 | `l:reversed()` | a new list of the elements in reverse order |
 | `a + b` | a new list of `a`'s elements, then `b`'s |
@@ -224,9 +224,10 @@ Thu
 
 ## `ListRef`
 
-Owners of a reference type (a `#struct`) go in a `ListRef`. A `ListRef` moves
+Owners of a reference type (a `#struct`) go in a `ListRef[^T]`. A `ListRef` moves
 its elements as it grows, so nothing may refer to an element: elements are
 moved in, and `remove` and `swapRemove` move an element out, as a `^T`.
+`ListRef(^Jar)` makes an empty one.
 
 ```zane
 package hello;
@@ -240,7 +241,7 @@ Jar(beans Int) => init{ beans; }
 
 Unit main() {
 	console Console(@program$console);
-	jars ListRef[Jar] = ListRef(Jar);
+	jars ListRef[^Jar] = ListRef(^Jar);
 	jars!push(Jar(Int(1)));
 	jars!push(Jar(Int(2)));
 	jars[Int(2)].beans = Int(20);
@@ -313,8 +314,9 @@ Unit main() {
 ```
 
 `ArrayRef.roaming(values)` takes each element instead: an owner of a
-reference type is moved in, and a value is copied. The elements stay where
-they are, so code changes them in place:
+reference type is moved in, and a value is copied, so a literal of owners
+makes an `ArrayRef[^T, n]`. The elements stay where they are, so code changes
+them in place:
 
 ```zane
 package hello;
@@ -329,7 +331,7 @@ Jar(beans Int) => init{ beans; }
 Unit main() {
 	console Console(@program$console);
 	spare ^Jar = Jar(Int(2));
-	jars ArrayRef[Jar, 2] = ArrayRef.roaming([Jar(Int(1)), spare]);
+	jars ArrayRef[^Jar, 2] = ArrayRef.roaming([Jar(Int(1)), spare]);
 	jars[Int(2)].beans = jars[Int(2)].beans * 10;
 	console!print(String(jars[Int(1)].beans) + " " + String(jars[Int(2)].beans));
 	return Unit();
@@ -393,7 +395,7 @@ Jar(beans Int) => init{ beans; }
 Unit main() {
 	console Console(@program$console);
 	squares ArrayRef[Int, 4] = ArrayRef.fill(4, Int(i Int) => i * i);
-	jars ArrayRef[Jar, 3] = ArrayRef.fill(3, ^Jar(i Int) => Jar(i * 10));
+	jars ArrayRef[^Jar, 3] = ArrayRef.fill(3, ^Jar(i Int) => Jar(i * 10));
 	console!print(String(squares[Int(4)]) + " " + String(jars[Int(3)].beans));
 	return Unit();
 }
