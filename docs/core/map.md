@@ -71,8 +71,9 @@ field.
 
 ## Keys
 
-A key's type satisfies `Key`: it is an `Equal` type, with
-`Bool ==(left Equal, right Equal)`, that also declares `Int hash(this Key)`.
+A key's type satisfies `Key`: it satisfies `Equal`, which the compiler
+provides for every type whose package declares `==` over two of its values,
+and also declares `Int hash(this Key)`.
 `Map` is declared `Map[K Key, V Type]`.
 `core` declares `hash` on
 `Int`, `I32`, `U8`, `Bool` and `String`. A type of your own hashes its fields
@@ -159,8 +160,9 @@ move as the map grows, so nothing may keep an `&` to one.
 
 A `MapRef[K, &V]` holds references, as a `ListRef[&V]` does: each value refers
 to an owner kept elsewhere, which must outlive the map. `MapRef(K, &V)` makes
-an empty one and `set` fills it; a map literal cannot, since it holds no `&`
-values. A `!` call through `m[key]` writes the owner the reference refers to.
+an empty one and `set` fills it, and `MapRef.refs({ … })` makes one from a map
+literal, referring to the owners it names, which stay where they are. A `!`
+call through `m[key]` writes the owner the reference refers to.
 
 ```zane
 package hello;

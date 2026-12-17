@@ -528,13 +528,37 @@ K keyAt(this MapRef[K Key, ^V #Type], position Int) => this._keys[position];
 List[K] keys(this MapRef[K Key, ^V #Type]) => this._keys;
 
 // The same verbs on a map of references, `MapRef[K, &V]`, as a
-// `ListRef[&T]` holds references (generics.md §3.10). It is built empty and
-// filled with `set`: a map literal holds no `&` values (§8.7).
+// `ListRef[&T]` holds references (generics.md §3.10).
 /// An empty map of references: `MapRef(String, &Jar)`.
 MapRef[K, &V](K Key, &V #Type) => init{
 	_keys = List(K);
 	_values = ListRef(&V);
 	_table = _Slots();
+}
+/// A map of references from a map literal:
+/// `MapRef.refs({ String("red"), red; })`. Each value is passed as an `&V`,
+/// so an owner the literal names stays where it is and the map refers to
+/// it, and an `&V` value is copied (generics.md §8.7). A key written twice
+/// keeps the reference written last, in the place the key was first
+/// written.
+MapRef[K, &V].refs(values @concepts$Map[K Key, &V #Type]) {
+	written @primitives$List[K] = @primitives$List.keys(values);
+	items ^@primitives$ListRef[&V] = @primitives$ListRef.refValues(values);
+	keys List[K] = List(K);
+	table _Slots = _Slots();
+	// The readers group the literal by `K`'s `==`, so each key is new, and
+	// the values are already in the keys' order.
+	loop(Int(written:size())) {
+		(i);
+		key K = written[i._value];
+		keys!push(key);
+		table!_added(_mixed(key:hash()), keys:size());
+	}
+	return init{
+		_keys = keys;
+		_values = ListRef._taking(items);
+		_table = table;
+	}
 }
 
 /// The number of entries.

@@ -1110,6 +1110,13 @@ Unit?@primitives$String main() {
 		checks!check(back.beans == 2 and rack:size() == 1 and ~rack:has("blue") and rack:keyAt(Int(1)) == "red");
 		rack!clear();
 		checks!check(rack:isEmpty() and crimson.beans == 11 and navy.beans == 2);
+		// From a literal: the map refers to the owners it names, and "red"
+		// written twice keeps the later reference in the first place.
+		navyRef &Jar = navy;
+		named ^MapRef[String, &Jar] = MapRef.refs({ String("red"), crimson; String("blue"), navyRef; String("red"), navy; });
+		named["blue"]!add(Int(5));
+		checks!check(named:size() == 2 and named:keyAt(Int(1)) == "red" and named:keyAt(Int(2)) == "blue");
+		checks!check(named["red"].beans == 7 and navy.beans == 7 and crimson.beans == 11 and named:has("blue"));
 	}
 	// The string helpers.
 	do() {

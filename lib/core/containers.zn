@@ -259,11 +259,6 @@ Unit _guardRange(size Int, start Int, count Int) {
 	return Unit();
 }
 
-/// A type whose values `==` compares, as `indexOf`, `contains` and
-/// `sameRange` need (generics.md §8.6).
-kind Equal = Type;
-Bool ==(left Equal, right Equal);
-
 /// A type whose values `<` orders, as `sort` and `sortBy` need
 /// (generics.md §8.6).
 kind Ordered = Type;
@@ -339,6 +334,13 @@ ListRef[^T].roaming(values @concepts$Array[^T #Type, n @concepts$Int]) => init{
 /// value is copied in. Each owner outlives the list.
 ListRef[&T].refs(values @concepts$Array[&T #Type, n @concepts$Int]) => init{
 	_value = @primitives$ListRef.refs(values);
+}
+/// A `ListRef` of references that takes over `values` whole, as
+/// `MapRef.refs` does with the list a map literal's reader gives: a list
+/// holding references from a read-only parameter takes no `!` call, so its
+/// references are never pushed one by one (effects.md §4.4).
+ListRef[&T]._taking(values ^@primitives$ListRef[&T #Type]) => init{
+	_value = values;
 }
 /// A `ListRef` of `n` values made by calling `make` once per position, in
 /// order, with the position counted from 1; an empty list when `n` is below
