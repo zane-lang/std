@@ -277,17 +277,17 @@ Int _findEnd(this Regex, text String, at Int, earliest Bool) {
 		s = Int(this._forward.trans[s + Int(this._classes[Int(text:byteAt(i + 1)) + 1]) + 1]);
 		i = i + 1;
 		if(s < special) {
-			kind Bool = if(s >= matchEnd) {
+			chosen Bool = if(s >= matchEnd) {
 				i = this:_resume(text, i);
 				if(i >= n) {
 					return last;
 				}
 				s = Int(this._forward.starts[_contextAt(this._forward, text, i) + 1]);
 			}
-			kind!elif(s == 0) {
+			chosen!elif(s == 0) {
 				return last;
 			}
-			kind:else() {
+			chosen:else() {
 				last = i - 1;
 				if(earliest) {
 					return last;

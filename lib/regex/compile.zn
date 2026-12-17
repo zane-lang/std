@@ -18,20 +18,20 @@ Int inst(this _Builder, op Int, x Int, y Int) mut {
 // `_reversed` maps an assertion to its counterpart in the reversed pattern:
 // the start of the text and the end of the text swap, and so do the start of
 // a line and the end of a line.
-Int _reversed(kind Int) {
-	if(kind == 1) {
+Int _reversed(nodeKind Int) {
+	if(nodeKind == 1) {
 		return Int(2);
 	}
-	if(kind == 2) {
+	if(nodeKind == 2) {
 		return Int(1);
 	}
-	if(kind == 3) {
+	if(nodeKind == 3) {
 		return Int(4);
 	}
-	if(kind == 4) {
+	if(nodeKind == 4) {
 		return Int(3);
 	}
-	return kind;
+	return nodeKind;
 }
 
 // Emits the instructions of node `n`, continuing at instruction `next`; with
@@ -43,14 +43,14 @@ Int emit(this _Builder, n Int, next Int, backward Bool) mut {
 	if(this.ops:size() > 65535) {
 		return next;
 	}
-	kind Int = this.kinds[n];
-	if(kind == 2) {
+	nodeKind Int = this.kinds[n];
+	if(nodeKind == 2) {
 		set Int = this.ones[n];
 		return this!inst(Int(1), set, next);
 	}
 	one Int = this.ones[n];
 	two Int = this.twos[n];
-	if(kind == 3) {
+	if(nodeKind == 3) {
 		if(backward) {
 			after Int = this!emit(one, next, backward);
 			return this!emit(two, after, backward);
@@ -58,12 +58,12 @@ Int emit(this _Builder, n Int, next Int, backward Bool) mut {
 		after Int = this!emit(two, next, backward);
 		return this!emit(one, after, backward);
 	}
-	if(kind == 4) {
+	if(nodeKind == 4) {
 		first Int = this!emit(one, next, backward);
 		second Int = this!emit(two, next, backward);
 		return this!inst(Int(2), first, second);
 	}
-	if(kind == 5) {
+	if(nodeKind == 5) {
 		low Int = this.lows[n];
 		high Int = this.highs[n];
 		greedy Bool = this.greedy[n];
@@ -108,7 +108,7 @@ Int emit(this _Builder, n Int, next Int, backward Bool) mut {
 		}
 		return entry;
 	}
-	if(kind == 6) {
+	if(nodeKind == 6) {
 		if(backward) {
 			return this!emit(one, next, backward);
 		}
@@ -116,7 +116,7 @@ Int emit(this _Builder, n Int, next Int, backward Bool) mut {
 		body Int = this!emit(one, close, backward);
 		return this!inst(Int(4), two * 2, body);
 	}
-	if(kind == 7) {
+	if(nodeKind == 7) {
 		loose Bool = this.loose;
 		if(loose) {
 			return next;
@@ -161,27 +161,27 @@ _Table(starts List[I32], matchEnd Int, special Int, trans List[I32], contexts Li
 
 Bool _isWord(b Int) => _isAlnum(b) or b == 95;
 
-// Whether an assertion of kind `kind` holds between a preceding byte of
+// Whether an assertion of kind `nodeKind` holds between a preceding byte of
 // context `ctx` (bit 1: the start of the text, bit 2: the start of a line,
 // bit 4: a word byte) and the byte `next`, which is -1 at the end of the
 // text.
-Bool _holds(kind Int, ctx Int, next Int) {
-	if(kind == 1) {
+Bool _holds(nodeKind Int, ctx Int, next Int) {
+	if(nodeKind == 1) {
 		return bitAnd(ctx, Int(1)) ~= 0;
 	}
-	if(kind == 2) {
+	if(nodeKind == 2) {
 		return next < 0;
 	}
-	if(kind == 3) {
+	if(nodeKind == 3) {
 		return bitAnd(ctx, Int(2)) ~= 0;
 	}
-	if(kind == 4) {
+	if(nodeKind == 4) {
 		return next < 0 or next == 10;
 	}
 	before Bool = bitAnd(ctx, Int(4)) ~= 0;
 	after Bool = next >= 0 and _isWord(next);
 	differ Bool = (before and ~after) or (~before and after);
-	if(kind == 5) {
+	if(nodeKind == 5) {
 		return differ;
 	}
 	return ~differ;
@@ -530,15 +530,15 @@ Int _frequency(b Int) {
 // Lists the items of the pattern's top-level concatenation, in order, with
 // the items of each group in that concatenation listed in its place.
 Unit flatten(this _Builder, n Int) mut {
-	kind Int = this.kinds[n];
-	if(kind == 3) {
+	nodeKind Int = this.kinds[n];
+	if(nodeKind == 3) {
 		one Int = this.ones[n];
 		two Int = this.twos[n];
 		this!flatten(one);
 		this!flatten(two);
 		return Unit();
 	}
-	if(kind == 6) {
+	if(nodeKind == 6) {
 		one Int = this.ones[n];
 		this!flatten(one);
 		return Unit();
@@ -550,10 +550,10 @@ Unit flatten(this _Builder, n Int) mut {
 
 // Adds to `acc` every byte that node `n` can consume.
 Unit alphabet(this _Builder, n Int) mut {
-	kind Int = this.kinds[n];
+	nodeKind Int = this.kinds[n];
 	one Int = this.ones[n];
 	two Int = this.twos[n];
-	if(kind == 2) {
+	if(nodeKind == 2) {
 		loop(Int(0), Int(255)) {
 			(b);
 			if(this:has(one, b)) {
@@ -561,11 +561,11 @@ Unit alphabet(this _Builder, n Int) mut {
 			}
 		}
 	}
-	if(kind == 3 or kind == 4) {
+	if(nodeKind == 3 or nodeKind == 4) {
 		this!alphabet(one);
 		this!alphabet(two);
 	}
-	if(kind == 6 or (kind == 5 and this.highs[n] ~= 0)) {
+	if(nodeKind == 6 or (nodeKind == 5 and this.highs[n] ~= 0)) {
 		this!alphabet(one);
 	}
 	return Unit();
@@ -575,10 +575,10 @@ Unit alphabet(this _Builder, n Int) mut {
 // true when node `n` can match the empty string; the bytes that the pattern
 // after node `n` starts with can then start a match too.
 Bool firstBytes(this _Builder, n Int) mut {
-	kind Int = this.kinds[n];
+	nodeKind Int = this.kinds[n];
 	one Int = this.ones[n];
 	two Int = this.twos[n];
-	if(kind == 2) {
+	if(nodeKind == 2) {
 		loop(Int(0), Int(255)) {
 			(b);
 			if(this:has(one, b)) {
@@ -587,25 +587,25 @@ Bool firstBytes(this _Builder, n Int) mut {
 		}
 		return Bool(false);
 	}
-	if(kind == 3) {
+	if(nodeKind == 3) {
 		if(this!firstBytes(one)) {
 			return this!firstBytes(two);
 		}
 		return Bool(false);
 	}
-	if(kind == 4) {
+	if(nodeKind == 4) {
 		a Bool = this!firstBytes(one);
 		b Bool = this!firstBytes(two);
 		return a or b;
 	}
-	if(kind == 5) {
+	if(nodeKind == 5) {
 		if(this.highs[n] == 0) {
 			return Bool(true);
 		}
 		c Bool = this!firstBytes(one);
 		return this.lows[n] == 0 or c;
 	}
-	if(kind == 6) {
+	if(nodeKind == 6) {
 		return this!firstBytes(one);
 	}
 	return Bool(true);

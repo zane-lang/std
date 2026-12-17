@@ -364,7 +364,14 @@ ByteSet(v @primitives$ByteSet) => init{
 
 /// The set of the bytes whose flags are `true`: byte `b`'s flag is the
 /// array's element `b + 1`.
-ByteSet byteSet(this ArrayRef[Bool, 256]) => ByteSet(this._value:byteSet());
+ByteSet byteSet(this ArrayRef[Bool, 256]) {
+	flags @primitives$ArrayRef[@primitives$Bool, 256] = @primitives$ArrayRef.fill(256, @primitives$Bool(i @primitives$I64) => false);
+	loop(256) {
+		(i);
+		flags[i._value] = this[i]._value;
+	}
+	return ByteSet(@primitives$ByteSet(flags));
+}
 
 /// The first of the `count` positions from `from`, counted from 1 as
 /// `byteAt` counts, whose byte is in `first` and whose byte `gap` positions

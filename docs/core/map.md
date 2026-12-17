@@ -71,7 +71,11 @@ field.
 
 ## Keys
 
-A key's type declares `Int hash(this K)` and `==`. `core` declares `hash` on
+A key's type satisfies `Key`: it satisfies `Equal`, which the compiler
+provides for every type whose package declares `==` over two of its values,
+and also declares `Int hash(this Key)`.
+`Map` is declared `Map[K Key, V Type]`.
+`core` declares `hash` on
 `Int`, `I32`, `U8`, `Bool` and `String`. A type of your own hashes its fields
 with `combineHash`, whose result depends on the order of its two arguments:
 
@@ -116,8 +120,9 @@ names the missing `hash`.
 
 ## Maps of owners
 
-A `MapRef[K, V]` holds values that may be owners of a reference type, as a
-`ListRef` does; the owners move in with `set` and out with `remove`. A
+A `MapRef[K, ^V]` holds owners of a reference type, as a `ListRef[^V]` does;
+the owners move in with `set` and out with `remove`. A `MapRef[K, V]` of plain
+values works the same way. A
 `MapRef` is itself a reference type, with one owner, never copied.
 
 ```zane
@@ -132,7 +137,7 @@ Jar(beans Int) => init{ beans; }
 
 Unit main() {
 	console Console(@program$console);
-	jars ^MapRef[String, Jar] = MapRef({ String("red"), Jar(Int(1)); String("blue"), Jar(Int(2)); });
+	jars ^MapRef[String, ^Jar] = MapRef({ String("red"), Jar(Int(1)); String("blue"), Jar(Int(2)); });
 	jars["red"].beans = jars["red"].beans + 10;
 	jars!set("green", Jar(Int(3)));
 	blue ^Jar = jars!remove("blue") ?? Jar(Int(0));
@@ -147,9 +152,53 @@ Unit main() {
 
 A `MapRef` has the verbs of a `Map` except `get`, `getOr`, `valueAt` and
 `values`, which would copy a value out; `m[key]` reaches the value in place
-instead. `MapRef(K, V)` makes an empty one, and `MapRef({ … }, K, V)`
+instead. `MapRef(K, ^V)` makes an empty one, and `MapRef({ … }, K, ^V)`
 converts a literal's keys and values as `Map({ … }, K, V)` does. Its values
 move as the map grows, so nothing may keep an `&` to one.
+
+## Maps of references
+
+A `MapRef[K, &V]` holds references, as a `ListRef[&V]` does: each value refers
+to an owner kept elsewhere, which must outlive the map. `MapRef(K, &V)` makes
+an empty one and `set` fills it, and `MapRef.refs({ … })` makes one from a map
+literal, referring to the owners it names, which stay where they are. A `!`
+call through `m[key]` writes the owner the reference refers to.
+
+```zane
+package hello;
+
+import core$;
+
+type Jar = #struct {
+	beans Int;
+}
+Jar(beans Int) => init{ beans; }
+Unit add(this Jar, count Int) mut {
+	this.beans = this.beans + count;
+	return Unit();
+}
+
+Unit main() {
+	console Console(@program$console);
+	red Jar(Int(1));
+	blue Jar(Int(2));
+	shelf ^MapRef[String, &Jar] = MapRef(String, &Jar);
+	shelf!set("red", red);
+	shelf!set("blue", blue);
+	shelf["red"]!add(Int(10));
+	shelf!set("red", blue);
+	console!print(String(red.beans) + " " + String(shelf["red"].beans) + " " + shelf:keyAt(Int(1)));
+	return Unit();
+}
+```
+
+```output
+11 2 red
+```
+
+`remove` hands the reference back and `clear` drops them all; the owners stay.
+Setting a key the map holds replaces its reference in place, so the entries
+keep their order.
 
 ## In the spec
 
