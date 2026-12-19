@@ -39,8 +39,7 @@ package hello;
 import core$;
 import math;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	root Float = math$sqrt(Float(2.0));
 	big Bool = if(Float(1.4) < root) {
 		console!print("sqrt(2) is more than 1.4");
@@ -61,16 +60,17 @@ Unit main() {
 | [`text.zn`](lib/core/text.zn) | `String`'s `split`, `indexOf`, `contains`, `startsWith`, `endsWith`, `slice`, `replace`, `trim`, `toUpper`, `toLower` and `repeat`; `List[String]`'s `join`; and bytewise `<` |
 | [`filesystem.zn`](lib/core/filesystem.zn) | `Filesystem`, which reads and writes files and directories, and `FileError` |
 | [`console.zn`](lib/core/console.zn) | `Console`, which prints |
-| [`runtime.zn`](lib/core/runtime.zn) | `Runtime`: the program's command-line `arguments` and its thread count |
+| [`runtime.zn`](lib/core/runtime.zn) | `Arguments`, the program's command-line arguments; `Clock`, its monotonic clock; and `Threads`, its thread count |
 | [`workers.zn`](lib/core/workers.zn) | `WorkerPool`, which runs many workers at once with a shared state its funnel writes, and `EventSource`, a timer a worker waits on |
 | [`math.zn`](lib/math/math.zn) | `sqrt`, `pow`, `sin` and the other trigonometric functions, `floor`/`ceil`/`trunc`, `min`/`max`, `rem`/`mod`, bit operations on `Int` and `I32`; the float functions also over `F32` |
 | [`regex/`](lib/regex/) | `compile`, which makes a `Regex`, and its `find`, `findAll`, `count`, `isMatch` and `captures`; `Match` and `Captures` |
 
-A program receives its console, runtime and filesystem as
-`@program$console`, `@program$runtime` and `@program$filesystem`, three
-separate capabilities, and wraps them in `Console`, `Runtime` and
-`Filesystem` values. Code that the program does not pass them to cannot
-print, read the arguments, or touch a file.
+A program receives its console, arguments, clock, thread pool and filesystem
+as parameters of `main`, five separate capabilities. A parameter of type
+`Console`, `Arguments`, `Clock`, `Threads` or `Filesystem` receives the
+language's `@capabilities$` capability already wrapped. Code that `main` does
+not pass them to cannot print, read the arguments or the clock, resize the
+thread pool, or touch a file.
 
 The [specification](https://github.com/zane-lang/spec) states the rules these
 packages follow:
@@ -78,7 +78,7 @@ packages follow:
 for the control flow, [`generics.md`](https://github.com/zane-lang/spec/blob/main/spec/generics.md)
 for the containers, [`math.md`](https://github.com/zane-lang/spec/blob/main/spec/math.md)
 for `math`, and [`effects.md`](https://github.com/zane-lang/spec/blob/main/spec/effects.md)
-for the console, runtime and filesystem.
+for the console, arguments, clock, threads and filesystem.
 
 ## Testing
 

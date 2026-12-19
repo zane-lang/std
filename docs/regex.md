@@ -13,8 +13,7 @@ package hello;
 import core$;
 import regex$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	word Regex = compile("[a-z]+") ? e {
 		console!print("bad pattern: " + e.message);
 		return Unit();
@@ -80,8 +79,7 @@ package hello;
 import core$;
 import regex$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	date Regex = compile("(?<year>\\d{4})-(\\d\\d)") ? e {
 		console!print("bad pattern: " + e.message);
 		return Unit();

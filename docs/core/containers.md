@@ -48,8 +48,7 @@ package hello;
 
 import core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	squares List[Int] = List(Int);
 	loop(Int(5)) {
 		(i);
@@ -117,8 +116,7 @@ package hello;
 
 import core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	scores List[Int] = List([Int(7), Int(3), Int(9), Int(4)]);
 	high List[Int] = scores:filter(Bool(s Int) => 5 < s);
 	console!print(String(high:size()) + " high, the first " + String(high:first()));
@@ -156,8 +154,7 @@ package hello;
 
 import core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	prices List[Int] = List([Int(12), Int(5), Int(30)]);
 	names List[String] = List([String("tea"), String("bun"), String("pie")]);
 	total Int(0);
@@ -204,8 +201,7 @@ package hello;
 
 import core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	days Array[String, 3] = Array([String("Mon"), String("Tue"), String("Wed")]);
 	days[Int(3)] = String("Thu");
 	loop(days:size()) {
@@ -239,8 +235,7 @@ type Jar = #struct {
 }
 Jar(beans Int) => init{ beans; }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	jars ListRef[^Jar] = ListRef(^Jar);
 	jars!push(Jar(Int(1)));
 	jars!push(Jar(Int(2)));
@@ -270,8 +265,7 @@ type Jar = #struct {
 }
 Jar(beans Int) => init{ beans; }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	small Jar(Int(1));
 	large Jar(Int(9));
 	picked ListRef[&Jar] = ListRef(&Jar);
@@ -300,8 +294,7 @@ package hello;
 
 import core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	cells ArrayRef[Int, 3] = ArrayRef([Int(4), Int(5), Int(6)]);
 	cells[Int(3)] = Int(60);
 	console!print(String(cells[Int(1)] + cells[Int(3)]) + " in " + String(cells:size()) + " cells");
@@ -328,8 +321,7 @@ type Jar = #struct {
 }
 Jar(beans Int) => init{ beans; }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	spare ^Jar = Jar(Int(2));
 	jars ArrayRef[^Jar, 2] = ArrayRef.roaming([Jar(Int(1)), spare]);
 	jars[Int(2)].beans = jars[Int(2)].beans * 10;
@@ -362,8 +354,7 @@ Unit add(this Jar, count Int) mut {
 	return Unit();
 }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	red Jar(Int(3));
 	blue Jar(Int(4));
 	picks ArrayRef[&Jar, 2] = ArrayRef.refs([red, blue]);
@@ -392,8 +383,7 @@ type Jar = #struct {
 }
 Jar(beans Int) => init{ beans; }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	squares ArrayRef[Int, 4] = ArrayRef.fill(4, Int(i Int) => i * i);
 	jars ArrayRef[^Jar, 3] = ArrayRef.fill(3, ^Jar(i Int) => Jar(i * 10));
 	console!print(String(squares[Int(4)]) + " " + String(jars[Int(3)].beans));

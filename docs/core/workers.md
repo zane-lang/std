@@ -24,20 +24,21 @@ type Counter = struct {
 }
 Counter(limit Int) => init{ n = Int(0); limit; }
 
-type Total = struct {
+type Total = #struct {
+	console &@capabilities$Console;
 	sum Int;
 	events Int;
 }
-Total() => init{ sum = Int(0); events = Int(0); }
+Total(console &@capabilities$Console) => init{ console; sum = Int(0); events = Int(0); }
 
-Unit main() {
+Unit main(console @capabilities$Console) {
 	do() {
-		pool WorkerPool[Counter, Total, Int] = WorkerPool(Counter, Total(), Unit(this Total, n Int) mut {
+		pool WorkerPool[Counter, Total, Int] = WorkerPool(Counter, Total(console), Unit(this Total, n Int) mut {
 			this.sum = this.sum + n;
 			this.events = this.events + 1;
 			if(this.events == 6) {
-				console Console(@program$console);
-				console!print("sum " + String(this.sum));
+				out Console(this.console);
+				out!print("sum " + String(this.sum));
 			}
 			return Unit();
 		});
@@ -49,8 +50,8 @@ Unit main() {
 		pool!start(Counter(3), count);
 		pool!start(Counter(3), count);
 	}
-	console Console(@program$console);
-	console!print("both workers finished");
+	out Console(console);
+	out!print("both workers finished");
 	return Unit();
 }
 ```
@@ -90,8 +91,12 @@ into C keeps its thread while it waits.
 
 ## Elements and the state
 
-The state and the events are values. An element is a value, or an owner whose
-every `&` names a package constant or a capability. Through an `&` to a
+The events are values. The state is a value, or an owner whose every field is
+a value or an `&` to a package constant or a capability; it moves into the
+pool, as an element does. In the example, the state holds an `&` to the
+console, the `@capabilities$Console` that `main` receives, and the funnel
+wraps it in a `Console` to print. An element is a value, or an owner whose
+every `&` names a package constant. Through an `&` to a
 capability, such as a `Console`'s, a step can print or reach the outside world.
 Through an `&` to a package constant, the steps of many elements read one
 table. The compiler follows each `&` to the place it was taken from, so an

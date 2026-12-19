@@ -1,26 +1,33 @@
-# Console and runtime
+# Console, arguments, clock and threads
 
-This page covers `Console`, which prints, and `Runtime`, which provides the program's arguments and sets the size of its thread pool.
+This page covers `Console`, which prints, `Arguments`, which provides the
+program's command-line arguments, `Clock`, which reads a monotonic clock, and
+`Threads`, which sets the size of the program's thread pool.
 
-Both wrap a capability the program receives from the language:
-`@program$console` and `@program$runtime`. Only the program's own package can
-name these, so other code prints or reads arguments only when it is given a
-`Console` or `Runtime`.
+Each wraps a capability the language gives only to an entry point, such as
+`main`: `@capabilities$Console`, `@capabilities$Arguments`,
+`@capabilities$Clock` and `@capabilities$Threads`. `main` receives each one it
+needs as a parameter, and a parameter of a wrapper's type, such as
+`console Console`, receives the capability already wrapped. Other code prints,
+reads the arguments or the clock, or resizes the thread pool only when it is
+given the wrapper.
 
 ```zane
 package hello;
 
 import core$;
 
-Unit main() {
-	console Console(@program$console);
-	runtime Runtime(@program$runtime);
+Unit main(console Console, arguments Arguments, clock Clock, threads Threads) {
+	start Int = clock:monotonicNanoseconds();
 	console!print("Hello");
-	args List[String] = runtime:arguments();
+	args List[String] = arguments:arguments();
 	console!print(String(args:size()) + " arguments");
-	runtime!setThreads(Int(4)) ? e {
+	threads!setThreads(Int(4)) ? e {
 		console!print("could not resize the thread pool");
 		resolve Unit();
+	}
+	if(clock:since(start):nanoseconds() >= 0) {
+		console!print("the clock never goes back");
 	}
 	return Unit();
 }
@@ -29,16 +36,27 @@ Unit main() {
 ```output
 Hello
 0 arguments
+the clock never goes back
 ```
 
 | Verb | Effect |
 |---|---|
-| `Console(@program$console)` | the program's console |
+| `console Console`, a parameter of `main` | the program's console |
 | `console!print(text)` | writes `text` and a newline to standard output |
-| `Runtime(@program$runtime)` | the program's runtime |
-| `runtime:arguments()` | the command-line arguments, without the program's name, as a `List[String]` |
-| `runtime!setThreads(count)` | sets the thread pool's size to `count` threads; aborts with `Unit` when `count` is below one |
-| `runtime!setThreadsAuto()` | sets the thread pool's size to the number of threads the hardware runs at once |
+| `arguments Arguments`, a parameter of `main` | the program's arguments |
+| `arguments:arguments()` | the command-line arguments, without the program's name, as a `List[String]` |
+| `clock Clock`, a parameter of `main` | the program's monotonic clock |
+| `clock:monotonicNanoseconds()` | the clock's reading in nanoseconds, as an `Int`; only the difference of two readings means anything |
+| `clock:since(start)` | the `Duration` from the reading `start` to now |
+| `threads Threads`, a parameter of `main` | the program's thread pool |
+| `threads!setThreads(count)` | sets the thread pool's size to `count` threads; aborts with `Unit` when `count` is below one |
+| `threads!setThreadsAuto()` | sets the thread pool's size to the number of threads the hardware runs at once |
+
+Each capability has one instance, so two parameters of one entry point cannot
+both receive it. Code that needs the capability itself, such as a worker
+pool's state holding an `&` to the console ([worker pools](workers.md)),
+takes the parameter as `console @capabilities$Console` and wraps it with
+`Console(console)` where it prints.
 
 ## `Unit` and `Bool`
 
@@ -52,8 +70,7 @@ package hello;
 
 import core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	small Bool = Int(1) < Int(2);
 	console!print("1 < 2 is " + String(small) + ", and its opposite " + String(~small));
 	return Unit();

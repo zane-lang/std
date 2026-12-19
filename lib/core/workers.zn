@@ -20,12 +20,14 @@ EventSource.every(interval Duration) => init{
 /// type `E` the steps publish. The scope that holds a pool ends only once
 /// every element's step has returned `false` and the funnel has applied
 /// every event.
-type WorkerPool[T Either, S Type, E Type] = #struct {
+type WorkerPool[T Either, S Either, E Type] = #struct {
 	_value @primitives$WorkerPool[T, S, E];
 }
 /// A pool whose workers share `state`, which `funnel` writes: it is called
-/// with the state as `this` and each event published, one at a time.
-WorkerPool[T, S, E](T Either, state S Type, funnel [Unit|this S, E Type] mut) => init{
+/// with the state as `this` and each event published, one at a time. The
+/// state moves into the pool, or is copied in when it is a value; an owner's
+/// every field is a value or an `&` to a package constant or a capability.
+WorkerPool[T, S, E](T Either, state ^S Either, funnel [Unit|this S, E Type] mut) => init{
 	_value = @primitives$WorkerPool(T, state, funnel);
 }
 /// A pool whose workers share nothing.
@@ -39,14 +41,14 @@ WorkerPool[T, Unit, Unit](T Either) => init{
 /// element is destroyed. A step gets the element as `this`, a snapshot of
 /// the state taken when the call begins, and a function that publishes an
 /// event to the funnel. `start` returns at once.
-Unit start(this WorkerPool[T Either, S Type, E Type], element ^T, step [Bool|this T, S, [Unit|E]] mut) mut {
+Unit start(this WorkerPool[T Either, S Either, E Type], element ^T, step [Bool|this T, S, [Unit|E]] mut) mut {
 	this._value!start(element, step);
 	return Unit();
 }
 /// Adds a worker that runs its step again only when one of `sources` is
 /// ready or the funnel has changed the state, and between calls waits
 /// without holding a thread. Its first call comes right after `start`.
-Unit start(this WorkerPool[T Either, S Type, E Type], element ^T, sources List[EventSource], step [Bool|this T, S, [Unit|E]] mut) mut {
+Unit start(this WorkerPool[T Either, S Either, E Type], element ^T, sources List[EventSource], step [Bool|this T, S, [Unit|E]] mut) mut {
 	this._value!start(element, sources:_intervals(), step);
 	return Unit();
 }
@@ -68,7 +70,7 @@ S state(this WorkerPool[T Either, S Type, E Type]) => this._value:state();
 /// element is whole, taken between two calls of its step. Only for a pool
 /// of value-typed elements, since a pool alone owns an element of a
 /// reference type.
-List[T] elements(this WorkerPool[T Type, S Type, E Type]) => List._made(this._value:elements());
+List[T] elements(this WorkerPool[T Type, S Either, E Type]) => List._made(this._value:elements());
 
 /// A `List` over the elements `values` already holds.
 List[T]._made(values @primitives$List[T Type]) => init{ _value = values; }

@@ -1,13 +1,17 @@
 package core;
 
+/// The program's console, wrapping `@capabilities$Console`. An entry point
+/// receives it as a parameter, `console Console` (effects.md §6.1); code it
+/// does not pass the console to cannot print.
 type Console = #struct {
-	_console &@runtime$Console;
+	_console &@capabilities$Console;
 }
 
-Console(console &@runtime$Console) => init{
+Console(console &@capabilities$Console) => init{
 	_console = console;
 }
 
+/// Writes `text` and a newline to standard output.
 Unit print(this Console, text String) mut {
 	this._console!print((text + "\n")._value);
 	return Unit();

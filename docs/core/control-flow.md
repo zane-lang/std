@@ -27,8 +27,7 @@ type Countdown = struct {
 }
 Countdown(left Int) => init{ left; }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	n Int(15);
 	fizz Bool = if(n / 15 * 15 == n) {
 		console!print("FizzBuzz");

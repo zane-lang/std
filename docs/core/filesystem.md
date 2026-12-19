@@ -3,20 +3,19 @@
 This page covers `Filesystem`, which reads and writes the program's files
 and directories, and `FileError`, which says why an operation failed.
 
-The filesystem is a capability of its own, beside the console and the
-runtime. A program receives it as `@program$filesystem` and wraps it in a
-`Filesystem`, as it wraps its console. Only the program's own package can
-name `@program$filesystem`, so other code reads or writes a file only when
-it is given the `Filesystem`.
+The filesystem is a capability of its own, beside the console, the
+arguments, the clock and the thread pool. An entry point receives it as a
+parameter: `main(fs Filesystem)` wraps the language's
+`@capabilities$Filesystem` in a `Filesystem`, as `console Console` wraps the
+console. Nothing else can make one, so other code reads or writes a file
+only when it is given the `Filesystem`.
 
 ```zane
 package hello;
 
 import core$;
 
-Unit main() {
-	console Console(@program$console);
-	fs Filesystem(@program$filesystem);
+Unit main(console Console, fs Filesystem) {
 	fs!makeDirectory("notes") ? e {
 		console!print("notes: " + String(e));
 		resolve Unit();
@@ -53,7 +52,7 @@ false
 
 | Verb | Effect |
 |---|---|
-| `Filesystem(@program$filesystem)` | the program's files |
+| `fs Filesystem`, a parameter of `main` | the program's files |
 | `fs:read(path)` | the bytes of the file, as a `String` |
 | `fs:readLines(path)` | the file's lines, without their line breaks (`\n` or `\r\n`) |
 | `fs!write(path, text)` | makes the file hold `text`, making it when it does not exist |
@@ -86,7 +85,7 @@ compile-time error.
 ## In the spec
 
 [Effects](https://github.com/zane-lang/spec/blob/main/spec/effects.md): the
-`@program$filesystem` capability and its operations.
+`@capabilities$Filesystem` capability and its operations.
 
 ## Source
 

@@ -11,8 +11,7 @@ package hello;
 import core$;
 import math;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	console!print(String(math$sqrt(Float(2.0))));
 	console!print(String(math$pow(Float(2.0), Float(10.0))));
 	console!print(String(math$hypot(Float(3.0), Float(4.0))));

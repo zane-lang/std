@@ -13,8 +13,7 @@ package hello;
 
 import core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	counts Map[String, Int] = Map(String, Int);
 	words List[String] = String("to be or not to be"):split(" ");
 	in(words) {
@@ -92,8 +91,7 @@ Point(x Int, y Int) => init{ x; y; }
 Bool ==(left Point, right Point) => left.x == right.x and left.y == right.y;
 Int hash(this Point) => combineHash(this.x:hash(), this.y:hash());
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	names Map[Point, String] = Map(Point, String);
 	names!set(Point(Int(0), Int(0)), "origin");
 	names!set(Point(Int(1), Int(2)), "home");
@@ -135,8 +133,7 @@ type Jar = #struct {
 }
 Jar(beans Int) => init{ beans; }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	jars ^MapRef[String, ^Jar] = MapRef({ String("red"), Jar(Int(1)); String("blue"), Jar(Int(2)); });
 	jars["red"].beans = jars["red"].beans + 10;
 	jars!set("green", Jar(Int(3)));
@@ -178,8 +175,7 @@ Unit add(this Jar, count Int) mut {
 	return Unit();
 }
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	red Jar(Int(1));
 	blue Jar(Int(2));
 	shelf ^MapRef[String, &Jar] = MapRef(String, &Jar);

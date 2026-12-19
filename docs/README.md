@@ -27,8 +27,7 @@ package hello;
 import core$;
 import math;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	root Float = math$sqrt(Float(2.0));
 	big Bool = if(Float(1.4) < root) {
 		console!print("sqrt(2) is more than 1.4");

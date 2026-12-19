@@ -13,8 +13,9 @@ type Checks = #struct {
 	_failed String;
 }
 
-Checks() => init{
-	_console = Console(@program$console);
+/// Checks that print to `console`.
+Checks(console &@capabilities$Console) => init{
+	_console = Console(console);
 	_count = Int(0);
 	_failures = Int(0);
 	_failed = String("");
@@ -234,8 +235,8 @@ Unit printUnlessStopped(this Checks, stop Bool) mut {
 	return Unit();
 }
 
-Unit?@primitives$String main() {
-	checks Checks();
+Unit?@primitives$String main(console @capabilities$Console, arguments @capabilities$Arguments, clock Clock, threads Threads, fs Filesystem) {
+	checks Checks(console);
 
 	// Int, Float and the operators on them.
 	res Float = Float(3.0) * 3.0;
@@ -297,9 +298,8 @@ Unit?@primitives$String main() {
 	checks!check((String(" 1"):parseFloat() ?? Float(1.5)) == 1.5);
 
 	// The program's arguments, as `String`s.
-	runtime Runtime(@program$runtime);
-	args List[String] = runtime:arguments();
-	raw @primitives$List[@primitives$String] = @program$runtime:arguments();
+	args List[String] = Arguments(arguments):arguments();
+	raw @primitives$List[@primitives$String] = arguments:arguments();
 	checks!check(args:size() == Int(raw:size()));
 	same Bool = Bool(true);
 	loop(args:size()) {
@@ -308,20 +308,24 @@ Unit?@primitives$String main() {
 	}
 	checks!check(same);
 
-	// Setting the thread pool's size through the runtime.
+	// The clock never goes back.
+	start Int = clock:monotonicNanoseconds();
+	checks!check(clock:monotonicNanoseconds() >= start and clock:since(start):nanoseconds() >= 0);
+
+	// Setting the thread pool's size.
 	refused Bool = Bool(false);
-	runtime!setThreads(Int(0)) ? e {
+	threads!setThreads(Int(0)) ? e {
 		refused = Bool(true);
 		resolve Unit();
 	}
 	checks!check(refused);
 	accepted Bool = Bool(true);
-	runtime!setThreads(Int(2)) ? e {
+	threads!setThreads(Int(2)) ? e {
 		accepted = Bool(false);
 		resolve Unit();
 	}
 	checks!check(accepted);
-	runtime!setThreadsAuto();
+	threads!setThreadsAuto();
 
 	// Control flow.
 	chain Bool = if(Int(1) == 2) {
@@ -1140,8 +1144,7 @@ Unit?@primitives$String main() {
 	}
 	// The program's files.
 	do() {
-		fs Filesystem(@program$filesystem);
-		dir String = "core-test-" + String(@program$runtime:monotonicNanoseconds());
+		dir String = "core-test-" + String(clock:monotonicNanoseconds());
 		checks!check(~fs:exists(dir));
 		fs!makeDirectory(dir) ?? Unit();
 		checks!check(fs:isDirectory(dir) and ~fs:isFile(dir));

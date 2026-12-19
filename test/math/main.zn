@@ -14,8 +14,9 @@ type Checks = #struct {
 	_failed String;
 }
 
-Checks() => init{
-	_console = Console(@program$console);
+/// Checks that print to `console`.
+Checks(console &@capabilities$Console) => init{
+	_console = Console(console);
 	_count = Int(0);
 	_failures = Int(0);
 	_failed = String("");
@@ -62,8 +63,8 @@ Unit?@primitives$String finish(this Checks) {
 /// approximate function's result depends on the platform (math.md §2.6).
 Bool near(value Float, expected Float) => abs(value - expected) < 0.000000000001;
 
-Unit?@primitives$String main() {
-	checks Checks();
+Unit?@primitives$String main(console @capabilities$Console) {
+	checks Checks(console);
 
 	checks!check(bitAnd(Int(12), Int(10)) == 8);
 	checks!check(bitOr(Int(12), Int(10)) == 14);
