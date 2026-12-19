@@ -227,6 +227,25 @@ Int summed(pool WorkerPool[Summer, Int, Int], total Int) {
 	return pool:state();
 }
 
+/// A pool's state that is an owner: its funnel sums the events and, once the
+/// last arrives, prints `yes` through the console it holds, or `no` with the
+/// sum it reached.
+type Printed = #struct {
+	console &@capabilities$Console;
+	sum Int;
+	events Int;
+}
+Printed(console &@capabilities$Console) => init{ console; sum = Int(0); events = Int(0); }
+
+/// A worker that publishes 1 to `limit` and then runs until its snapshot
+/// of the state holds every worker's events, or a bound is reached.
+type Publisher = struct {
+	n Int;
+	limit Int;
+	calls Int;
+}
+Publisher(limit Int) => init{ n = Int(0); limit; calls = Int(0); }
+
 Unit printUnlessStopped(this Checks, stop Bool) mut {
 	do() {
 		guard(stop);
@@ -824,6 +843,35 @@ Unit?@primitives$String main(console @capabilities$Console, arguments @capabilit
 		sums!summing(threes);
 		sums!summing(threes);
 		checks!check(summed(sums, Int(60)) == 60);
+	}
+	// A state that is an owner holding an `&` to the console: the steps
+	// read its fields in their snapshots, and the funnel prints through it.
+	// Its line is not one of `checks`' counted checks.
+	do() {
+		printed WorkerPool[Publisher, Printed, Int] = WorkerPool(Publisher, Printed(console), Unit(this Printed, n Int) mut {
+			this.sum = this.sum + n;
+			this.events = this.events + 1;
+			if(this.events == 6) {
+				out Console(this.console);
+				reached Bool = if(this.sum == 12) {
+					out!print("yes");
+				}
+				reached:else() {
+					out!print("no: an owned state summed " + String(this.sum));
+				}
+			}
+			return Unit();
+		});
+		publish [Bool|this Publisher, Printed, [Unit|Int]] mut = Bool(this Publisher, shared Printed, publish [Unit|Int]) mut {
+			if(this.n < this.limit) {
+				this.n = this.n + 1;
+				publish(this.n);
+			}
+			this.calls = this.calls + 1;
+			return shared.events < 6 and this.calls < 100000000;
+		}
+		printed!start(Publisher(3), publish);
+		printed!start(Publisher(3), publish);
 	}
 	do() {
 		timed WorkerPool[Steps, Unit, Unit] = WorkerPool(Steps);
