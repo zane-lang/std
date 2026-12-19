@@ -46,7 +46,7 @@ the clock never goes back
 | `arguments Arguments`, a parameter of `main` | the program's arguments |
 | `arguments:arguments()` | the command-line arguments, without the program's name, as a `List[String]` |
 | `clock Clock`, a parameter of `main` | the program's monotonic clock |
-| `clock:monotonicNanoseconds()` | the clock's reading in nanoseconds, as an `Int`; only the difference of two readings means anything |
+| `clock:monotonicNanoseconds()` | the clock's reading in nanoseconds, as an `Int`; a program uses only the difference of two readings |
 | `clock:since(start)` | the `Duration` from the reading `start` to now |
 | `threads Threads`, a parameter of `main` | the program's thread pool |
 | `threads!setThreads(count)` | sets the thread pool's size to `count` threads; aborts with `Unit` when `count` is below one |

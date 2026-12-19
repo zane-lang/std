@@ -35,12 +35,11 @@ Clock(clock &@capabilities$Clock) => init{
 	_clock = clock;
 }
 
-/// The monotonic clock's reading in nanoseconds. It never goes back, and
-/// only the difference of two readings means anything.
+/// The monotonic clock's reading in nanoseconds. It never goes back, and a
+/// program uses only the difference of two readings.
 Int monotonicNanoseconds(this Clock) => Int(this._clock:monotonicNanoseconds());
 
-/// The time between two readings of the clock, `start` and the one taken
-/// now.
+/// The time from the clock's reading `start` to its reading now.
 Duration since(this Clock, start Int) => Duration.nanoseconds(this:monotonicNanoseconds() - start);
 
 
