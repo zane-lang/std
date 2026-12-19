@@ -7,8 +7,9 @@ The filesystem is a capability of its own, beside the console, the
 arguments, the clock and the thread pool. An entry point receives it as a
 parameter: `main(fs Filesystem)` wraps the language's
 `@capabilities$Filesystem` in a `Filesystem`, as `console Console` wraps the
-console. Nothing else can make one, so other code reads or writes a file
-only when it is given the `Filesystem`.
+console. Only an entry point receives the capability, so other code reads or
+writes a file only when it is given the `Filesystem` or the
+`@capabilities$Filesystem` it wraps.
 
 ```zane
 package hello;

@@ -10,7 +10,7 @@ Each wraps a capability the language gives only to an entry point, such as
 needs as a parameter, and a parameter of a wrapper's type, such as
 `console Console`, receives the capability already wrapped. Other code prints,
 reads the arguments or the clock, or resizes the thread pool only when it is
-given the wrapper.
+given the capability or its wrapper.
 
 ```zane
 package hello;
