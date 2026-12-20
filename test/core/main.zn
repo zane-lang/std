@@ -114,6 +114,10 @@ kind Bumped = Type;
 Int plusOne(x Bumped);
 Int plusOne(x Point) => x.x + 1;
 Int relay(x T Bumped) => plusOne(x);
+/// `core`'s `Equal` names the compiler's `@kinds$Equal`, so a verb over
+/// `@kinds$Equal` passes its list to `indexOf`, a verb over `Equal`
+/// (generics.md §3.3).
+Int findIn(values List[T @kinds$Equal], value T) => values:indexOf(value);
 /// An array literal passed through a generic verb to a concrete one, where
 /// each element converts to `Int`.
 Int sumOf(values @concepts$Array[Int, n @concepts$Int]) {
@@ -1005,6 +1009,7 @@ Unit?@primitives$String main(console @capabilities$Console, arguments @capabilit
 		checks!check(l:size() == 6 and l[1] == 0 and l[3] == 9 and l[6] == 4);
 		checks!check(l:indexOf(Int(9)) == 3 and l:indexOf(Int(8)) == 0);
 		checks!check(l:contains(Int(4)) and ~l:contains(Int(5)));
+		checks!check(findIn(l, Int(9)) == 3);
 		// `Equal` asks only for `==`, so a list of floats, which have no `hash`, is searchable.
 		weights List[Float] = List([Float(0.5), Float(2.5)]);
 		checks!check(weights:indexOf(Float(2.5)) == 2 and ~weights:contains(Float(1.0)));

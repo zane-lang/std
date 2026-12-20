@@ -1,0 +1,12 @@
+package core;
+
+// Kinds
+/// Every type, a value type or a reference type: `core`'s name for the
+/// compiler's `@kinds$Either` (generics.md §3.3). It adds no requirement, so
+/// it is interchangeable with `@kinds$Either`.
+kind Either = @kinds$Either;
+/// Every value type whose package declares `==` over two of its values:
+/// `core`'s name for the compiler's `@kinds$Equal` (generics.md §3.3). It
+/// adds no requirement, so it is interchangeable with `@kinds$Equal`, and the
+/// literal concepts satisfy it through the compiler's `==`.
+kind Equal = @kinds$Equal;

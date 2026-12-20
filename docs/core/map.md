@@ -70,9 +70,9 @@ field.
 
 ## Keys
 
-A key's type satisfies `Key`: it satisfies `Equal`, which the compiler
-provides for every type whose package declares `==` over two of its values,
-and also declares `Int hash(this Key)`.
+A key's type satisfies `Key`: it satisfies `Equal`, `core`'s name for the
+compiler's `@kinds$Equal`, which holds every type whose package declares `==`
+over two of its values, and it also declares `Int hash(this Key)`.
 `Map` is declared `Map[K Key, V Type]`.
 `core` declares `hash` on
 `Int`, `I32`, `U8`, `Bool` and `String`. A type of your own hashes its fields
