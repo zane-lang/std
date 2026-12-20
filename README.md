@@ -56,6 +56,7 @@ Unit main(console Console) {
 | [`controlflow.zn`](lib/core/controlflow.zn) | `if`, `elif`, `else`, `guard` (with or without a block), `do`, `loop`, which passes a counter to its block, and `in`, which passes each element of a container |
 | [`containers.zn`](lib/core/containers.zn) | `Array` and `List` (values; `List(n, value)` makes `n` copies of `value` in one block), `ArrayRef` and `ListRef` (for owners that must stay in place, and for references), each built from a literal or by `fill`, and the reference containers with `.roaming` or `.refs` too; a list's `insert`, `pop`, `indexOf`, `contains`, `slice`, `reversed`, `map`, `filter`, `any` and `all` |
 | [`map.zn`](lib/core/map.zn) | `Map[K Key, V]`, a hash map from keys to values that keeps the entries in the order they were added until a removal moves the last entry into the gap, and `MapRef[K, ^V]` for owners; both read a map literal |
+| [`kinds.zn`](lib/core/kinds.zn) | `Either` and `Equal`, `core`'s names for the compiler's `@kinds$Either` and `@kinds$Equal` |
 | [`hash.zn`](lib/core/hash.zn) | `hash` on `Int`, `I32`, `U8`, `Bool` and `String`, `Key`, which every map key satisfies, and `combineHash` for a type that hashes its fields |
 | [`text.zn`](lib/core/text.zn) | `String`'s `split`, `indexOf`, `contains`, `startsWith`, `endsWith`, `slice`, `replace`, `trim`, `toUpper`, `toLower` and `repeat`; `List[String]`'s `join`; and bytewise `<` |
 | [`filesystem.zn`](lib/core/filesystem.zn) | `Filesystem`, which reads and writes files and directories, and `FileError` |
