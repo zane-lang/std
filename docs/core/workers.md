@@ -68,6 +68,7 @@ both workers finished
 | `pool!start(element, step)` | adds a worker: `element` moves into the pool, or is copied in when it is a value, and `step` runs on it until it returns `false` |
 | `pool!start(element, sources, step)` | adds a worker whose step runs again only when one of `sources` is ready, or when the funnel has changed the state |
 | `pool:state()` | a copy of the shared state, only for a pool whose state is a value |
+| `finish(pool)` | waits until every worker and the funnel are done, ends the pool and returns its state, of either kind; `pool` is declared with `^` |
 | `pool:elements()` | a `List` of a copy of each element, in the order they started |
 | `EventSource.every(interval)` | a timer, ready each time the `Duration` `interval` has passed since it was last ready; `register` waits on one too ([control flow](control-flow.md)) |
 
@@ -110,6 +111,53 @@ The scope that holds a pool ends only once every element's step has returned
 `false` and the funnel has applied every event, as a scope waits for the calls
 it spawned. In the example, `both workers finished` prints after the pool's
 `do` block, so it prints after the funnel's last line.
+
+`finish` ends a pool where the program calls it and returns its state. It
+waits as the scope would, then moves the state out, whether it is a value or
+an owner, so it is how a program reads a state that `state` cannot copy. The
+pool is taken, so it is declared with `^`, and after `finish` no `start`
+reaches it. The elements are not returned: each was destroyed when its step
+returned `false`, so a worker hands a result over by publishing it.
+
+```zane
+package hello;
+
+import core$;
+
+type Counter = struct {
+	n Int;
+	limit Int;
+}
+Counter(limit Int) => init{ n = Int(0); limit; }
+
+type Total = #struct {
+	console &@capabilities$Console;
+	sum Int;
+}
+Total(console &@capabilities$Console) => init{ console; sum = Int(0); }
+
+Unit main(console @capabilities$Console) {
+	pool ^WorkerPool[Counter, Total, Int] = WorkerPool(Counter, Total(console), Unit(this Total, n Int) mut {
+		this.sum = this.sum + n;
+		return Unit();
+	});
+	count [Bool|this Counter, Total, [Unit|Int]] mut = Bool(this Counter, total Total, publish [Unit|Int]) mut {
+		this.n = this.n + 1;
+		publish(this.n);
+		return this.n < this.limit;
+	}
+	pool!start(Counter(3), count);
+	pool!start(Counter(3), count);
+	total Total = finish(pool);
+	out Console(total.console);
+	out!print("sum " + String(total.sum));
+	return Unit();
+}
+```
+
+```output
+sum 12
+```
 
 The spec gives [the rules](https://github.com/zane-lang/spec/blob/main/spec/concurrency.md#6-worker-pools).
 

@@ -227,9 +227,9 @@ Int summed(pool WorkerPool[Summer, Int, Int], total Int) {
 	return pool:state();
 }
 
-/// A pool's state that is an owner: its funnel sums the events and, once the
-/// last arrives, prints `yes` through the console it holds, or `no` with the
-/// sum it reached.
+/// A pool's state that is an owner, holding an `&` to the console: its
+/// funnel sums the events, and `finish` hands it back once the workers are
+/// done.
 type Printed = #struct {
 	console &@capabilities$Console;
 	sum Int;
@@ -845,21 +845,12 @@ Unit?@primitives$String main(console @capabilities$Console, arguments @capabilit
 		checks!check(summed(sums, Int(60)) == 60);
 	}
 	// A state that is an owner holding an `&` to the console: the steps
-	// read its fields in their snapshots, and the funnel prints through it.
-	// Its line is not one of `checks`' counted checks.
+	// read its fields in their snapshots, and `finish` moves it out once
+	// every worker and the funnel are done.
 	do() {
-		printed WorkerPool[Publisher, Printed, Int] = WorkerPool(Publisher, Printed(console), Unit(this Printed, n Int) mut {
+		printed ^WorkerPool[Publisher, Printed, Int] = WorkerPool(Publisher, Printed(console), Unit(this Printed, n Int) mut {
 			this.sum = this.sum + n;
 			this.events = this.events + 1;
-			if(this.events == 6) {
-				out Console(this.console);
-				reached Bool = if(this.sum == 12) {
-					out!print("yes");
-				}
-				reached:else() {
-					out!print("no: an owned state summed " + String(this.sum));
-				}
-			}
 			return Unit();
 		});
 		publish [Bool|this Publisher, Printed, [Unit|Int]] mut = Bool(this Publisher, shared Printed, publish [Unit|Int]) mut {
@@ -872,6 +863,8 @@ Unit?@primitives$String main(console @capabilities$Console, arguments @capabilit
 		}
 		printed!start(Publisher(3), publish);
 		printed!start(Publisher(3), publish);
+		total Printed = finish(printed);
+		checks!check(total.sum == 12 and total.events == 6);
 	}
 	do() {
 		timed WorkerPool[Steps, Unit, Unit] = WorkerPool(Steps);
