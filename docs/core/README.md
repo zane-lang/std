@@ -12,4 +12,4 @@ prefix.
 5. [Control flow](control-flow.md): `if`, `elif`, `else`, `guard`, `do`, `loop`, `in`, workers and `Duration`
 6. [Console, arguments, clock and threads](console.md): `Console`, `Arguments`, `Clock`, `Threads`, `Unit` and `Bool`
 7. [Filesystem](filesystem.md): `Filesystem`, which reads and writes files and directories
-8. [Worker pools](workers.md): `WorkerPool` and `EventSource`
+8. [Worker pools](workers.md): `WorkerPool`, `finish` and `EventSource`

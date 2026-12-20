@@ -61,7 +61,7 @@ Unit main(console Console) {
 | [`filesystem.zn`](lib/core/filesystem.zn) | `Filesystem`, which reads and writes files and directories, and `FileError` |
 | [`console.zn`](lib/core/console.zn) | `Console`, which prints |
 | [`runtime.zn`](lib/core/runtime.zn) | `Arguments`, the program's command-line arguments; `Clock`, its monotonic clock; and `Threads`, its thread count |
-| [`workers.zn`](lib/core/workers.zn) | `WorkerPool`, which runs many workers at once with a shared state its funnel writes, and `EventSource`, a timer a worker waits on |
+| [`workers.zn`](lib/core/workers.zn) | `WorkerPool`, which runs many workers at once with a shared state its funnel writes, `finish`, which ends a pool and returns that state, and `EventSource`, a timer a worker waits on |
 | [`math.zn`](lib/math/math.zn) | `sqrt`, `pow`, `sin` and the other trigonometric functions, `floor`/`ceil`/`trunc`, `min`/`max`, `rem`/`mod`, bit operations on `Int` and `I32`; the float functions also over `F32` |
 | [`regex/`](lib/regex/) | `compile`, which makes a `Regex`, and its `find`, `findAll`, `count`, `isMatch` and `captures`; `Match` and `Captures` |
 

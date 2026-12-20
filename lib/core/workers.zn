@@ -66,6 +66,13 @@ Unit start(this WorkerPool[T Either, Unit, Unit], element ^T, sources List[Event
 /// A snapshot of the shared state.
 S state(this WorkerPool[T Either, S Type, E Type]) => this._value:state();
 
+/// Ends the pool and returns its shared state (concurrency.md §6.8):
+/// waits until every element's step has returned `false` and the funnel has
+/// applied every event, then moves the state out, of a value or a reference
+/// type. The pool is taken, so it is declared with `^`, and no `start`
+/// reaches it after.
+^S finish(pool ^WorkerPool[T Either, S Either, E Type]) => @primitives$finish(pool._value);
+
 /// A list of a snapshot of each element, in the order they started. Each
 /// element is whole, taken between two calls of its step. Only for a pool
 /// of value-typed elements, since a pool alone owns an element of a
