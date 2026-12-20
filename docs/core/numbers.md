@@ -31,8 +31,7 @@ package hello;
 
 import core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	n Int(17);
 	console!print(String(n + 1) + " " + String(n - 20) + " " + String(n * 2) + " " + String(n / 5));
 	console!print(String(~n));
@@ -80,8 +79,7 @@ package hello;
 
 import core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	f Float(7.9);
 	console!print(String(Int.truncate(f)) + " " + String(Int.truncate(~f)));
 	console!print(String(Float(Int(3)) / 2.0));
@@ -109,8 +107,7 @@ package hello;
 
 import core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	a Int = String("42"):parseInt() ?? Int(0);
 	b Int = String("-7"):parseInt() ?? Int(0);
 	c Int = String("4x"):parseInt() ?? Int(~1);

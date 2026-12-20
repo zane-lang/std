@@ -1,16 +1,20 @@
 package core;
 
-type Runtime = #struct {
-	_runtime &@runtime$Runtime;
+// Arguments
+/// The arguments the program was started with, wrapping
+/// `@capabilities$Arguments`. An entry point receives it as a parameter,
+/// `arguments Arguments` (effects.md §6.1, §6.6).
+type Arguments = #struct {
+	_arguments &@capabilities$Arguments;
 }
 
-Runtime(runtime &@runtime$Runtime) => init{
-	_runtime = runtime;
+Arguments(arguments &@capabilities$Arguments) => init{
+	_arguments = arguments;
 }
 
 /// The arguments the program was started with, without the program's own name.
-List[String] arguments(this Runtime) {
-	raw @primitives$List[@primitives$String] = this._runtime:arguments();
+List[String] arguments(this Arguments) {
+	raw @primitives$List[@primitives$String] = this._arguments:arguments();
 	args List[String] = List(String);
 	loop(Int(raw:size())) {
 		(i);
@@ -19,10 +23,42 @@ List[String] arguments(this Runtime) {
 	return args;
 }
 
+
+// Clock
+/// The program's monotonic clock, wrapping `@capabilities$Clock`. An entry
+/// point receives it as a parameter, `clock Clock` (effects.md §6.1, §6.6).
+type Clock = #struct {
+	_clock &@capabilities$Clock;
+}
+
+Clock(clock &@capabilities$Clock) => init{
+	_clock = clock;
+}
+
+/// The monotonic clock's reading in nanoseconds. It never goes back, and a
+/// program uses only the difference of two readings.
+Int monotonicNanoseconds(this Clock) => Int(this._clock:monotonicNanoseconds());
+
+/// The time from the clock's reading `start` to its reading now.
+Duration since(this Clock, start Int) => Duration.nanoseconds(this:monotonicNanoseconds() - start);
+
+
+// Threads
+/// The program's thread pool, wrapping `@capabilities$Threads`. An entry
+/// point receives it as a parameter, `threads Threads` (effects.md §6.1,
+/// §6.6, concurrency.md §2.2).
+type Threads = #struct {
+	_threads &@capabilities$Threads;
+}
+
+Threads(threads &@capabilities$Threads) => init{
+	_threads = threads;
+}
+
 /// Sets the thread pool's size to `count` threads. When `count` is below one,
 /// aborts and leaves the thread pool unchanged.
-Unit?Unit setThreads(this Runtime, count Int) mut {
-	this._runtime!setThreads(count._value) ? e {
+Unit?Unit setThreads(this Threads, count Int) mut {
+	this._threads!setThreads(count._value) ? e {
 		abort Unit();
 	}
 	return Unit();
@@ -30,7 +66,7 @@ Unit?Unit setThreads(this Runtime, count Int) mut {
 
 /// Sets the thread pool's size to the number of threads the hardware runs at
 /// once.
-Unit setThreadsAuto(this Runtime) mut {
-	this._runtime!setThreadsAuto();
+Unit setThreadsAuto(this Threads) mut {
+	this._threads!setThreadsAuto();
 	return Unit();
 }

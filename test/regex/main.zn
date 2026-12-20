@@ -14,8 +14,9 @@ type Checks = #struct {
 	_failed String;
 }
 
-Checks() => init{
-	_console = Console(@program$console);
+/// Checks that print to `console`.
+Checks(console &@capabilities$Console) => init{
+	_console = Console(console);
 	_count = Int(0);
 	_failures = Int(0);
 	_failed = String("");
@@ -120,8 +121,8 @@ Unit refuse(this Checks, pattern String, at Int) mut {
 	return Unit();
 }
 
-Unit?@primitives$String main() {
-	checks Checks();
+Unit?@primitives$String main(console @capabilities$Console) {
+	checks Checks(console);
 
 	// Matches and groups, checked against PCRE-style backtracking.
 	checks!expect("abc", "xxabcxxabc", "3+3 8+3", "3+3");

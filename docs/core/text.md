@@ -9,8 +9,7 @@ package hello;
 
 import core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	name String = String("Zane");
 	greeting String = "Hello, " + name + "!";
 	console!print(greeting);
@@ -52,8 +51,7 @@ package hello;
 
 import core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	line String = String("  name=Ada; lang=Zane  "):trim();
 	fields List[String] = line:split("; ");
 	in(fields) {
@@ -105,8 +103,7 @@ package hello;
 
 import core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	word String = String("héllo");
 	console!print(String(word:byteCount()));
 	console!print(String(word:byteAt(Int(1))) + " is " + word:byteAt(Int(2)):hex());
@@ -145,8 +142,7 @@ package hello;
 
 import core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	flags ArrayRef[Bool, 256] = ArrayRef.fill(256, Bool(i Int) => i == 45);
 	commas ByteSet = flags:byteSet();
 	line String = String("name,age,city");

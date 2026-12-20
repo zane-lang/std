@@ -13,8 +13,9 @@ type Checks = #struct {
 	_failed String;
 }
 
-Checks() => init{
-	_console = Console(@program$console);
+/// Checks that print to `console`.
+Checks(console &@capabilities$Console) => init{
+	_console = Console(console);
 	_count = Int(0);
 	_failures = Int(0);
 	_failed = String("");
@@ -226,6 +227,25 @@ Int summed(pool WorkerPool[Summer, Int, Int], total Int) {
 	return pool:state();
 }
 
+/// A pool's state that is an owner: its funnel sums the events and, once the
+/// last arrives, prints `yes` through the console it holds, or `no` with the
+/// sum it reached.
+type Printed = #struct {
+	console &@capabilities$Console;
+	sum Int;
+	events Int;
+}
+Printed(console &@capabilities$Console) => init{ console; sum = Int(0); events = Int(0); }
+
+/// A worker that publishes 1 to `limit` and then runs until its snapshot
+/// of the state holds every worker's events, or a bound is reached.
+type Publisher = struct {
+	n Int;
+	limit Int;
+	calls Int;
+}
+Publisher(limit Int) => init{ n = Int(0); limit; calls = Int(0); }
+
 Unit printUnlessStopped(this Checks, stop Bool) mut {
 	do() {
 		guard(stop);
@@ -234,8 +254,8 @@ Unit printUnlessStopped(this Checks, stop Bool) mut {
 	return Unit();
 }
 
-Unit?@primitives$String main() {
-	checks Checks();
+Unit?@primitives$String main(console @capabilities$Console, arguments @capabilities$Arguments, clock Clock, threads Threads, fs Filesystem) {
+	checks Checks(console);
 
 	// Int, Float and the operators on them.
 	res Float = Float(3.0) * 3.0;
@@ -297,9 +317,8 @@ Unit?@primitives$String main() {
 	checks!check((String(" 1"):parseFloat() ?? Float(1.5)) == 1.5);
 
 	// The program's arguments, as `String`s.
-	runtime Runtime(@program$runtime);
-	args List[String] = runtime:arguments();
-	raw @primitives$List[@primitives$String] = @program$runtime:arguments();
+	args List[String] = Arguments(arguments):arguments();
+	raw @primitives$List[@primitives$String] = arguments:arguments();
 	checks!check(args:size() == Int(raw:size()));
 	same Bool = Bool(true);
 	loop(args:size()) {
@@ -308,20 +327,24 @@ Unit?@primitives$String main() {
 	}
 	checks!check(same);
 
-	// Setting the thread pool's size through the runtime.
+	// The clock never goes back.
+	start Int = clock:monotonicNanoseconds();
+	checks!check(clock:monotonicNanoseconds() >= start and clock:since(start):nanoseconds() >= 0);
+
+	// Setting the thread pool's size.
 	refused Bool = Bool(false);
-	runtime!setThreads(Int(0)) ? e {
+	threads!setThreads(Int(0)) ? e {
 		refused = Bool(true);
 		resolve Unit();
 	}
 	checks!check(refused);
 	accepted Bool = Bool(true);
-	runtime!setThreads(Int(2)) ? e {
+	threads!setThreads(Int(2)) ? e {
 		accepted = Bool(false);
 		resolve Unit();
 	}
 	checks!check(accepted);
-	runtime!setThreadsAuto();
+	threads!setThreadsAuto();
 
 	// Control flow.
 	chain Bool = if(Int(1) == 2) {
@@ -821,6 +844,35 @@ Unit?@primitives$String main() {
 		sums!summing(threes);
 		checks!check(summed(sums, Int(60)) == 60);
 	}
+	// A state that is an owner holding an `&` to the console: the steps
+	// read its fields in their snapshots, and the funnel prints through it.
+	// Its line is not one of `checks`' counted checks.
+	do() {
+		printed WorkerPool[Publisher, Printed, Int] = WorkerPool(Publisher, Printed(console), Unit(this Printed, n Int) mut {
+			this.sum = this.sum + n;
+			this.events = this.events + 1;
+			if(this.events == 6) {
+				out Console(this.console);
+				reached Bool = if(this.sum == 12) {
+					out!print("yes");
+				}
+				reached:else() {
+					out!print("no: an owned state summed " + String(this.sum));
+				}
+			}
+			return Unit();
+		});
+		publish [Bool|this Publisher, Printed, [Unit|Int]] mut = Bool(this Publisher, shared Printed, publish [Unit|Int]) mut {
+			if(this.n < this.limit) {
+				this.n = this.n + 1;
+				publish(this.n);
+			}
+			this.calls = this.calls + 1;
+			return shared.events < 6 and this.calls < 100000000;
+		}
+		printed!start(Publisher(3), publish);
+		printed!start(Publisher(3), publish);
+	}
 	do() {
 		timed WorkerPool[Steps, Unit, Unit] = WorkerPool(Steps);
 		every List[EventSource] = List(EventSource);
@@ -1140,8 +1192,7 @@ Unit?@primitives$String main() {
 	}
 	// The program's files.
 	do() {
-		fs Filesystem(@program$filesystem);
-		dir String = "core-test-" + String(@program$runtime:monotonicNanoseconds());
+		dir String = "core-test-" + String(clock:monotonicNanoseconds());
 		checks!check(~fs:exists(dir));
 		fs!makeDirectory(dir) ?? Unit();
 		checks!check(fs:isDirectory(dir) and ~fs:isFile(dir));

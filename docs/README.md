@@ -27,8 +27,7 @@ package hello;
 import core$;
 import math;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	root Float = math$sqrt(Float(2.0));
 	big Bool = if(Float(1.4) < root) {
 		console!print("sqrt(2) is more than 1.4");
@@ -41,7 +40,7 @@ Unit main() {
 sqrt(2) is more than 1.4
 ```
 
-These pages describe `std` on compiler v0.55, the version it pins, and every
+These pages describe `std` on compiler v0.62, the version it pins, and every
 example on them prints the output shown when built with that compiler. To
 learn the language itself, start with the
 [Learn pages](https://github.com/zane-lang/docs/blob/main/docs/README.md).

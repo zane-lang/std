@@ -24,20 +24,21 @@ type Counter = struct {
 }
 Counter(limit Int) => init{ n = Int(0); limit; }
 
-type Total = struct {
+type Total = #struct {
+	console &@capabilities$Console;
 	sum Int;
 	events Int;
 }
-Total() => init{ sum = Int(0); events = Int(0); }
+Total(console &@capabilities$Console) => init{ console; sum = Int(0); events = Int(0); }
 
-Unit main() {
+Unit main(console @capabilities$Console) {
 	do() {
-		pool WorkerPool[Counter, Total, Int] = WorkerPool(Counter, Total(), Unit(this Total, n Int) mut {
+		pool WorkerPool[Counter, Total, Int] = WorkerPool(Counter, Total(console), Unit(this Total, n Int) mut {
 			this.sum = this.sum + n;
 			this.events = this.events + 1;
 			if(this.events == 6) {
-				console Console(@program$console);
-				console!print("sum " + String(this.sum));
+				out Console(this.console);
+				out!print("sum " + String(this.sum));
 			}
 			return Unit();
 		});
@@ -49,8 +50,8 @@ Unit main() {
 		pool!start(Counter(3), count);
 		pool!start(Counter(3), count);
 	}
-	console Console(@program$console);
-	console!print("both workers finished");
+	out Console(console);
+	out!print("both workers finished");
 	return Unit();
 }
 ```
@@ -66,7 +67,7 @@ both workers finished
 | `WorkerPool(T)` | a pool of elements of type `T`, whose workers share nothing |
 | `pool!start(element, step)` | adds a worker: `element` moves into the pool, or is copied in when it is a value, and `step` runs on it until it returns `false` |
 | `pool!start(element, sources, step)` | adds a worker whose step runs again only when one of `sources` is ready, or when the funnel has changed the state |
-| `pool:state()` | a copy of the shared state |
+| `pool:state()` | a copy of the shared state, only for a pool whose state is a value |
 | `pool:elements()` | a `List` of a copy of each element, in the order they started |
 | `EventSource.every(interval)` | a timer, ready each time the `Duration` `interval` has passed since it was last ready; `register` waits on one too ([control flow](control-flow.md)) |
 
@@ -90,15 +91,18 @@ into C keeps its thread while it waits.
 
 ## Elements and the state
 
-The state and the events are values. An element is a value, or an owner whose
-every `&` names a package constant or a capability. Through an `&` to a
-capability, such as a `Console`'s, a step can print or reach the outside world.
-Through an `&` to a package constant, the steps of many elements read one
-table. The compiler follows each `&` to the place it was taken from, so an
+The events are values. The state is a value, or an owner whose every field is
+a value or an `&` to a package constant or a capability; it moves into the
+pool, as an element does. In the example, the state holds an `&` to the
+console, the `@capabilities$Console` that `main` receives, and the funnel
+wraps it in a `Console` to print. An element is a value, or an owner whose
+every `&` names a package constant. Through an `&` to a package constant,
+the steps of many elements read one table. The compiler follows each `&` to the place it was taken from, so an
 element built in a verb from an `&` parameter is accepted where each call of
 that verb passes a package constant. When a step returns `false`, its element
 is destroyed. `elements` copies each element, so it reads only a pool
-whose elements are values.
+whose elements are values, and `state` copies the state, so it reads only a
+pool whose state is a value.
 
 ## Where a pool ends
 
