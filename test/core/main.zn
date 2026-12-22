@@ -1225,6 +1225,16 @@ Unit?@primitives$String main(console @capabilities$Console, arguments @capabilit
 		fs!removeDirectory(dir) ?? Unit();
 		checks!check(~fs:exists(dir));
 	}
+	checks!checkSorting();
+	checks!checkSets();
+	checks!checkOptionals();
+	checks!checkText();
+	checks!checkNumberText();
+	checks!checkUtf8();
+	checks!checkDurations();
+	out Console(console);
+	out!write("ye");
+	out!write("s\n");
 	checks:finish() ? report {
 		abort report;
 	}

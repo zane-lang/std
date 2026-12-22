@@ -74,22 +74,7 @@ List[String]?FileError readLines(this Filesystem, path String) {
 	text String = this:read(path) ? e {
 		abort e;
 	}
-	lines List[String] = text:split("\n");
-	if(0 < lines:size()) {
-		if(lines:last():isEmpty()) {
-			gone String = lines!pop();
-		}
-	}
-	// Every line but a last one that no `\n` ends was followed by `\n`; a
-	// `\r` alone at the end of the file is kept.
-	ended Bool = text:endsWith("\n");
-	loop(lines:size()) {
-		(i);
-		if(lines[i]:endsWith("\r") and (i < lines:size() or ended)) {
-			lines[i] = lines[i]:slice(Int(1), lines[i]:byteCount() - 1);
-		}
-	}
-	return lines;
+	return text:lines();
 }
 
 /// Makes the file at `path` hold `text`, made when it does not exist.

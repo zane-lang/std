@@ -259,25 +259,6 @@ Unit _guardRange(size Int, start Int, count Int) {
 	return Unit();
 }
 
-/// A type whose values `<` orders, as `sort` and `sortBy` need
-/// (generics.md §8.6).
-kind Ordered = Type;
-Bool <(left Ordered, right Ordered);
-
-/// Sorts this list of `I32` positions into the `Int` list `keys`, counted
-/// from 1, in place, in ascending order of the key at each position.
-/// Positions with equal keys keep their order. A position outside `keys`
-/// stops the program.
-Unit sortBy(this List[I32], keys List[K Ordered]) mut {
-	this._value!sortBy(keys._value);
-	return Unit();
-}
-/// Sorts the elements in place, in ascending order. For lists of integers:
-/// `I32`, `Int` and `U8`.
-Unit sort(this List[T Ordered]) mut {
-	this._value!sort();
-	return Unit();
-}
 /// Like `appendRange`, but copies the list's own elements.
 Unit appendOwn(this List[T Type], start Int, count Int) mut {
 	this._value!appendOwn(start._value, count._value);

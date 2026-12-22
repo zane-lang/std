@@ -1,0 +1,125 @@
+package core;
+
+// UTF-8
+/// The code point that starts at a byte, and how many bytes it takes. A byte
+/// that starts no valid sequence is read as U+FFFD, one byte long.
+type _Decoded = struct {
+	code Int;
+	size Int;
+	valid Bool;
+}
+_Decoded(code Int, size Int, valid Bool) => init{ code; size; valid; }
+
+/// Whether the bytes are valid UTF-8: no byte out of place, no code point in
+/// more bytes than it needs, no surrogate and nothing past U+10FFFF.
+Bool isUtf8(this String) {
+	next Int(1);
+	loop(this:byteCount()) {
+		(i);
+		guard(i < next);
+		read _Decoded = this:_codePointAt(i);
+		if(~read.valid) {
+			return Bool(false);
+		}
+		next = i + read.size;
+	}
+	return Bool(true);
+}
+
+/// The Unicode code points of the text, in order. Each byte that is no part of
+/// a valid sequence gives U+FFFD, the replacement character.
+List[Int] codePoints(this String) {
+	out List[Int] = List(Int);
+	next Int(1);
+	loop(this:byteCount()) {
+		(i);
+		guard(i < next);
+		read _Decoded = this:_codePointAt(i);
+		out!push(read.code);
+		next = i + read.size;
+	}
+	return out;
+}
+
+/// The number of code points `codePoints` gives.
+Int codePointCount(this String) {
+	count Int(0);
+	next Int(1);
+	loop(this:byteCount()) {
+		(i);
+		guard(i < next);
+		read _Decoded = this:_codePointAt(i);
+		count = count + 1;
+		next = i + read.size;
+	}
+	return count;
+}
+
+/// The UTF-8 text of `codes`. A number that is no code point, or is a
+/// surrogate, becomes U+FFFD.
+String.fromCodePoints(codes List[Int]) {
+	out List[U8] = List(U8);
+	in(codes) {
+		(given);
+		code Int = given;
+		if(code < 0 or 1114111 < code or 55295 < code and code < 57344) {
+			code = Int(65533);
+		}
+		one Bool = if(code < 128) {
+			out!push(U8.wrap(code));
+		}
+		one!elif(code < 2048) {
+			out!push(U8.wrap(192 + code / 64));
+			out!push(_continuation(code));
+		}
+		one!elif(code < 65536) {
+			out!push(U8.wrap(224 + code / 4096));
+			out!push(_continuation(code / 64));
+			out!push(_continuation(code));
+		}
+		one:else() {
+			out!push(U8.wrap(240 + code / 262144));
+			out!push(_continuation(code / 4096));
+			out!push(_continuation(code / 64));
+			out!push(_continuation(code));
+		}
+	}
+	return String(out);
+}
+U8 _continuation(bits Int) => U8.wrap(128 + bits - bits / 64 * 64);
+
+_Decoded _codePointAt(this String, at Int) {
+	first Int = Int(this:byteAt(at));
+	if(first < 128) {
+		return _Decoded(first, Int(1), Bool(true));
+	}
+	wrong _Decoded(Int(65533), Int(1), Bool(false));
+	size Int(2);
+	code Int = first - 192;
+	least Int(128);
+	if(223 < first) {
+		size = Int(3);
+		code = first - 224;
+		least = Int(2048);
+	}
+	if(239 < first) {
+		size = Int(4);
+		code = first - 240;
+		least = Int(65536);
+	}
+	if(first < 194 or 244 < first or this:byteCount() < at + size - 1) {
+		return wrong;
+	}
+	loop(size - 1) {
+		(i);
+		b Int = Int(this:byteAt(at + i));
+		if(b < 128 or 191 < b) {
+			return wrong;
+		}
+		code = code * 64 + b - 128;
+	}
+	if(code < least or 1114111 < code or 55295 < code and code < 57344) {
+		return wrong;
+	}
+	return _Decoded(code, size, Bool(true));
+}

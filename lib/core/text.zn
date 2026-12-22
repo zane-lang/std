@@ -138,25 +138,88 @@ Bool _space(b U8) => b == 32 or b == 9 or b == 10 or b == 13;
 
 /// The string without the spaces, tabs and line breaks at its start and
 /// end.
-String trim(this String) {
-	n Int = this:byteCount();
-	start Int = Int(1);
-	end Int = n;
-	@controlflow$repeat(n, {
-		if(start < end + 1) {
-			if(_space(this:byteAt(start))) {
-				start = start + 1;
-			}
+String trim(this String) => this:trimStart():trimEnd();
+/// The string without those at its start, or at its end, alone.
+String trimStart(this String) {
+	size Int = this:byteCount();
+	loop(size) {
+		(i);
+		if(~_space(this:byteAt(i))) {
+			return this:slice(i, size - i + 1);
 		}
-	});
-	@controlflow$repeat(n, {
-		if(start < end + 1) {
-			if(_space(this:byteAt(end))) {
-				end = end - 1;
-			}
+	}
+	return String("");
+}
+String trimEnd(this String) {
+	size Int = this:byteCount();
+	loop(size) {
+		(i);
+		end Int = size - i + 1;
+		if(~_space(this:byteAt(end))) {
+			return this:slice(Int(1), end);
 		}
-	});
-	return this:slice(start, end - start + 1);
+	}
+	return String("");
+}
+
+/// The string with `fill` repeated in front of it, or after it, until it is
+/// `width` bytes long. The last copy of `fill` is cut where the width ends.
+/// A string that is long enough, and an empty `fill`, change nothing.
+String padStart(this String, width Int, fill String) => _padding(width - this:byteCount(), fill) + this;
+String padEnd(this String, width Int, fill String) => this + _padding(width - this:byteCount(), fill);
+String _padding(count Int, fill String) {
+	if(count < 1 or fill:isEmpty()) {
+		return String("");
+	}
+	return fill:repeat(count / fill:byteCount() + 1):slice(Int(1), count);
+}
+
+/// The last position where `needle` starts, or 0 when it occurs nowhere.
+Int lastIndexOf(this String, needle String) {
+	last Int = this:byteCount() - needle:byteCount() + 1;
+	loop(last) {
+		(i);
+		if(this:_at(last - i + 1, needle)) {
+			return last - i + 1;
+		}
+	}
+	return Int(0);
+}
+
+/// A text cut in two at a separator, which neither part holds.
+type Halves = struct {
+	before String;
+	after String;
+}
+Halves(before String, after String) => init{ before; after; }
+/// The text before and after the first `separator`. Aborts when the text
+/// holds none, or when `separator` is empty.
+Halves?Unit splitOnce(this String, separator String) {
+	at Int = this:indexOf(separator);
+	if(at == 0 or separator:isEmpty()) {
+		abort Unit();
+	}
+	after Int = at + separator:byteCount();
+	return Halves(this:slice(Int(1), at - 1), this:slice(after, this:byteCount() - after + 1));
+}
+
+/// The text's lines: its parts between line feeds, with a `\r` right before a
+/// line feed dropped, and with no last empty line when the text ends in one.
+List[String] lines(this String) {
+	out List[String] = this:split("\n");
+	if(out:last():isEmpty()) {
+		gone String = out!pop();
+	}
+	// Every line but a last one that no `\n` ends was followed by `\n`; a
+	// `\r` alone at the end of the text is kept.
+	ended Bool = this:endsWith("\n");
+	loop(out:size()) {
+		(i);
+		if(out[i]:endsWith("\r") and (i < out:size() or ended)) {
+			out[i] = out[i]:slice(Int(1), out[i]:byteCount() - 1);
+		}
+	}
+	return out;
 }
 
 /// The string with each ASCII letter made upper case, or lower case.

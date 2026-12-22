@@ -1,0 +1,94 @@
+package core;
+
+// Duration
+/// A span of time, a whole number of nanoseconds, which may be negative
+/// (types.md §2.6).
+type Duration = struct {
+	_nanoseconds Int;
+}
+Duration.nanoseconds(count Int) => init{ _nanoseconds = count; }
+Duration.microseconds(count Int) => init{ _nanoseconds = count * 1000; }
+Duration.milliseconds(count Int) => init{ _nanoseconds = count * 1000000; }
+Duration.seconds(count Int) => init{ _nanoseconds = count * 1000000000; }
+Duration.minutes(count Int) => init{ _nanoseconds = count * 60000000000; }
+Duration.hours(count Int) => init{ _nanoseconds = count * 3600000000000; }
+
+/// The span as a whole number of a unit. All but `nanoseconds` drop the rest,
+/// rounding toward zero.
+Int nanoseconds(this Duration) => this._nanoseconds;
+Int microseconds(this Duration) => this._nanoseconds / 1000;
+Int milliseconds(this Duration) => this._nanoseconds / 1000000;
+Int seconds(this Duration) => this._nanoseconds / 1000000000;
+Int minutes(this Duration) => this._nanoseconds / 60000000000;
+Int hours(this Duration) => this._nanoseconds / 3600000000000;
+/// The span in seconds, fraction included.
+Float toSeconds(this Duration) => Float(this._nanoseconds) / 1000000000.0;
+
+Duration ~(v Duration) => Duration.nanoseconds(~v._nanoseconds);
+Duration +(left Duration, right Duration) => Duration.nanoseconds(left._nanoseconds + right._nanoseconds);
+Duration *(left Duration, right Int) => Duration.nanoseconds(left._nanoseconds * right);
+Duration /(left Duration, right Int) => Duration.nanoseconds(left._nanoseconds / right);
+Duration *(left Duration, right @concepts$Int) => left * Int(right);
+Duration /(left Duration, right @concepts$Int) => left / Int(right);
+Bool ==(left Duration, right Duration) => left._nanoseconds == right._nanoseconds;
+Bool <(left Duration, right Duration) => left._nanoseconds < right._nanoseconds;
+Int hash(this Duration) => this._nanoseconds:hash();
+
+/// The span as text: hours, minutes and seconds such as `1h2m3.5s`, or one
+/// smaller unit such as `250ms`, `1.5us` or `20ns` for a span below a second.
+String(v Duration) {
+	n Int = v._nanoseconds;
+	if(n == 0) {
+		return String("0s");
+	}
+	// The digits come from negative numbers, which reach one further than
+	// positive ones, so the least Int has a text too.
+	sign String("");
+	if(0 < n) {
+		n = ~n;
+	}
+	if(v._nanoseconds < 0) {
+		sign = String("-");
+	}
+	if(~Int(1000) < n) {
+		return sign + String(~n) + "ns";
+	}
+	if(~Int(1000000) < n) {
+		return sign + _withFraction(~n, Int(1000)) + "us";
+	}
+	if(~Int(1000000000) < n) {
+		return sign + _withFraction(~n, Int(1000000)) + "ms";
+	}
+	hours Int = ~(n / 3600000000000);
+	n = n + hours * 3600000000000;
+	minutes Int = ~(n / 60000000000);
+	n = n + minutes * 60000000000;
+	out String = sign;
+	if(0 < hours) {
+		out = out + String(hours) + "h";
+	}
+	if(0 < hours or 0 < minutes) {
+		out = out + String(minutes) + "m";
+	}
+	return out + _withFraction(~n, Int(1000000000)) + "s";
+}
+
+/// `value / unit` in decimal, exactly, without zeros at its end. `unit` is a
+/// power of ten.
+String _withFraction(value Int, unit Int) {
+	rest Int = value - value / unit * unit;
+	if(rest == 0) {
+		return String(value / unit);
+	}
+	digits String = String(rest + unit);
+	digits = digits:slice(Int(2), digits:byteCount() - 1);
+	last Int = digits:byteCount();
+	loop(digits:byteCount()) {
+		(i);
+		guard(last ~= digits:byteCount() - i + 1);
+		if(digits:byteAt(last) == 48) {
+			last = last - 1;
+		}
+	}
+	return String(value / unit) + "." + digits:slice(Int(1), last);
+}

@@ -16,3 +16,9 @@ Unit print(this Console, text String) mut {
 	this._console!print((text + "\n")._value);
 	return Unit();
 }
+
+/// Writes `text` to standard output as it is, without adding a newline.
+Unit write(this Console, text String) mut {
+	this._console!print(text._value);
+	return Unit();
+}
