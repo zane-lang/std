@@ -83,8 +83,13 @@ true true
 | `s:split(separator)` | the parts between occurrences of `separator`: `"a,,b":split(",")` is `a`, an empty string and `b` |
 | `parts:join(separator)` | on a `List[String]`: its strings, with `separator` between each two |
 | `s:replace(old, new)` | every occurrence of `old` replaced by `new` |
+| `s:splitOnce(separator)` | the text before and after the first `separator`, as the fields `before` and `after`; aborts with `Unit` when there is none |
+| `s:lines()` | the lines, without their line breaks (`\n` or `\r\n`) |
+| `s:lastIndexOf(needle)` | the last position where `needle` starts, or 0 |
 | `s:repeat(count)` | the string `count` times over |
 | `s:trim()` | without the spaces, tabs and line breaks at its start and end |
+| `s:trimStart()`, `s:trimEnd()` | the same, at one end |
+| `s:padStart(size, fill)`, `s:padEnd(size, fill)` | with `fill` repeated before or after it until it has `size` bytes |
 | `s:toUpper()`, `s:toLower()` | with each ASCII letter made upper case, lower case |
 | `s:bytes()` | the bytes, as a `List[U8]` |
 | `a < b` | bytewise order: the first byte that differs decides, and a string that starts the other comes first; `>`, `<=` and `>=` follow |
@@ -92,6 +97,41 @@ true true
 These count bytes, as `byteAt` does. A position or count that falls inside a
 character splits it, and `toUpper`, `toLower` and `trim` change and skip
 ASCII bytes only.
+
+## Building a string
+
+`a + b` copies both strings, so a loop that adds to one string copies it again
+at every turn. A `StringBuilder` collects the pieces and joins them once:
+
+```zane
+package hello;
+
+import core$;
+
+Unit main(console Console) {
+	out StringBuilder();
+	loop(3) {
+		(i);
+		out!push(String(i));
+		out!pushLine(" bottles");
+	}
+	console!write(out:text());
+	return Unit();
+}
+```
+
+```output
+1 bottles
+2 bottles
+3 bottles
+```
+
+| Verb | Effect |
+|---|---|
+| `b!push(text)`, `b!push(byte)` | adds a `String`, or a `U8` |
+| `b!pushLine(text)` | adds `text` and a `\n` |
+| `b:text()` | the string so far |
+| `b:byteCount()`, `b:isEmpty()`, `b!clear()` | its size; whether it is empty; empties it |
 
 ## Bytes
 
@@ -127,6 +167,38 @@ Unit main(console Console) {
 hllo
 ```
 
+## Code points
+
+Unicode gives each character a number, its code point. These verbs read a
+string's UTF-8 as code points:
+
+```zane
+package hello;
+
+import core$;
+
+Unit main(console Console) {
+	word String("héllo €");
+	console!print(String(word:byteCount()) + " " + String(word:codePointCount()));
+	console!print(String(word:codePoints()[2]) + " " + String.fromCodePoints(List([128512], Int)));
+	console!print(String(word:slice(1, 2):isUtf8()));
+	return Unit();
+}
+```
+
+```output
+10 7
+233 😀
+false
+```
+
+| Verb | Result |
+|---|---|
+| `s:isUtf8()` | whether the bytes are valid UTF-8 |
+| `s:codePoints()` | the code points, as a `List[Int]`; each byte that is not valid UTF-8 gives U+FFFD, 65533 |
+| `s:codePointCount()` | how many there are |
+| `String.fromCodePoints(points)` | the string of these code points |
+
 ## Searching for bytes
 
 A `ByteSet` is a set of bytes, made from an `ArrayRef[Bool, 256]` of flags
@@ -158,5 +230,7 @@ Unit main(console Console) {
 
 ## Source
 
-[`lib/core/primitives.zn`](https://github.com/zane-lang/std/blob/main/lib/core/primitives.zn)
-and [`lib/core/text.zn`](https://github.com/zane-lang/std/blob/main/lib/core/text.zn)
+[`lib/core/primitives.zn`](https://github.com/zane-lang/std/blob/main/lib/core/primitives.zn),
+[`lib/core/text.zn`](https://github.com/zane-lang/std/blob/main/lib/core/text.zn),
+[`lib/core/builder.zn`](https://github.com/zane-lang/std/blob/main/lib/core/builder.zn)
+and [`lib/core/utf8.zn`](https://github.com/zane-lang/std/blob/main/lib/core/utf8.zn)

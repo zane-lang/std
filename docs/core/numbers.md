@@ -124,9 +124,39 @@ Unit main(console Console) {
 `text:parseFloat(start, count)` reads only the `count` bytes from byte
 `start` (counted from 1), without copying them out of `text`.
 
+`parseFloat()` also reads an exponent, as in `1.5e3`, which `String` writes for
+large and small numbers.
+
+## Writing numbers in other forms
+
+```zane
+package hello;
+
+import core$;
+
+Unit main(console Console) {
+	console!print(Float(2.0):fixed(2) + " " + Float(0.125):fixed(1));
+	console!print(String(7):padStart(3, "0"));
+	console!print(Int(255):inBase(2) + " " + String(String("ff"):parseInt(16) ?? Int(0)));
+	return Unit();
+}
+```
+
+```output
+2.00 0.1
+007
+11111111 255
+```
+
+| Verb | Result |
+|---|---|
+| `x:fixed(decimals)` | a `Float` or `F32` with that many digits after the point, rounded to the nearest, a tie going to the even digit |
+| `n:inBase(base)`, `text:parseInt(base)` | an `Int` in a base from 2 to 36, and back |
+
 The [`math`](../math.md) package adds square roots, powers, trigonometry,
 rounding and bit operations.
 
 ## Source
 
 [`lib/core/primitives.zn`](https://github.com/zane-lang/std/blob/main/lib/core/primitives.zn)
+and [`lib/core/numbertext.zn`](https://github.com/zane-lang/std/blob/main/lib/core/numbertext.zn)

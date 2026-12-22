@@ -7,6 +7,7 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -67,7 +68,8 @@ static int32_t zio_code(int error) {
 typedef wchar_t zio_char;
 
 static zio_char *zio_path(zane_bytes path) {
-	if (path.size == 0 || path.size > INT32_MAX || memchr(path.data, 0, path.size)) return NULL;
+	if (path.size == 0) return calloc(1, sizeof(wchar_t));
+	if (path.size > INT32_MAX || memchr(path.data, 0, path.size)) return NULL;
 	int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, (const char *)path.data, (int)path.size, NULL, 0);
 	if (n <= 0) return NULL;
 	wchar_t *wide = calloc((size_t)n + 1, sizeof *wide);

@@ -1,6 +1,6 @@
 # Containers
 
-This page covers `core`'s four containers: `List`, `Array`, `ListRef` and `ArrayRef`.
+This page covers `core`'s four containers: `List`, `Array`, `ListRef` and `ArrayRef`, and the values `Set` and `Optional`.
 
 | Type | Size | Holds | Copied with the container |
 |---|---|---|---|
@@ -87,8 +87,9 @@ Unit main(console Console) {
 | `l!appendRange(from, start, count)` | copies `count` elements of `from`, from `start`, onto the end |
 | `l!appendOwn(start, count)` | copies `count` elements of the list itself, from `start`, onto the end |
 | `l!copyRange(at, from, start, count)` | copies `count` elements of `from`, from `start`, over the list's own elements, starting at `at` |
-| `l!sort()` | sorts the elements in place, ascending, for lists of an `Ordered` type; today `Int`, `I32` or `U8` |
-| `l!sortBy(keys)` | for a `List[I32]` of positions in the list `keys`, of an `Ordered` type such as `Int`, counted from 1: sorts the positions by the key at each, ascending, keeping positions with equal keys in order |
+| `l!sort()` | sorts the elements in place, ascending, for lists of an `Ordered` type: numbers, `String`, and any type with a `<` |
+| `l!sortWith(before)` | sorts the elements in place by the lambda `before(a, b)`, which gives whether `a` goes before `b`; elements that go before neither way keep their order |
+| `l!sortBy(keys)` | for a `List[I32]` of positions in the list `keys`, of an `Ordered` type, counted from 1: sorts the positions by the key at each, ascending, keeping positions with equal keys in order |
 | `l:sameRange(start, other, otherStart, count)` | whether two ranges hold the same elements, for lists of an `Equal` type; today integers, `U8` or `Bool` |
 | `l:hashRange(start, count)` | a hash of a range, for lists of a `Key` type; today integers |
 | `l:isEmpty()` | whether the list has no elements |
@@ -138,6 +139,36 @@ Unit main(console Console) {
 
 `map`, `filter`, `any` and `all` take a lambda, which sees only the element
 it is given: a lambda captures nothing from the code around it.
+
+A list of a type of your own sorts once the type has a `<`, or by a comparison
+passed to `sortWith`:
+
+```zane
+package hello;
+
+import core$;
+
+type Player = struct {
+	name String;
+	score Int;
+}
+Player(name String, score Int) => init{ name; score; }
+
+Unit main(console Console) {
+	players List[Player] = List([Player("Ada", 3), Player("Bo", 9), Player("Cy", 3)]);
+	players!sortWith(Bool(a Player, b Player) => b.score < a.score);
+	console!print(players:map(String(p Player) => p.name):join(" "));
+	words List[String] = List(["pear", "fig", "apple"], String);
+	words!sort();
+	console!print(words:join(" "));
+	return Unit();
+}
+```
+
+```output
+Bo Ada Cy
+apple fig pear
+```
 
 ## Going through a container
 
@@ -395,6 +426,93 @@ Unit main(console Console) {
 16 30
 ```
 
+## `Set`
+
+A `Set[K]` holds each of its elements once, for elements that can be
+[map keys](map.md#keys). It is a value, and finds an element without searching
+the others:
+
+```zane
+package hello;
+
+import core$;
+
+Unit main(console Console) {
+	seen Set[String] = Set(String);
+	in(String("to be or not to be"):split(" ")) {
+		(word);
+		seen!add(word);
+	}
+	console!print(String(seen:size()) + " " + String(seen:has("not")));
+	console!print(seen:keys():join(" "));
+	short Set[String] = Set(["to", "of", "be"], String);
+	console!print(seen:intersection(short):keys():join(" "));
+	return Unit();
+}
+```
+
+```output
+4 true
+to be or not
+to be
+```
+
+| Verb | Effect |
+|---|---|
+| `Set(K)`, `Set([a, b])`, `Set(list)` | an empty set; a set of the elements given |
+| `s!add(value)`, `s!addAll(other)` | adds an element, or those of another set |
+| `s!remove(value)` | takes the element out, if it is there |
+| `s!clear()` | takes out every element |
+| `s:has(value)`, `s:size()`, `s:isEmpty()` | whether it is there; the number of elements; whether there is none |
+| `s:union(t)`, `s:intersection(t)`, `s:difference(t)` | the elements in either, in both, in `s` alone |
+| `s:isSubsetOf(t)`, `s == t` | whether `t` has every element of `s`; whether both hold the same, in any order |
+| `s:keys()`, `in(s) { (value); … }` | the elements as a list; each element in turn |
+
+The elements keep the order they were added in until a removal moves the last
+element into the gap.
+
+## `Optional`
+
+An `Optional[T]` is a value that may be missing, for a field or a list element.
+A verb that may fail aborts instead ([errors](https://github.com/zane-lang/spec/blob/main/spec/error-handling.md)).
+
+```zane
+package hello;
+
+import core$;
+
+type Person = struct {
+	name String;
+	phone Optional[String];
+}
+Person(name String, phone Optional[String]) => init{ name; phone; }
+
+Unit main(console Console) {
+	people List[Person] = List([Person("Ada", Optional.some(String("555"))), Person("Bo", Optional(String))]);
+	in(people) {
+		(person);
+		console!print(person.name + ": " + person.phone:getOr("no phone"));
+	}
+	return Unit();
+}
+```
+
+```output
+Ada: 555
+Bo: no phone
+```
+
+| Verb | Result |
+|---|---|
+| `Optional.some(value)`, `Optional(T)` | with a value; without one |
+| `o:isSome()`, `o:isNone()` | whether it has a value, or none |
+| `o:get()` | the value; aborts with `Unit` when there is none |
+| `o:getOr(other)` | the value, or `other` |
+| `a == b` | whether both have equal values, or none, for an `Equal` type |
+
 ## Source
 
-[`lib/core/containers.zn`](https://github.com/zane-lang/std/blob/main/lib/core/containers.zn)
+[`lib/core/containers.zn`](https://github.com/zane-lang/std/blob/main/lib/core/containers.zn),
+[`lib/core/sorting.zn`](https://github.com/zane-lang/std/blob/main/lib/core/sorting.zn),
+[`lib/core/set.zn`](https://github.com/zane-lang/std/blob/main/lib/core/set.zn)
+and [`lib/core/optional.zn`](https://github.com/zane-lang/std/blob/main/lib/core/optional.zn)

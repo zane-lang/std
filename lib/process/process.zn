@@ -6,11 +6,11 @@ import core$;
 /// a parameter, `processes Processes`.
 type Processes = #extern{ cType = "zane_process_system"; global = "zane_process_all"; }
 
-/// A program to run and what it gets: its arguments, the text of its standard
+/// A program to run, with its arguments, the text of its standard
 /// input, and the directory it runs in, where an empty one is this program's
 /// own. The fields may be assigned after it is made.
 ///
-/// The arguments reach the program as they are. No shell reads them, so spaces
+/// The program receives the arguments unchanged. No shell reads them, so spaces
 /// and quotes need no care, and `*` or `|` have no meaning.
 type Command = struct {
 	program String;

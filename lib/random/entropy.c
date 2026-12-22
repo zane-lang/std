@@ -10,7 +10,7 @@ struct zane_random_source {
 };
 zane_random_source zane_random_system = {0};
 
-/* Most bytes one request may ask of every system. */
+/* The most bytes `getentropy` gives in one call. */
 enum { RANDOM_MOST = 256 };
 
 #ifdef _WIN32

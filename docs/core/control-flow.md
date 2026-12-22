@@ -91,8 +91,36 @@ its own, use a [worker pool](workers.md).
 ## `Duration`
 
 A `Duration` is a span of time, a whole number of nanoseconds:
-`Duration.seconds(n)`, `Duration.milliseconds(n)` and `Duration.nanoseconds(n)`
-make a `Duration`, and `d:nanoseconds()` returns its length in nanoseconds.
+`Duration.hours(n)`, `minutes`, `seconds`, `milliseconds`, `microseconds` and
+`nanoseconds` each make one from an `Int`.
+
+```zane
+package hello;
+
+import core$;
+
+Unit main(console Console) {
+	lap Duration = Duration.minutes(1) + Duration.milliseconds(2500);
+	console!print(String(lap) + " " + String(lap * 3) + " " + String(lap / 2));
+	console!print(String(lap:seconds()) + " " + String(lap:toSeconds()));
+	console!print(String(Duration.seconds(90) < lap));
+	return Unit();
+}
+```
+
+```output
+1m2.5s 3m7.5s 31.25s
+62 62.5
+false
+```
+
+| Verb | Result |
+|---|---|
+| `a + b`, `a - b`, `~a`, `a * n`, `a / n` | sums, differences, and multiples by an `Int` |
+| `a < b`, `a == b` | whether it is shorter; whether it is as long |
+| `d:hours()`, `d:minutes()`, `d:seconds()`, `d:milliseconds()`, `d:microseconds()`, `d:nanoseconds()` | the whole number of that unit, rounded toward zero |
+| `d:toSeconds()` | the seconds with their fraction, as a `Float` |
+| `String(d)` | the text, such as `1h2m3.5s` or `250ms` |
 
 The Learn pages explain [how these verbs work](https://github.com/zane-lang/docs/blob/main/docs/tour/control-flow.md),
 and the spec gives [the rules](https://github.com/zane-lang/spec/blob/main/spec/control-flow.md#3-branching-and-repetition).
@@ -100,3 +128,4 @@ and the spec gives [the rules](https://github.com/zane-lang/spec/blob/main/spec/
 ## Source
 
 [`lib/core/controlflow.zn`](https://github.com/zane-lang/std/blob/main/lib/core/controlflow.zn)
+and [`lib/core/duration.zn`](https://github.com/zane-lang/std/blob/main/lib/core/duration.zn)

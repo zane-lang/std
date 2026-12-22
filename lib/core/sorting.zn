@@ -95,7 +95,7 @@ Unit _mergePass(this List[I32], from List[I32], keys List[T Type], before [Bool|
 			(at);
 			takeRight Bool = middle <= left;
 			both Bool = if(left < middle and right < end) {
-				// Only a key strictly before the left one passes it, so
+				// Only a key strictly before the left key passes it, so
 				// equal keys keep their order.
 				takeRight = before(keys[Int(from[right])], keys[Int(from[left])]);
 			}

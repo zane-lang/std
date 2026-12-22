@@ -275,7 +275,7 @@ static _Noreturn void process_start(char **words, const char *directory, const i
 	_exit(127);
 }
 
-/* Reads what is there. Gives false at the end. */
+/* Reads the waiting bytes. Gives false at the end. */
 static bool process_read(int fd, process_text *text) {
 	uint8_t spare[4096];
 	size_t room = sizeof spare;

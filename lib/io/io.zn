@@ -48,7 +48,8 @@ _Answer _pathModified(this Files, path @primitives$String) foreign "zane_io_path
 /// An open file. It is closed when it dies at the end of the scope that owns
 /// it, so no path out of a scope leaves it open. What was written waits in a
 /// buffer until 64 KB have come together, and goes out at `flush`, `close`, a
-/// read, or the file's end of life.
+/// read, or the file's end of life. Windows removes or renames no file that is
+/// open.
 type File = #handle{ cType = "zane_io_file"; free = "zane_io_free"; }
 
 /// The next line of the file, without its line break, `\n` or `\r\n`. It is

@@ -4,7 +4,7 @@ import core$;
 
 /// The system's clock with the date, which an entry point receives as a
 /// parameter, `clock WallClock`. It may jump when the system corrects it, so
-/// `core`'s `Clock` measures how long something takes.
+/// `core`'s `Clock` measures how long a step of the program takes.
 type WallClock = #extern{ cType = "zane_time_clock"; global = "zane_time_wall"; }
 
 /// The present moment.

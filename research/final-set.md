@@ -7,6 +7,21 @@ An entry is in the set when programs of many kinds need it, or when packages
 have to agree on it, and when its design is settled enough to keep for years.
 Everything else is better as a package of its own.
 
+## Status
+
+Sections 1 to 3 are in `std` since December 2026. The rest of this page stays
+as it was written. The result differs from it in these points:
+
+- `File`, standard input and standard error are in a package of their own,
+  `io`, instead of `core`. They need C code, which would otherwise be linked
+  into every program. The size and modification time of a file are there too.
+- `encoding` and `time` have a small C file each, for the bits of a `Float` and
+  for the clock.
+- `parseFloat` now reads exponents, since it could not read back `1e2`, which
+  `String` writes for 100.
+- Appending to a string in a loop is still slow. Each append takes a new
+  block of the exact size, which only the compiler can change.
+
 ## 1. Fix first
 
 These are problems in what `std` already offers.
