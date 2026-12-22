@@ -1,0 +1,136 @@
+package test;
+
+import core$;
+import json$;
+
+/// Records the checks a test program runs. Each check prints `yes` or `no`
+/// as it runs. `finish` aborts when any check failed and lists the failed
+/// checks' numbers, so the program exits with a failing status and
+/// `zane test` fails.
+type Checks = #struct {
+	_console Console;
+	_count Int;
+	_failures Int;
+	_failed String;
+}
+
+/// Checks that print to `console`.
+Checks(console &@capabilities$Console) => init{
+	_console = Console(console);
+	_count = Int(0);
+	_failures = Int(0);
+	_failed = String("");
+}
+
+/// Records a check that passed and prints `yes`.
+Unit pass(this Checks) mut {
+	this._count = this._count + 1;
+	this._console!print("yes");
+	return Unit();
+}
+
+/// Records a check that failed and prints `report`.
+Unit fail(this Checks, report String) mut {
+	this._count = this._count + 1;
+	this._failures = this._failures + 1;
+	this._failed = this._failed + " " + String(this._count);
+	this._console!print(report);
+	return Unit();
+}
+
+/// Records a passed check when `ok` is true, and otherwise a failed check
+/// that prints `no`.
+Unit check(this Checks, ok Bool) mut {
+	ran Bool = if(ok) {
+		this!pass();
+	}
+	ran:else() {
+		this!fail("no");
+	}
+	return Unit();
+}
+
+/// Aborts when any check failed, with a message that counts the failed
+/// checks and lists their numbers.
+Unit?@primitives$String finish(this Checks) {
+	if(this._failures > 0) {
+		abort @primitives$String(String(this._failures) + " of " + String(this._count) + " checks failed:" + this._failed);
+	}
+	return Unit();
+}
+
+/// Checks that reading `text` and writing the value gives `expected`, or that
+/// the error does.
+Unit roundTrip(this Checks, text String, expected String) mut {
+	written String("");
+	value Json = parse(text) ? e {
+		written = e:text();
+		resolve Json.null(Unit());
+	}
+	if(written:isEmpty()) {
+		written = value:compact();
+	}
+	same Bool = if(written == expected) {
+		this!pass();
+	}
+	same:else() {
+		this!fail("no: " + text + " gives " + written);
+	}
+	return Unit();
+}
+
+Unit?@primitives$String main(console @capabilities$Console) {
+	checks Checks(console);
+
+	checks!roundTrip("null", "null");
+	checks!roundTrip(" [1, -2 ,3.5]\n", "[1,-2,3.5]");
+	checks!roundTrip("{\"a\":{\"b\":[]},\"c\":{}}", "{\"a\":{\"b\":[]},\"c\":{}}");
+	checks!roundTrip("1e2", "1e2");
+	checks!roundTrip("1.0", "1.0");
+	checks!roundTrip("-0", "-0.0");
+	checks!roundTrip("9223372036854775807", "9223372036854775807");
+	checks!roundTrip("9223372036854775808", "9.223372036854776e18");
+	checks!roundTrip("\"\\\\u0041\\\\n\\\\/\\\\ud83d\\\\ude00\\\\ud800x\"", "\"A\\\\n/😀�x\"");
+	checks!roundTrip("\"\\\\ud800\\\\u0041\"", "\"�A\"");
+	checks!roundTrip("{\"k\":1,\"k\":2}", "{\"k\":2}");
+	checks!roundTrip("[true,false]", "[true,false]");
+	checks!roundTrip("\"\\\\u0001\\\\u001f\"", "\"\\\\u0001\\\\u001f\"");
+	checks!roundTrip("0.1e-1", "0.01");
+	checks!roundTrip("\"\"", "\"\"");
+	checks!roundTrip("", "line 1, column 1: expected a value");
+	checks!roundTrip("[1,\n 2,]", "line 2, column 4: expected a value");
+	checks!roundTrip("[1 2]", "line 1, column 4: expected `,` or `]`");
+	checks!roundTrip("{a:1}", "line 1, column 2: expected a key in quotes");
+	checks!roundTrip("{\"a\" 1}", "line 1, column 6: expected `:`");
+	checks!roundTrip("01", "line 1, column 3: a number starts with one `0` at most");
+	checks!roundTrip("1.", "line 1, column 3: expected a digit");
+	checks!roundTrip("-", "line 1, column 2: expected a digit");
+	checks!roundTrip("1e", "line 1, column 3: expected a digit");
+	checks!roundTrip("1 2", "line 1, column 3: expected the end of the text");
+	checks!roundTrip("\"a", "line 1, column 3: expected `\"`");
+	checks!roundTrip("\"\\\\x\"", "line 1, column 3: no such escape");
+	checks!roundTrip("\"\\\\u12\"", "line 1, column 4: expected four hexadecimal digits");
+	checks!roundTrip("\"a\tb\"", "line 1, column 3: a control character in a string needs an escape");
+	checks!roundTrip("tru", "line 1, column 1: expected a value");
+	checks!roundTrip("1e999", "line 1, column 6: the number is too large");
+	checks!roundTrip("[", "line 1, column 2: expected a value");
+	checks!roundTrip(String("["):repeat(500) + String("]"):repeat(500), String("["):repeat(500) + String("]"):repeat(500));
+	checks!roundTrip(String("["):repeat(501), "line 1, column 501: nested too deep");
+
+	value Json = parse("{\"name\": \"Ada\", \"tags\": [1, 2.5], \"none\": null}") ?? Json.null(Unit());
+	name Json = value:get("name") ?? Json.null(Unit());
+	checks!check((name.text ?? String("")) == "Ada" and ~name:isNull());
+	tags Json = value:get("tags") ?? Json.null(Unit());
+	first Json = tags:at(1) ?? Json.null(Unit());
+	second Json = tags:at(2) ?? Json.null(Unit());
+	checks!check((first:toFloat() ?? Float(0.0)) == 1.0 and (second:toFloat() ?? Float(0.0)) == 2.5);
+	checks!check((tags:at(3) ?? name):isNull() == Bool(false) and (tags:get("x") ?? Json.null(Unit())):isNull());
+	checks!check((name:toFloat() ?? ~Float(1.0)) == ~Float(1.0));
+	checks!check(value:pretty("  ") == "{\n  \"name\": \"Ada\",\n  \"tags\": [\n    1,\n    2.5\n  ],\n  \"none\": null\n}");
+	checks!check(Json.list(List(Json)):pretty("  ") == "[]" and Json.number(Float(1.0) / 0.0):compact() == "null");
+
+	checks:finish() ? report {
+		abort report;
+	}
+	return Unit();
+}

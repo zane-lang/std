@@ -1,0 +1,159 @@
+package hash;
+
+import core$;
+import math$;
+
+/// The SHA-256 hash of data that arrives in pieces: `push` each piece, then
+/// read `digest`.
+type Sha256 = struct {
+	_state List[I32];
+	_block List[I32];
+	_waiting List[U8];
+	_size Int;
+}
+Sha256() => init{
+	_state = _words([
+	Int(1779033703), Int(3144134277), Int(1013904242), Int(2773480762),
+	Int(1359893119), Int(2600822924), Int(528734635), Int(1541459225)]);
+	_block = List(Int(64), I32(0));
+	_waiting = List(U8);
+	_size = Int(0);
+}
+
+/// The 32 bytes of the SHA-256 hash of `data`'s bytes.
+List[U8] sha256(data String) {
+	hasher Sha256();
+	hasher!push(data);
+	return hasher:digest();
+}
+List[U8] sha256(data List[U8]) {
+	hasher Sha256();
+	hasher!push(data);
+	return hasher:digest();
+}
+
+/// Adds the bytes of `data` after those pushed before.
+Unit push(this Sha256, data String) mut {
+	this!push(data:bytes());
+	return Unit();
+}
+Unit push(this Sha256, data List[U8]) mut {
+	this._size = this._size + data:size();
+	start Int(1);
+	if(~this._waiting:isEmpty()) {
+		taken Int = min(64 - this._waiting:size(), data:size());
+		this._waiting!appendRange(data, Int(1), taken);
+		start = taken + 1;
+		if(this._waiting:size() == 64) {
+			full List[U8] = this._waiting;
+			this!_mix(full, Int(1));
+			this._waiting!clear();
+		}
+	}
+	blocks Int = (data:size() - start + 1) / 64;
+	loop(blocks) {
+		(i);
+		this!_mix(data, start + (i - 1) * 64);
+	}
+	rest Int = start + blocks * 64;
+	this._waiting!appendRange(data, rest, data:size() - rest + 1);
+	return Unit();
+}
+
+/// The 32 bytes of the hash of everything pushed so far. More pieces may
+/// follow.
+List[U8] digest(this Sha256) {
+	last Sha256 = this;
+	padding List[U8] = List(U8);
+	padding!push(U8(128));
+	loop(mod(55 - this._size, Int(64))) {
+		padding!push(U8(0));
+	}
+	bits Int = this._size * 8;
+	loop(8) {
+		(i);
+		padding!push(U8.wrap(shiftRightLogical(bits, 64 - i * 8)));
+	}
+	last!push(padding);
+	out List[U8] = List(U8);
+	in(last._state) {
+		(word);
+		loop(4) {
+			(i);
+			out!push(U8.wrap(shiftRightLogical(Int(word), 32 - i * 8)));
+		}
+	}
+	return out;
+}
+
+/// The first 32 bits after the point of the cube roots of the first 64
+/// primes. The starting state holds those of the first 8 square roots.
+_roundKeys List[I32] = _words([
+	Int(1116352408), Int(1899447441), Int(3049323471), Int(3921009573),
+	Int(961987163), Int(1508970993), Int(2453635748), Int(2870763221),
+	Int(3624381080), Int(310598401), Int(607225278), Int(1426881987),
+	Int(1925078388), Int(2162078206), Int(2614888103), Int(3248222580),
+	Int(3835390401), Int(4022224774), Int(264347078), Int(604807628),
+	Int(770255983), Int(1249150122), Int(1555081692), Int(1996064986),
+	Int(2554220882), Int(2821834349), Int(2952996808), Int(3210313671),
+	Int(3336571891), Int(3584528711), Int(113926993), Int(338241895),
+	Int(666307205), Int(773529912), Int(1294757372), Int(1396182291),
+	Int(1695183700), Int(1986661051), Int(2177026350), Int(2456956037),
+	Int(2730485921), Int(2820302411), Int(3259730800), Int(3345764771),
+	Int(3516065817), Int(3600352804), Int(4094571909), Int(275423344),
+	Int(430227734), Int(506948616), Int(659060556), Int(883997877),
+	Int(958139571), Int(1322822218), Int(1537002063), Int(1747873779),
+	Int(1955562222), Int(2024104815), Int(2227730452), Int(2361852424),
+	Int(2428436474), Int(2756734187), Int(3204031479), Int(3329325298)]);
+
+List[I32] _words(values @concepts$Array[Int, n @concepts$Int]) => List(values):map(I32(v Int) => I32.wrap(v));
+
+/// Mixes the 64 bytes of `data` from `start` into the state.
+Unit _mix(this Sha256, data List[U8], start Int) mut {
+	loop(16) {
+		(i);
+		at Int = start + (i - 1) * 4;
+		this._block[i] = I32(data[at]) * 16777216 + I32(data[at + 1]) * 65536 + I32(data[at + 2]) * 256 + I32(data[at + 3]);
+	}
+	loop(17, 64) {
+		(i);
+		x I32 = this._block[i - 15];
+		y I32 = this._block[i - 2];
+		sx I32 = bitXor(bitXor(rotateRight(x, I32(7)), rotateRight(x, I32(18))), shiftRightLogical(x, I32(3)));
+		sy I32 = bitXor(bitXor(rotateRight(y, I32(17)), rotateRight(y, I32(19))), shiftRightLogical(y, I32(10)));
+		this._block[i] = this._block[i - 16] + sx + this._block[i - 7] + sy;
+	}
+	a I32 = this._state[1];
+	b I32 = this._state[2];
+	c I32 = this._state[3];
+	d I32 = this._state[4];
+	e I32 = this._state[5];
+	f I32 = this._state[6];
+	g I32 = this._state[7];
+	h I32 = this._state[8];
+	loop(64) {
+		(i);
+		se I32 = bitXor(bitXor(rotateRight(e, I32(6)), rotateRight(e, I32(11))), rotateRight(e, I32(25)));
+		chosen I32 = bitXor(bitAnd(e, f), bitAnd(bitNot(e), g));
+		first I32 = h + se + chosen + _roundKeys[i] + this._block[i];
+		sa I32 = bitXor(bitXor(rotateRight(a, I32(2)), rotateRight(a, I32(13))), rotateRight(a, I32(22)));
+		majority I32 = bitXor(bitXor(bitAnd(a, b), bitAnd(a, c)), bitAnd(b, c));
+		h = g;
+		g = f;
+		f = e;
+		e = d + first;
+		d = c;
+		c = b;
+		b = a;
+		a = first + sa + majority;
+	}
+	this._state[1] = this._state[1] + a;
+	this._state[2] = this._state[2] + b;
+	this._state[3] = this._state[3] + c;
+	this._state[4] = this._state[4] + d;
+	this._state[5] = this._state[5] + e;
+	this._state[6] = this._state[6] + f;
+	this._state[7] = this._state[7] + g;
+	this._state[8] = this._state[8] + h;
+	return Unit();
+}

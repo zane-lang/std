@@ -1,0 +1,119 @@
+package test;
+
+import core$;
+import encoding$;
+
+/// Records the checks a test program runs. Each check prints `yes` or `no`
+/// as it runs. `finish` aborts when any check failed and lists the failed
+/// checks' numbers, so the program exits with a failing status and
+/// `zane test` fails.
+type Checks = #struct {
+	_console Console;
+	_count Int;
+	_failures Int;
+	_failed String;
+}
+
+/// Checks that print to `console`.
+Checks(console &@capabilities$Console) => init{
+	_console = Console(console);
+	_count = Int(0);
+	_failures = Int(0);
+	_failed = String("");
+}
+
+/// Records a check that passed and prints `yes`.
+Unit pass(this Checks) mut {
+	this._count = this._count + 1;
+	this._console!print("yes");
+	return Unit();
+}
+
+/// Records a check that failed and prints `report`.
+Unit fail(this Checks, report String) mut {
+	this._count = this._count + 1;
+	this._failures = this._failures + 1;
+	this._failed = this._failed + " " + String(this._count);
+	this._console!print(report);
+	return Unit();
+}
+
+/// Records a passed check when `ok` is true, and otherwise a failed check
+/// that prints `no`.
+Unit check(this Checks, ok Bool) mut {
+	ran Bool = if(ok) {
+		this!pass();
+	}
+	ran:else() {
+		this!fail("no");
+	}
+	return Unit();
+}
+
+/// Aborts when any check failed, with a message that counts the failed
+/// checks and lists their numbers.
+Unit?@primitives$String finish(this Checks) {
+	if(this._failures > 0) {
+		abort @primitives$String(String(this._failures) + " of " + String(this._count) + " checks failed:" + this._failed);
+	}
+	return Unit();
+}
+
+/// The elements of `left`, then those of `right`.
+List[U8] joined(left List[U8], right List[U8]) {
+	out List[U8] = left;
+	out!appendRange(right, Int(1), right:size());
+	return out;
+}
+
+Unit?@primitives$String main(console @capabilities$Console) {
+	checks Checks(console);
+
+	checks!check(toBase64("") == "" and String(fromBase64("") ?? List([U8(33)])) == "");
+	checks!check(toBase64Url("") == "" and String(fromBase64("") ?? List([U8(33)])) == "");
+	checks!check(toBase64("f") == "Zg==" and String(fromBase64("Zg==") ?? List([U8(33)])) == "f");
+	checks!check(toBase64Url("f") == "Zg" and String(fromBase64("Zg") ?? List([U8(33)])) == "f");
+	checks!check(toBase64("fo") == "Zm8=" and String(fromBase64("Zm8=") ?? List([U8(33)])) == "fo");
+	checks!check(toBase64Url("fo") == "Zm8" and String(fromBase64("Zm8") ?? List([U8(33)])) == "fo");
+	checks!check(toBase64("foo") == "Zm9v" and String(fromBase64("Zm9v") ?? List([U8(33)])) == "foo");
+	checks!check(toBase64Url("foo") == "Zm9v" and String(fromBase64("Zm9v") ?? List([U8(33)])) == "foo");
+	checks!check(toBase64("foob") == "Zm9vYg==" and String(fromBase64("Zm9vYg==") ?? List([U8(33)])) == "foob");
+	checks!check(toBase64Url("foob") == "Zm9vYg" and String(fromBase64("Zm9vYg") ?? List([U8(33)])) == "foob");
+	checks!check(toBase64("fooba") == "Zm9vYmE=" and String(fromBase64("Zm9vYmE=") ?? List([U8(33)])) == "fooba");
+	checks!check(toBase64Url("fooba") == "Zm9vYmE" and String(fromBase64("Zm9vYmE") ?? List([U8(33)])) == "fooba");
+	checks!check(toBase64("foobar") == "Zm9vYmFy" and String(fromBase64("Zm9vYmFy") ?? List([U8(33)])) == "foobar");
+	checks!check(toBase64Url("foobar") == "Zm9vYmFy" and String(fromBase64("Zm9vYmFy") ?? List([U8(33)])) == "foobar");
+	every List[U8] = List.fill(256, U8(i Int) => U8.wrap(i - 1));
+	checks!check(toHex(fromHex(toHex(every)) ?? List(U8)) == toHex(every));
+	checks!check(toHex(fromBase64(toBase64(every)) ?? List(U8)) == toHex(every));
+	checks!check(toHex(fromBase64(toBase64Url(every)) ?? List(U8)) == toHex(every));
+	checks!check(toBase64Url(List([U8(251), U8(255)])) == "-_8" and toBase64(List([U8(251), U8(255)])) == "+/8=");
+	checks!check(toHex(String("Az")) == "417a" and String(fromHex("417A") ?? List(U8)) == "Az");
+	in(List(["4", "4g", "zz"], String)) {
+		(wrong);
+		checks!check(toHex(fromHex(wrong) ?? List([U8(1)])) == "01");
+	}
+	in(List(["Z", "Zh", "Zg=", "Zg===", "Zm9v=", "Zm 9", "====", "=", "Z===", "Zm9v\n"], String)) {
+		(wrong);
+		checks!check(toHex(fromBase64(wrong) ?? List([U8(1)])) == "01");
+	}
+
+	bytes List[U8] = List(U8);
+	bytes = joined(bytes, intBytes(258, 2, ByteOrder.big));
+	bytes = joined(bytes, intBytes(258, 2, ByteOrder.little));
+	bytes = joined(bytes, intBytes(~Int(2), 4, ByteOrder.little));
+	bytes = joined(bytes, floatBytes(Float(1.5), ByteOrder.big));
+	bytes = joined(bytes, floatBytes(~F32(0.25), ByteOrder.little));
+	bytes = joined(bytes, intBytes(~Int(5), 8, ByteOrder.big));
+	checks!check(toHex(bytes) == "01020201feffffff3ff8000000000000000080befffffffffffffffb");
+	checks!check(intAt(bytes, 1, 2, ByteOrder.big) == 258 and intAt(bytes, 3, 2, ByteOrder.little) == 258);
+	checks!check(intAt(bytes, 5, 4, ByteOrder.little) == ~Int(2) and unsignedAt(bytes, 5, 4, ByteOrder.little) == 4294967294);
+	checks!check(floatAt(bytes, 9, ByteOrder.big) == 1.5 and f32At(bytes, 17, ByteOrder.little) == ~F32(0.25));
+	checks!check(intAt(bytes, 21, 8, ByteOrder.big) == ~Int(5));
+	checks!check(floatBits(Float(1.0)) == 4607182418800017408 and floatFromBits(Int(4607182418800017408)) == 1.0);
+
+	checks:finish() ? report {
+		abort report;
+	}
+	return Unit();
+}

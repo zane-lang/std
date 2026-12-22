@@ -1,0 +1,66 @@
+package encoding;
+
+import core$;
+import math$;
+
+// Numbers as bytes
+/// The order of a number's bytes: the lowest byte first, or the highest.
+type ByteOrder = enum [ little, big ];
+
+/// The low `width` bytes of `value`, 1 to 8 of them.
+List[U8] intBytes(value Int, width Int, order ByteOrder) {
+	_requireWidth(width);
+	out List[U8] = List(U8);
+	loop(width) {
+		(i);
+		out!push(U8.wrap(shiftRight(value, _shiftOf(i, width, order))));
+	}
+	return out;
+}
+/// The signed number in the `width` bytes from position `at`, 1 to 8 of them.
+/// Bytes outside the list stop the program.
+Int intAt(bytes List[U8], at Int, width Int, order ByteOrder) {
+	unused Int = 64 - width * 8;
+	return shiftRight(shiftLeft(unsignedAt(bytes, at, width, order), unused), unused);
+}
+/// The number in the `width` bytes from position `at`, read without a sign. In
+/// 8 bytes a number past the largest `Int` comes out negative.
+Int unsignedAt(bytes List[U8], at Int, width Int, order ByteOrder) {
+	_requireWidth(width);
+	value Int(0);
+	loop(width) {
+		(i);
+		value = bitOr(value, shiftLeft(Int(bytes[at + i - 1]), _shiftOf(i, width, order)));
+	}
+	return value;
+}
+
+/// The 8 bytes of a `Float`, or the 4 bytes of an `F32`, in the IEEE 754
+/// format.
+List[U8] floatBytes(value Float, order ByteOrder) => intBytes(floatBits(value), Int(8), order);
+List[U8] floatBytes(value F32, order ByteOrder) => intBytes(Int(floatBits(value)), Int(4), order);
+/// The `Float` in the 8 bytes from position `at`, or the `F32` in the 4.
+Float floatAt(bytes List[U8], at Int, order ByteOrder) => floatFromBits(intAt(bytes, at, Int(8), order));
+F32 f32At(bytes List[U8], at Int, order ByteOrder) => floatFromBits(I32.wrap(intAt(bytes, at, Int(4), order)));
+
+/// The bits of a number in the IEEE 754 format, and the number of given bits.
+Int floatBits(value Float) => Int(_floatBits(value));
+I32 floatBits(value F32) => I32(_f32Bits(value));
+Float floatFromBits(bits Int) => Float(_floatFromBits(bits));
+F32 floatFromBits(bits I32) => F32(_f32FromBits(bits));
+
+@primitives$I64 _floatBits(value @primitives$F64) foreign "zane_encoding_float_bits";
+@primitives$I32 _f32Bits(value @primitives$F32) foreign "zane_encoding_f32_bits";
+@primitives$F64 _floatFromBits(bits @primitives$I64) foreign "zane_encoding_float_from_bits";
+@primitives$F32 _f32FromBits(bits @primitives$I32) foreign "zane_encoding_f32_from_bits";
+
+Int _shiftOf(i Int, width Int, order ByteOrder) => match (order) {
+	little => (i - 1) * 8;
+	big => (width - i) * 8;
+}
+/// Stops the program for a width that is not 1 to 8.
+Unit _requireWidth(width Int) {
+	widths List[Int] = List(Int(8), Int(0));
+	seen Int = widths[width];
+	return Unit();
+}

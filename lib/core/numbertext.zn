@@ -219,3 +219,70 @@ Int _digitValue(b U8) {
 	}
 	return Int(36);
 }
+
+/// The number written in the text with its exponent applied by moving the
+/// point: `1.5e2` gives `150.0`. Aborts when the text holds no exponent or is
+/// malformed.
+String?Unit _withoutExponent(this String) {
+	halves Halves = this:toLower():splitOnce("e") ? e {
+		abort Unit();
+	}
+	number Float = halves.before:parseFloat() ? e {
+		abort Unit();
+	}
+	power String = halves.after;
+	if(power:startsWith("+")) {
+		power = power:slice(Int(2), power:byteCount() - 1);
+		if(power:startsWith("-")) {
+			abort Unit();
+		}
+	}
+	sign String("");
+	digits String = halves.before;
+	if(digits:startsWith("-")) {
+		sign = String("-");
+		digits = digits:slice(Int(2), digits:byteCount() - 1);
+	}
+	point Int = digits:indexOf(".") - 1;
+	if(point < 0) {
+		point = digits:byteCount();
+	}
+	digits = digits:replace(".", "");
+	// No Float reaches past these powers, whatever its digits.
+	limit Int = digits:byteCount() + 400;
+	shift Int = power:_exponentWithin(limit) ? e {
+		abort Unit();
+	}
+	point = point + shift;
+	if(point < 1) {
+		digits = String("0"):repeat(1 - point) + digits;
+		point = Int(1);
+	}
+	digits = digits:padEnd(point + 1, "0");
+	return sign + digits:slice(Int(1), point) + "." + digits:slice(point + 1, digits:byteCount() - point);
+}
+
+/// The integer written in the text, held between `~limit` and `limit`.
+Int?Unit _exponentWithin(this String, limit Int) {
+	negative Bool = this:startsWith("-");
+	first Int(1);
+	if(negative) {
+		first = Int(2);
+	}
+	if(this:byteCount() < first) {
+		abort Unit();
+	}
+	value Int(0);
+	loop(first, this:byteCount()) {
+		(i);
+		digit Int = _digitValue(this:byteAt(i));
+		if(9 < digit) {
+			abort Unit();
+		}
+		value = _smaller(value * 10 + digit, limit);
+	}
+	if(negative) {
+		return ~value;
+	}
+	return value;
+}

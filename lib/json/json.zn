@@ -1,0 +1,159 @@
+package json;
+
+import core$;
+
+/// A JSON value. A number written without a point or an exponent that fits an
+/// `Int` is an `integer`, so large identifiers keep every digit, and any other
+/// number is a `number`.
+type Json = variant {
+	null Unit;
+	bool Bool;
+	integer Int;
+	number Float;
+	text String;
+	list List[Json];
+	object Map[String, Json];
+}
+
+/// The value under `key`. Aborts when this is no object or lacks the key.
+Json?Unit get(this Json, key String) {
+	members Map[String, Json] = this.object ? e { abort Unit(); }
+	return members:get(key) ? e { abort Unit(); }
+}
+/// The element at `position`, from 1. Aborts when this is no list or is
+/// shorter.
+Json?Unit at(this Json, position Int) {
+	elements List[Json] = this.list ? e { abort Unit(); }
+	if(position < 1 or elements:size() < position) {
+		abort Unit();
+	}
+	return elements[position];
+}
+/// The value of either case of number, as a `Float`. Aborts for any other
+/// value.
+Float?Unit toFloat(this Json) {
+	whole Int = this.integer ? e {
+		return this.number ? f { abort Unit(); }
+	}
+	return Float(whole);
+}
+Bool isNull(this Json) => match (this) {
+	null => Bool(true);
+	[bool, integer, number, text, list, object] => Bool(false);
+}
+
+
+// Writing
+/// The value as JSON on one line, without spaces. An object's members keep
+/// their order. JSON has no infinity or NaN, so those become `null`.
+String compact(this Json) {
+	out StringBuilder();
+	out!_write(this, String(""), String(""));
+	return out:text();
+}
+/// The value as JSON over several lines, each level set in by `indent`.
+String pretty(this Json, indent String) {
+	out StringBuilder();
+	out!_write(this, indent, String("\n"));
+	return out:text();
+}
+
+/// Writes a value. `line` starts each new line at the value's level, and is
+/// empty when all stands on one line.
+Unit _write(this StringBuilder, value Json, indent String, line String) mut => match (value) {
+	null => this!push("null");
+	b bool => this!push(String(b));
+	i integer => this!push(String(i));
+	n number => this!push(_numberText(n));
+	t text => this!_writeText(t);
+	elements list => this!_writeList(elements, indent, line);
+	members object => this!_writeObject(members, indent, line);
+}
+Unit _writeList(this StringBuilder, elements List[Json], indent String, line String) mut {
+	this!push("[");
+	inner String = _deeper(line, indent);
+	loop(elements:size()) {
+		(i);
+		if(1 < i) {
+			this!push(",");
+		}
+		this!push(inner);
+		this!_write(elements[i], indent, inner);
+	}
+	if(~elements:isEmpty()) {
+		this!push(line);
+	}
+	this!push("]");
+	return Unit();
+}
+Unit _writeObject(this StringBuilder, members Map[String, Json], indent String, line String) mut {
+	this!push("{");
+	inner String = _deeper(line, indent);
+	loop(members:size()) {
+		(i);
+		if(1 < i) {
+			this!push(",");
+		}
+		this!push(inner);
+		this!_writeText(members:keyAt(i));
+		this!push(":");
+		if(~line:isEmpty()) {
+			this!push(" ");
+		}
+		this!_write(members:valueAt(i), indent, inner);
+	}
+	if(~members:isEmpty()) {
+		this!push(line);
+	}
+	this!push("}");
+	return Unit();
+}
+String _deeper(line String, indent String) {
+	if(line:isEmpty()) {
+		return line;
+	}
+	return line + indent;
+}
+/// The number's text, marked with `.0` when it would otherwise read back as
+/// an `integer`.
+String _numberText(value Float) {
+	if(value ~= value or value == value * 2.0 and value ~= 0.0) {
+		return String("null");
+	}
+	text String = String(value);
+	if(text:contains(".") or text:contains("e")) {
+		return text;
+	}
+	return text + ".0";
+}
+
+/// Writes a string in quotes, with escapes for quotes, backslashes and control
+/// characters.
+Unit _writeText(this StringBuilder, text String) mut {
+	this!push("\"");
+	loop(text:byteCount()) {
+		(i);
+		b U8 = text:byteAt(i);
+		plain Bool = if(31 < b and b ~= 34 and b ~= 92) {
+			this!push(b);
+		}
+		plain!elif(b == 34 or b == 92) {
+			this!push(U8(92));
+			this!push(b);
+		}
+		plain!elif(b == 10) {
+			this!push("\\\\n");
+		}
+		plain!elif(b == 13) {
+			this!push("\\\\r");
+		}
+		plain!elif(b == 9) {
+			this!push("\\\\t");
+		}
+		plain:else() {
+			this!push("\\\\u00" + b:hex());
+		}
+	}
+	this!push("\"");
+	return Unit();
+}

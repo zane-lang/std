@@ -1,0 +1,278 @@
+package io;
+
+import core$;
+
+// Opening files
+/// The program's reach to open files, which an entry point receives as a
+/// parameter, `files Files`. `core`'s `Filesystem` reads and writes whole
+/// files, and lists, moves and removes them.
+type Files = #extern{ cType = "zane_io_files"; global = "zane_io_disk"; }
+
+/// Opens the file at `path` for reading.
+^File?FileError open(this Files, path String) mut {
+	return this!_open(path, @primitives$I32(0)) ? e { abort this:_openError(); }
+}
+/// Opens the file at `path` for writing and empties it, or makes it when it
+/// does not exist.
+^File?FileError create(this Files, path String) mut {
+	return this!_open(path, @primitives$I32(1)) ? e { abort this:_openError(); }
+}
+/// Opens the file at `path` for writing after its present end, wherever `seek`
+/// goes, or makes it when it does not exist.
+^File?FileError append(this Files, path String) mut {
+	return this!_open(path, @primitives$I32(2)) ? e { abort this:_openError(); }
+}
+/// Opens the existing file at `path` for both reading and writing, from its
+/// start.
+^File?FileError edit(this Files, path String) mut {
+	return this!_open(path, @primitives$I32(3)) ? e { abort this:_openError(); }
+}
+
+/// The size in bytes of the file at `path`.
+Int?FileError size(this Files, path String) => _value(this:_pathSize(path)) ? e { abort e; }
+/// When the file or directory at `path` last changed, as the time since the
+/// start of 1970 in UTC, which `time`'s `Instant.sinceEpoch` takes.
+Duration?FileError modified(this Files, path String) {
+	return Duration.nanoseconds(_value(this:_pathModified(path)) ? e { abort e; });
+}
+
+FileError _openError(this Files) => _error(Int(I32(this:_openCode())));
+
+^File?@primitives$Unit _open(this Files, path @primitives$String, mode @primitives$I32) mut foreign "zane_io_open";
+@primitives$I32 _openCode(this Files) foreign "zane_io_open_code";
+_Answer _pathSize(this Files, path @primitives$String) foreign "zane_io_path_size";
+_Answer _pathModified(this Files, path @primitives$String) foreign "zane_io_path_modified";
+
+
+// Files
+/// An open file. It is closed when it dies at the end of the scope that owns
+/// it, so no path out of a scope leaves it open. What was written waits in a
+/// buffer until 64 KB have come together, and goes out at `flush`, `close`, a
+/// read, or the file's end of life.
+type File = #handle{ cType = "zane_io_file"; free = "zane_io_free"; }
+
+/// The next line of the file, without its line break, `\n` or `\r\n`. It is
+/// none at the end.
+Optional[String]?FileError readLine(this File) mut {
+	if(Bool(this!_nextLine())) {
+		return Optional.some(String(this:_piece()));
+	}
+	return this:_ended() ? e { abort e; }
+}
+/// The next `size` bytes, fewer when the end comes first, and none at the end.
+Optional[String]?FileError readChunk(this File, size Int) mut {
+	if(Bool(this!_nextChunk(size))) {
+		return Optional.some(String(this:_piece()));
+	}
+	return this:_ended() ? e { abort e; }
+}
+/// Everything from here to the end.
+String?FileError readAll(this File) mut {
+	if(Bool(this!_rest())) {
+		return String(this:_piece());
+	}
+	last Optional[String] = this:_ended() ? e { abort e; }
+	return String("");
+}
+/// Runs `body` once for each line from here to the end. Only one line is held
+/// at a time, so the size of the whole does not matter.
+Unit?FileError eachLine(this File, body @concepts$Block[String]) mut {
+	loop(Int(9223372036854775807)) {
+		more Bool = Bool(this!_nextLine());
+		if(~more) {
+			last Optional[String] = this:_ended() ? e { abort e; }
+			return Unit();
+		}
+		@controlflow$run(String(this:_piece()), body);
+	}
+	return Unit();
+}
+/// Runs `body` once for each chunk of `size` bytes from here to the end. The
+/// last chunk may be shorter.
+Unit?FileError eachChunk(this File, size Int, body @concepts$Block[String]) mut {
+	if(size < 1) {
+		abort FileError.failed;
+	}
+	loop(Int(9223372036854775807)) {
+		more Bool = Bool(this!_nextChunk(size));
+		if(~more) {
+			last Optional[String] = this:_ended() ? e { abort e; }
+			return Unit();
+		}
+		@controlflow$run(String(this:_piece()), body);
+	}
+	return Unit();
+}
+/// None at the end, and an abort after a failed read.
+Optional[String]?FileError _ended(this File) {
+	_check(this:_code()) ? e { abort e; }
+	return Optional(String);
+}
+
+@primitives$Bool _nextLine(this File) mut foreign "zane_io_next_line";
+@primitives$Bool _nextChunk(this File, size @primitives$I64) mut foreign "zane_io_next_chunk";
+@primitives$Bool _rest(this File) mut foreign "zane_io_rest";
+@primitives$String _piece(this File) foreign "zane_io_piece";
+@primitives$I32 _code(this File) foreign "zane_io_code";
+
+/// Writes `text` at the present place. A failure may show only at a later
+/// `write`, `flush` or `close`, once the buffer goes out.
+Unit?FileError write(this File, text String) mut {
+	_check(this!_write(text)) ? e { abort e; }
+	return Unit();
+}
+@primitives$I32 _write(this File, data @primitives$String) mut foreign "zane_io_write";
+/// Hands what was written to the system, where other programs see it.
+Unit?FileError flush(this File) mut {
+	_check(this!_flush()) ? e { abort e; }
+	return Unit();
+}
+/// Closes the file and reports a write that failed on the way. A file that is
+/// left to die closes too, but cannot report. Closing it again does nothing,
+/// and any other use of a closed file fails.
+Unit?FileError close(this File) mut {
+	_check(this!_close()) ? e { abort e; }
+	return Unit();
+}
+
+/// Moves to `offset` bytes after the file's start, where the next read or write
+/// takes place. Pipes and terminals cannot move and fail.
+Unit?FileError seek(this File, offset Int) mut {
+	_check(this!_seek(offset)) ? e { abort e; }
+	return Unit();
+}
+/// The number of bytes from the file's start to the present place.
+Int?FileError offset(this File) mut => _value(this!_offset()) ? e { abort e; }
+/// The file's size in bytes, with what was written so far.
+Int?FileError size(this File) mut => _value(this!_size()) ? e { abort e; }
+
+@primitives$I32 _flush(this File) mut foreign "zane_io_flush";
+@primitives$I32 _close(this File) mut foreign "zane_io_close";
+@primitives$I32 _seek(this File, offset @primitives$I64) mut foreign "zane_io_seek";
+_Answer _offset(this File) mut foreign "zane_io_offset";
+_Answer _size(this File) mut foreign "zane_io_size";
+
+
+// Standard streams
+/// The program's standard input: a terminal, a pipe or a file, whichever the
+/// program was started with. An entry point receives it as a parameter,
+/// `input Input`. On a terminal a read waits for the line the user types.
+type Input = #extern{ cType = "zane_io_file"; global = "zane_io_input"; }
+
+/// The next line of the input, without its line break, `\n` or `\r\n`. It is
+/// none at the end.
+Optional[String]?FileError readLine(this Input) mut {
+	if(Bool(this!_nextLine())) {
+		return Optional.some(String(this:_piece()));
+	}
+	return this:_ended() ? e { abort e; }
+}
+/// The next `size` bytes, fewer when the end comes first, and none at the end.
+Optional[String]?FileError readChunk(this Input, size Int) mut {
+	if(Bool(this!_nextChunk(size))) {
+		return Optional.some(String(this:_piece()));
+	}
+	return this:_ended() ? e { abort e; }
+}
+/// Everything from here to the end.
+String?FileError readAll(this Input) mut {
+	if(Bool(this!_rest())) {
+		return String(this:_piece());
+	}
+	last Optional[String] = this:_ended() ? e { abort e; }
+	return String("");
+}
+/// Runs `body` once for each line from here to the end. Only one line is held
+/// at a time, so the size of the whole does not matter.
+Unit?FileError eachLine(this Input, body @concepts$Block[String]) mut {
+	loop(Int(9223372036854775807)) {
+		more Bool = Bool(this!_nextLine());
+		if(~more) {
+			last Optional[String] = this:_ended() ? e { abort e; }
+			return Unit();
+		}
+		@controlflow$run(String(this:_piece()), body);
+	}
+	return Unit();
+}
+/// Runs `body` once for each chunk of `size` bytes from here to the end. The
+/// last chunk may be shorter.
+Unit?FileError eachChunk(this Input, size Int, body @concepts$Block[String]) mut {
+	if(size < 1) {
+		abort FileError.failed;
+	}
+	loop(Int(9223372036854775807)) {
+		more Bool = Bool(this!_nextChunk(size));
+		if(~more) {
+			last Optional[String] = this:_ended() ? e { abort e; }
+			return Unit();
+		}
+		@controlflow$run(String(this:_piece()), body);
+	}
+	return Unit();
+}
+/// None at the end, and an abort after a failed read.
+Optional[String]?FileError _ended(this Input) {
+	_check(this:_code()) ? e { abort e; }
+	return Optional(String);
+}
+
+@primitives$Bool _nextLine(this Input) mut foreign "zane_io_next_line";
+@primitives$Bool _nextChunk(this Input, size @primitives$I64) mut foreign "zane_io_next_chunk";
+@primitives$Bool _rest(this Input) mut foreign "zane_io_rest";
+@primitives$String _piece(this Input) foreign "zane_io_piece";
+@primitives$I32 _code(this Input) foreign "zane_io_code";
+
+
+/// The program's standard error, for messages beside its output. An entry point
+/// receives it as a parameter, `errors ErrorOutput`. `Console` is the standard
+/// output.
+type ErrorOutput = #extern{ cType = "zane_io_file"; global = "zane_io_errors"; }
+
+/// Writes `text`, which goes out at once.
+Unit?FileError write(this ErrorOutput, text String) mut {
+	_check(this!_write(text)) ? e { abort e; }
+	return Unit();
+}
+@primitives$I32 _write(this ErrorOutput, data @primitives$String) mut foreign "zane_io_write";
+/// Writes `text` and a line break, which go out at once.
+Unit?FileError print(this ErrorOutput, text String) mut {
+	this!write(text + "\n") ? e { abort e; }
+	return Unit();
+}
+
+
+// Results from C
+/// A failure's code, or 0 and a number.
+type _Answer = struct {
+	code @primitives$I64;
+	value @primitives$I64;
+}
+Int?FileError _value(answer _Answer) {
+	if(Int(answer.code) ~= 0) {
+		abort _error(Int(answer.code));
+	}
+	return Int(answer.value);
+}
+Unit?FileError _check(code @primitives$I32) {
+	if(Int(I32(code)) ~= 0) {
+		abort _error(Int(I32(code)));
+	}
+	return Unit();
+}
+/// The error a code of io.c stands for.
+FileError _error(code Int) {
+	if(code == 1) {
+		return FileError.notFound;
+	}
+	if(code == 2) {
+		return FileError.denied;
+	}
+	if(code == 3) {
+		return FileError.exists;
+	}
+	if(code == 4) {
+		return FileError.wrongKind;
+	}
+	return FileError.failed;
+}

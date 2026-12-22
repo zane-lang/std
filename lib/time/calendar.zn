@@ -1,0 +1,110 @@
+package time;
+
+import core$;
+
+// Days
+/// The days of the week.
+type Weekday = enum [ monday, tuesday, wednesday, thursday, friday, saturday, sunday ];
+String name(this Weekday) => match (this) {
+	monday => String("Monday");
+	tuesday => String("Tuesday");
+	wednesday => String("Wednesday");
+	thursday => String("Thursday");
+	friday => String("Friday");
+	saturday => String("Saturday");
+	sunday => String("Sunday");
+}
+
+/// A day of the Gregorian calendar, which also names the days before the
+/// calendar began.
+type Date = struct {
+	_year Int;
+	_month Int;
+	_day Int;
+}
+/// The day `day` of the month `month`, both counted from 1. Numbers outside
+/// the month or the year carry over: `Date(2024, 2, 30)` is March 1 and
+/// `Date(2024, 13, 1)` is January 1 of 2025.
+Date(year Int, month Int, day Int) => Date.fromEpochDay(_daysTo(year, month) + day - 1);
+/// The day `count` days after January 1, 1970, or before it when `count` is
+/// negative.
+Date.fromEpochDay(count Int) {
+	// Years run from March here, so a leap day ends its year. 400 of them, an
+	// era, hold 146097 days.
+	shifted Int = count + 719468;
+	era Int = _floorDivide(shifted, Int(146097));
+	dayOfEra Int = shifted - era * 146097;
+	yearOfEra Int = (dayOfEra - dayOfEra / 1460 + dayOfEra / 36524 - dayOfEra / 146096) / 365;
+	dayOfYear Int = dayOfEra - (365 * yearOfEra + yearOfEra / 4 - yearOfEra / 100);
+	shiftedMonth Int = (5 * dayOfYear + 2) / 153;
+	day Int = dayOfYear - (153 * shiftedMonth + 2) / 5 + 1;
+	if(shiftedMonth < 10) {
+		return Date._of(yearOfEra + era * 400, shiftedMonth + 3, day);
+	}
+	return Date._of(yearOfEra + era * 400 + 1, shiftedMonth - 9, day);
+}
+Date._of(year Int, month Int, day Int) => init{ _year = year; _month = month; _day = day; }
+
+Int year(this Date) => this._year;
+/// The month, from 1 to 12.
+Int month(this Date) => this._month;
+/// The day of the month, from 1.
+Int day(this Date) => this._day;
+/// The days from January 1, 1970 to this day, negative for one before it.
+Int epochDay(this Date) => _daysTo(this._year, this._month) + this._day - 1;
+Int dayOfYear(this Date) => this:epochDay() - _daysTo(this._year, Int(1)) + 1;
+Weekday weekday(this Date) {
+	// January 1, 1970 was a Thursday.
+	days Int = this:epochDay() + 3;
+	after Int = days - _floorDivide(days, Int(7)) * 7;
+	return List([Weekday.monday, Weekday.tuesday, Weekday.wednesday, Weekday.thursday, Weekday.friday, Weekday.saturday, Weekday.sunday])[after + 1];
+}
+/// The day `count` days later, or earlier when `count` is negative.
+Date addDays(this Date, count Int) => Date.fromEpochDay(this:epochDay() + count);
+/// The days from this day to `other`, negative when `other` is earlier.
+Int daysUntil(this Date, other Date) => other:epochDay() - this:epochDay();
+
+Bool ==(left Date, right Date) => left:epochDay() == right:epochDay();
+Bool <(left Date, right Date) => left:epochDay() < right:epochDay();
+Int hash(this Date) => this:epochDay():hash();
+
+/// The day in ISO 8601 form, `2026-12-22`. A year outside 0 to 9999 has a sign
+/// and as many digits as it needs, at least 4.
+String text(this Date) {
+	year String = String(this._year):padStart(4, "0");
+	if(this._year < 0) {
+		year = "-" + String(~this._year):padStart(4, "0");
+	}
+	if(9999 < this._year) {
+		year = "+" + year;
+	}
+	return year + "-" + _twoDigits(this._month) + "-" + _twoDigits(this._day);
+}
+
+Bool isLeapYear(year Int) => year / 4 * 4 == year and (year / 100 * 100 ~= year or year / 400 * 400 == year);
+/// The days in month `month`, from 1 to 12, of `year`.
+Int daysInMonth(year Int, month Int) => _daysTo(year, month + 1) - _daysTo(year, month);
+
+/// The days from January 1, 1970 to the first day of a month, which may lie
+/// outside 1 to 12.
+Int _daysTo(givenYear Int, givenMonth Int) {
+	// The month counts from March, as in `fromEpochDay`.
+	months Int = givenYear * 12 + givenMonth - 3;
+	year Int = _floorDivide(months, Int(12));
+	month Int = months - year * 12;
+	era Int = _floorDivide(year, Int(400));
+	yearOfEra Int = year - era * 400;
+	dayOfYear Int = (153 * month + 2) / 5;
+	return era * 146097 + yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear - 719468;
+}
+
+/// The quotient rounded down, for a `right` above 0.
+Int _floorDivide(left Int, right Int) {
+	quotient Int = left / right;
+	if(left < quotient * right) {
+		return quotient - 1;
+	}
+	return quotient;
+}
+
+String _twoDigits(value Int) => String(value):padStart(2, "0");

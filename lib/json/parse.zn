@@ -1,0 +1,308 @@
+package json;
+
+import core$;
+
+/// Why a text is no JSON: a description, and the line and column of the byte
+/// where the parser stopped, both counted from 1.
+type JsonError = struct {
+	message String;
+	line Int;
+	column Int;
+}
+JsonError(message String, line Int, column Int) => init{ message; line; column; }
+/// The error as text, `line 2, column 7: expected a value`.
+String text(this JsonError) => "line " + String(this.line) + ", column " + String(this.column) + ": " + this.message;
+
+/// Reads the one JSON value that `text` holds (RFC 8259). When an object
+/// repeats a key, its last value counts. Lists and objects may nest 500 deep.
+Json?JsonError parse(text String) {
+	parser _Parser(text);
+	value Json = parser!value(Int(1)) ? message {
+		abort parser:error(message);
+	}
+	parser!skipSpace();
+	if(parser.at <= text:byteCount()) {
+		abort parser:error("expected the end of the text");
+	}
+	return value;
+}
+
+/// The text and the position of the next byte to read.
+type _Parser = struct {
+	text String;
+	at Int;
+}
+_Parser(text String) => init{ text; at = Int(1); }
+
+JsonError error(this _Parser, message String) {
+	line Int(1);
+	start Int(1);
+	loop(_least(this.at - 1, this.text:byteCount())) {
+		(i);
+		if(this.text:byteAt(i) == 10) {
+			line = line + 1;
+			start = i + 1;
+		}
+	}
+	return JsonError(message, line, this.at - start + 1);
+}
+Int _least(left Int, right Int) {
+	if(left < right) {
+		return left;
+	}
+	return right;
+}
+
+/// The next byte, or 0 at the end. A zero byte in the text is an error
+/// wherever it stands, as the end is.
+U8 peek(this _Parser) {
+	if(this.text:byteCount() < this.at) {
+		return U8(0);
+	}
+	return this.text:byteAt(this.at);
+}
+Unit skipSpace(this _Parser) mut {
+	first Int = this.at;
+	loop(first, this.text:byteCount()) {
+		(i);
+		b U8 = this.text:byteAt(i);
+		if(b ~= 32 and b ~= 10 and b ~= 13 and b ~= 9) {
+			this.at = i;
+			return Unit();
+		}
+	}
+	this.at = this.text:byteCount() + 1;
+	return Unit();
+}
+/// Passes over `byte` when it comes next, after any space, and gives whether
+/// it did.
+Bool take(this _Parser, byte U8) mut {
+	this!skipSpace();
+	if(this:peek() == byte) {
+		this.at = this.at + 1;
+		return Bool(true);
+	}
+	return Bool(false);
+}
+
+Json?String value(this _Parser, depth Int) mut {
+	if(500 < depth) {
+		abort String("nested too deep");
+	}
+	this!skipSpace();
+	b U8 = this:peek();
+	if(b == 34) {
+		text String = this!string() ? e { abort e; }
+		return Json.text(text);
+	}
+	if(b == 91) {
+		return this!list(depth) ? e { abort e; }
+	}
+	if(b == 123) {
+		return this!object(depth) ? e { abort e; }
+	}
+	if(b == 45 or 47 < b and b < 58) {
+		return this!number() ? e { abort e; }
+	}
+	if(this!word("true")) {
+		return Json.bool(Bool(true));
+	}
+	if(this!word("false")) {
+		return Json.bool(Bool(false));
+	}
+	if(this!word("null")) {
+		return Json.null(Unit());
+	}
+	abort String("expected a value");
+}
+
+/// Passes over `word` when it comes next, and gives whether it did.
+Bool word(this _Parser, word String) mut {
+	if(this.text:byteCount() < this.at + word:byteCount() - 1) {
+		return Bool(false);
+	}
+	if(this.text:slice(this.at, word:byteCount()) ~= word) {
+		return Bool(false);
+	}
+	this.at = this.at + word:byteCount();
+	return Bool(true);
+}
+
+Json?String list(this _Parser, depth Int) mut {
+	this.at = this.at + 1;
+	elements List[Json] = List(Json);
+	if(this!take(U8(93))) {
+		return Json.list(elements);
+	}
+	// Each element takes a byte at least, so the loop outlasts the text.
+	loop(this.text:byteCount()) {
+		element Json = this!value(depth + 1) ? e { abort e; }
+		elements!push(element);
+		if(this!take(U8(93))) {
+			return Json.list(elements);
+		}
+		if(~this!take(U8(44))) {
+			abort String("expected `,` or `]`");
+		}
+	}
+	abort String("expected `]`");
+}
+
+Json?String object(this _Parser, depth Int) mut {
+	this.at = this.at + 1;
+	members Map[String, Json] = Map(String, Json);
+	if(this!take(U8(125))) {
+		return Json.object(members);
+	}
+	loop(this.text:byteCount()) {
+		this!skipSpace();
+		if(this:peek() ~= 34) {
+			abort String("expected a key in quotes");
+		}
+		key String = this!string() ? e { abort e; }
+		if(~this!take(U8(58))) {
+			abort String("expected `:`");
+		}
+		value Json = this!value(depth + 1) ? e { abort e; }
+		members!set(key, value);
+		if(this!take(U8(125))) {
+			return Json.object(members);
+		}
+		if(~this!take(U8(44))) {
+			abort String("expected `,` or `}`");
+		}
+	}
+	abort String("expected `}`");
+}
+
+/// Passes over the digits that come next, and gives how many there were.
+Int digits(this _Parser) mut {
+	start Int = this.at;
+	loop(start, this.text:byteCount()) {
+		(i);
+		b U8 = this.text:byteAt(i);
+		if(b < 48 or 57 < b) {
+			this.at = i;
+			return i - start;
+		}
+	}
+	this.at = this.text:byteCount() + 1;
+	return this.at - start;
+}
+
+Json?String number(this _Parser) mut {
+	start Int = this.at;
+	if(this:peek() == 45) {
+		this.at = this.at + 1;
+	}
+	zero Bool = this:peek() == 48;
+	count Int = this!digits();
+	if(count == 0) {
+		abort String("expected a digit");
+	}
+	if(zero and 1 < count) {
+		abort String("a number starts with one `0` at most");
+	}
+	whole Bool(true);
+	if(this:peek() == 46) {
+		whole = Bool(false);
+		this.at = this.at + 1;
+		if(this!digits() == 0) {
+			abort String("expected a digit");
+		}
+	}
+	if(this:peek() == 101 or this:peek() == 69) {
+		whole = Bool(false);
+		this.at = this.at + 1;
+		if(this:peek() == 43 or this:peek() == 45) {
+			this.at = this.at + 1;
+		}
+		if(this!digits() == 0) {
+			abort String("expected a digit");
+		}
+	}
+	text String = this.text:slice(start, this.at - start);
+	// `-0` stays a Float, since an Int has no negative zero.
+	if(whole and text ~= "-0") {
+		value Int = text:parseInt() ? e {
+			large Float = text:parseFloat() ? f { abort String("the number is too large"); }
+			return Json.number(large);
+		}
+		return Json.integer(value);
+	}
+	value Float = text:parseFloat() ? e { abort String("the number is too large"); }
+	return Json.number(value);
+}
+
+/// Reads a string in quotes. Its bytes pass through unchecked, apart from
+/// escapes and control characters.
+String?String string(this _Parser) mut {
+	this.at = this.at + 1;
+	out StringBuilder();
+	loop(this.text:byteCount()) {
+		if(this.text:byteCount() < this.at) {
+			abort String("expected `\"`");
+		}
+		b U8 = this.text:byteAt(this.at);
+		if(b == 34) {
+			this.at = this.at + 1;
+			return out:text();
+		}
+		if(b < 32) {
+			abort String("a control character in a string needs an escape");
+		}
+		escaped Bool = if(b == 92) {
+			this.at = this.at + 1;
+			piece String = this!escape() ? e { abort e; }
+			out!push(piece);
+		}
+		escaped:else() {
+			out!push(b);
+			this.at = this.at + 1;
+		}
+	}
+	abort String("expected `\"`");
+}
+
+/// Reads an escape after its backslash.
+String?String escape(this _Parser) mut {
+	at Int = String("\"\\\\/bfnrt"):indexOf(String(List([this:peek()])));
+	if(0 < at) {
+		this.at = this.at + 1;
+		return String(List([U8(34), U8(92), U8(47), U8(8), U8(12), U8(10), U8(13), U8(9)]):slice(at, Int(1)));
+	}
+	if(this:peek() ~= 117) {
+		abort String("no such escape");
+	}
+	this.at = this.at + 1;
+	code Int = this!hexDigits() ? e { abort e; }
+	// Two escapes, a high and a low surrogate, spell one code point past
+	// U+FFFF. A surrogate alone becomes U+FFFD.
+	after Int = this.at;
+	paired Bool = Bool(false);
+	if(55295 < code and code < 56320) {
+		paired = this!word("\\\\u");
+	}
+	if(paired) {
+		low Int = this!hexDigits() ? e { abort e; }
+		joined Bool = if(56319 < low and low < 57344) {
+			code = 65536 + (code - 55296) * 1024 + low - 56320;
+		}
+		joined:else() {
+			this.at = after;
+		}
+	}
+	return String.fromCodePoints(List([code]));
+}
+Int?String hexDigits(this _Parser) mut {
+	if(this.text:byteCount() < this.at + 3) {
+		abort String("expected four hexadecimal digits");
+	}
+	digits String = this.text:slice(this.at, Int(4));
+	value Int = digits:parseInt(16) ? e { abort String("expected four hexadecimal digits"); }
+	if(digits:startsWith("-")) {
+		abort String("expected four hexadecimal digits");
+	}
+	this.at = this.at + 4;
+	return value;
+}

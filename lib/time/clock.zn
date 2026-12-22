@@ -1,0 +1,13 @@
+package time;
+
+import core$;
+
+/// The system's clock with the date, which an entry point receives as a
+/// parameter, `clock WallClock`. It may jump when the system corrects it, so
+/// `core`'s `Clock` measures how long something takes.
+type WallClock = #extern{ cType = "zane_time_clock"; global = "zane_time_wall"; }
+
+/// The present moment.
+Instant now(this WallClock) => Instant.sinceEpoch(Duration.nanoseconds(Int(this:_now())));
+
+@primitives$I64 _now(this WallClock) foreign "zane_time_now";
