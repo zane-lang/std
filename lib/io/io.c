@@ -206,9 +206,14 @@ static zane_io_answer zio_stat(zane_bytes path, bool modified) {
 #else
 	struct timespec t = s.st_mtim;
 #endif
-	int64_t seconds = t.tv_sec, most = INT64_MAX / 1000000000;
-	if (seconds >= most || seconds <= -most) return (zane_io_answer){ZIO_FAILED, 0};
-	return (zane_io_answer){0, seconds * 1000000000 + t.tv_nsec};
+	/* Both parts take the same sign, so the product fits whenever the sum does. */
+	int64_t seconds = t.tv_sec, rest = t.tv_nsec, total;
+	if (seconds < 0) {
+		seconds++;
+		rest -= 1000000000;
+	}
+	if (__builtin_mul_overflow(seconds, INT64_C(1000000000), &total) || __builtin_add_overflow(total, rest, &total)) return (zane_io_answer){ZIO_FAILED, 0};
+	return (zane_io_answer){0, total};
 }
 #endif
 
