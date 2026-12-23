@@ -251,7 +251,8 @@ Bool all(this List[T Type], test [Bool|T]) {
 /// Stops the program unless `count` positions from `start` lie in a
 /// sequence of `size` elements (control-flow.md §5.2).
 Unit _guardRange(size Int, start Int, count Int) {
-	inside Bool = ~(count < 0) and ~(start < 1) and ~(size < start + count - 1);
+	// `start + count` could pass the largest `Int` and wrap around.
+	inside Bool = ~(count < 0) and ~(start < 1) and ~(size - count < start - 1);
 	if(~inside) {
 		nothing List[Int] = List(Int);
 		gone Int = nothing[Int(1)];
