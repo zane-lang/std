@@ -90,8 +90,8 @@ Unit main(console Console) {
 | `l!sort()` | sorts the elements in place, ascending, for lists of an `Ordered` type: numbers, `String`, and any type with a `<` |
 | `l!sortWith(before)` | sorts the elements in place by the lambda `before(a, b)`, which gives whether `a` goes before `b`; elements that go before neither way keep their order |
 | `l!sortBy(keys)` | for a `List[I32]` of positions in the list `keys`, of an `Ordered` type, counted from 1: sorts the positions by the key at each, ascending, keeping positions with equal keys in order |
-| `l:sameRange(start, other, otherStart, count)` | whether two ranges hold the same elements, for lists of an `Equal` type; today integers, `U8` or `Bool` |
-| `l:hashRange(start, count)` | a hash of a range, for lists of a `Key` type; today integers |
+| `l:sameRange(start, other, otherStart, count)` | whether two ranges hold equal elements, by the `==` of the element type, for lists of an `Equal` type |
+| `l:hashRange(start, count)` | a hash of a range, made from the `hash` of each element, for lists of a `Key` type; ranges that `sameRange` finds equal have the same hash |
 | `l:isEmpty()` | whether the list has no elements |
 | `l:first()`, `l:last()` | the first and the last element; on an empty list they stop the program |
 | `l!pop()` | takes out the last element and returns it |

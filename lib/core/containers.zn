@@ -264,15 +264,53 @@ Unit appendOwn(this List[T Type], start Int, count Int) mut {
 	this._value!appendOwn(start._value, count._value);
 	return Unit();
 }
-/// Whether `count` elements from `start` are the same as `count` of
-/// `other` from `otherStart`, as one comparison of their bytes. For lists
-/// of integers, bytes and truth values.
-Bool sameRange(this List[T Equal], start Int, other List[T], otherStart Int, count Int) =>
-	Bool(this._value:sameRange(start._value, other._value, otherStart._value, count._value));
-/// A hash of `count` elements from `start`, read a word at a time; equal
-/// ranges have equal hashes within one run of the program. For lists of integers.
-Int hashRange(this List[T Key], start Int, count Int) => Int(this._value:hashRange(start._value, count._value));
+/// Whether `count` elements from `start` equal the `count` elements of `other`
+/// from `otherStart`, each by the `==` of the element type (generics.md §8.6).
+Bool sameRange(this List[T Equal], start Int, other List[T], otherStart Int, count Int) {
+	_guardRange(this:size(), start, count);
+	_guardRange(other:size(), otherStart, count);
+	return this:_same(start, other, otherStart, count);
+}
+/// A hash of `count` elements from `start`, made from the `hash` of each. Equal
+/// ranges have equal hashes within one run of the program (generics.md §8.6).
+Int hashRange(this List[T Key], start Int, count Int) {
+	_guardRange(this:size(), start, count);
+	return this:_hashed(start, count);
+}
 
+// The overloads below for integers, bytes and truth values read the storage in
+// one pass. They are private, because a public overload beside the generic one
+// makes a call with a literal, such as `l:hashRange(1, 3)`, ambiguous: the
+// literal converts to `Int` for both (functions.md §5).
+Bool _same(this List[T Equal], start Int, other List[T], otherStart Int, count Int) {
+	loop(count) {
+		(i);
+		if(~(this[start + i - 1] == other[otherStart + i - 1])) {
+			return Bool(false);
+		}
+	}
+	return Bool(true);
+}
+Bool _same(this List[Int], start Int, other List[Int], otherStart Int, count Int) =>
+	Bool(this._value:sameRange(start._value, other._value, otherStart._value, count._value));
+Bool _same(this List[I32], start Int, other List[I32], otherStart Int, count Int) =>
+	Bool(this._value:sameRange(start._value, other._value, otherStart._value, count._value));
+Bool _same(this List[U8], start Int, other List[U8], otherStart Int, count Int) =>
+	Bool(this._value:sameRange(start._value, other._value, otherStart._value, count._value));
+Bool _same(this List[Bool], start Int, other List[Bool], otherStart Int, count Int) =>
+	Bool(this._value:sameRange(start._value, other._value, otherStart._value, count._value));
+
+Int _hashed(this List[T Key], start Int, count Int) {
+	hashed Int = count;
+	loop(count) {
+		(i);
+		hashed = hashed * Int(7046029254386353131) + this[start + i - 1]:hash();
+	}
+	return hashed;
+}
+Int _hashed(this List[Int], start Int, count Int) => Int(this._value:hashRange(start._value, count._value));
+Int _hashed(this List[I32], start Int, count Int) => Int(this._value:hashRange(start._value, count._value));
+Int _hashed(this List[U8], start Int, count Int) => Int(this._value:hashRange(start._value, count._value));
 
 // ListRef
 /// A list of values, of owners or of references, written `ListRef[Int]`,
