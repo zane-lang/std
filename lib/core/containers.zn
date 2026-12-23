@@ -279,7 +279,7 @@ Int hashRange(this List[T Key], start Int, count Int) {
 }
 
 // The overloads below for integers, bytes and truth values read the storage in
-// one pass. They are private, because a public overload beside the generic one
+// one pass. They are private, because a public overload beside the generic method
 // makes a call with a literal, such as `l:hashRange(1, 3)`, ambiguous: the
 // literal converts to `Int` for both (functions.md §5).
 Bool _same(this List[T Equal], start Int, other List[T], otherStart Int, count Int) {
