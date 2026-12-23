@@ -135,5 +135,5 @@ Int _rootSize(path String) {
 	}
 	return Int(0);
 }
-/// Whether the part is a name, unlike an empty part, `.` and `..`.
+/// Whether the part is neither empty nor `.` nor `..`.
 Bool _isName(part String) => ~(part:isEmpty() or part == "." or part == "..");
