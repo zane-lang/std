@@ -65,7 +65,11 @@ Int upTo(this Random, count Int) mut {
 /// A number from `least` through `most`, both included. The program stops when
 /// `most` is below `least`, or when the range holds more numbers than an `Int`
 /// counts.
-Int between(this Random, least Int, most Int) mut => least + this!upTo(most - least + 1) - 1;
+Int between(this Random, least Int, most Int) mut {
+	// The count of a reversed range can wrap to a number above 0.
+	_require(least <= most);
+	return least + this!upTo(most - least + 1) - 1;
+}
 
 /// A number from 0.0 up to but not including 1.0.
 Float float(this Random) mut => Float(shiftRightLogical(this!next(), Int(11))) / 9007199254740992.0;

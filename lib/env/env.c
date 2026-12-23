@@ -24,8 +24,9 @@ static zane_bytes env_text(const wchar_t *wide, size_t n) {
 
 /* The variable's value in memory of its own, or NULL when it is not set. */
 static wchar_t *env_find(zane_bytes name, size_t *length) {
-	if (name.size == 0 || name.size > 32767 || memchr(name.data, 0, name.size) || memchr(name.data, '=', name.size)) return NULL;
+	if (name.size == 0 || name.size > 3 * 32767 || memchr(name.data, 0, name.size) || memchr(name.data, '=', name.size)) return NULL;
 	int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, (const char *)name.data, (int)name.size, NULL, 0);
+	if (n > 32767) return NULL;
 	wchar_t *key = n > 0 ? calloc((size_t)n + 1, sizeof *key) : NULL;
 	/* No variable is longer than this. */
 	wchar_t *value = calloc(32768, sizeof *value);

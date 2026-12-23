@@ -40,9 +40,13 @@ Zane has 4 bytes
 | `s:hashBytes()` | a hash of the bytes, equal for equal strings within one run |
 
 A literal passed as an argument becomes a `String`, and so does a literal
-next to a `String` operand of `+` or `==`. In a literal, `\n`, `\t`, `\r`,
-`\0` and `\\` are escapes, `\"` is a double quote, and `\%name` inserts the
-value of the `String` symbol `name`.
+next to a `String` operand of `+` or `==`. In a literal, `\n`, `\t`, `\r` and
+`\0` are escapes, `\"` is a double quote, and `\%name` inserts the value of the
+`String` symbol `name`.
+
+`\\` is a backslash, but `String` reads the escapes after the literal has been
+read, so a backslash before `n`, `t`, `r`, `0` or another backslash is written
+as four: `"\\\\n"` holds a backslash and an `n`, and `"\\n"` a line feed.
 
 ## Working with text
 

@@ -227,7 +227,9 @@ String?Unit _withoutExponent(this String) {
 	halves Halves = this:toLower():splitOnce("e") ? e {
 		abort Unit();
 	}
-	number Float = halves.before:parseFloat() ? e {
+	// The point may still move a long mantissa back into a Float's range, so only
+	// its form counts here.
+	if(~_isDecimal(halves.before)) {
 		abort Unit();
 	}
 	power String = halves.after;
@@ -260,6 +262,36 @@ String?Unit _withoutExponent(this String) {
 	}
 	digits = digits:padEnd(point + 1, "0");
 	return sign + digits:slice(Int(1), point) + "." + digits:slice(point + 1, digits:byteCount() - point);
+}
+
+/// Whether the text is digits with an optional `-` before them, and an optional
+/// point between two of them.
+Bool _isDecimal(text String) {
+	first Int(1);
+	if(text:startsWith("-")) {
+		first = Int(2);
+	}
+	// The digits since the start or the point.
+	run Int(0);
+	pointed Bool(false);
+	loop(first, text:byteCount()) {
+		(i);
+		b U8 = text:byteAt(i);
+		point Bool = if(b == 46) {
+			if(pointed or run == 0) {
+				return Bool(false);
+			}
+			pointed = Bool(true);
+			run = Int(0);
+		}
+		point:else() {
+			if(b < 48 or 57 < b) {
+				return Bool(false);
+			}
+			run = run + 1;
+		}
+	}
+	return 0 < run;
 }
 
 /// The integer written in the text, held between `~limit` and `limit`.

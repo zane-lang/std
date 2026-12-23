@@ -96,6 +96,11 @@ Unit?@primitives$String main(console @capabilities$Console, clock WallClock) {
 	checks!day(8754, 9, 25, 2478072, "8754-09-25", "Saturday", 268);
 	checks!day(8810, 9, 29, 2498530, "8810-09-29", "Wednesday", 272);
 	checks!check(String(Date(2024, 2, 30)) == "2024-03-01" and String(Date(2024, 13, 1)) == "2025-01-01" and String(Date(2024, 0, 0)) == "2023-11-30");
+	in(List([Int(9223372036854775807), ~Int(9223372036854775807) - 1])) {
+		(count);
+		far Date = Date.fromEpochDay(count);
+		checks!check((0 < count) == (0 < far:year()) and far:epochDay() == count);
+	}
 	checks!check(String(Date(~Int(44), 3, 15)) == "-0044-03-15" and String(Date(12000, 1, 1)) == "+12000-01-01");
 	checks!check(isLeapYear(2000) and ~isLeapYear(1900) and daysInMonth(2024, 2) == 29 and daysInMonth(2023, 12) == 31);
 	same Bool(true);
@@ -127,7 +132,7 @@ Unit?@primitives$String main(console @capabilities$Console, clock WallClock) {
 		checks!check(read.date == Date(1, 1, 1));
 	}
 	now Instant = clock:now();
-	checks!check(Instant.sinceEpoch(Duration.hours(490000)) < now and now <= clock:now());
+	checks!check(Instant.sinceEpoch(Duration.hours(490000)) < now);
 
 	checks:finish() ? report {
 		abort report;

@@ -32,7 +32,8 @@ struct zane_io_file {
 	/* The standard streams are never closed, and errors go out at once. */
 	bool standard, unbuffered;
 	bool at_end;
-	/* The failure of the last read, and that of a write, which stays. */
+	/* The failure of the last read, and that of a write, which stays,
+	   except on the standard error. */
 	int32_t code, write_code;
 	/* The bytes read and not yet given out are data[start] up to data[end]. */
 	uint8_t *data;
@@ -127,7 +128,9 @@ static zane_io_answer zio_stat(zane_bytes path, bool modified) {
 	}
 	/* Windows counts steps of 100 ns from the start of 1601. */
 	int64_t ticks = (int64_t)(((uint64_t)d.ftLastWriteTime.dwHighDateTime << 32) | d.ftLastWriteTime.dwLowDateTime);
-	return (zane_io_answer){0, (ticks - INT64_C(116444736000000000)) * 100};
+	ticks -= INT64_C(116444736000000000);
+	if (ticks > INT64_MAX / 100 || ticks < INT64_MIN / 100) return (zane_io_answer){ZIO_FAILED, 0};
+	return (zane_io_answer){0, ticks * 100};
 }
 #else
 #include <unistd.h>
@@ -203,7 +206,9 @@ static zane_io_answer zio_stat(zane_bytes path, bool modified) {
 #else
 	struct timespec t = s.st_mtim;
 #endif
-	return (zane_io_answer){0, (int64_t)t.tv_sec * 1000000000 + t.tv_nsec};
+	int64_t seconds = t.tv_sec, most = INT64_MAX / 1000000000;
+	if (seconds >= most || seconds <= -most) return (zane_io_answer){ZIO_FAILED, 0};
+	return (zane_io_answer){0, seconds * 1000000000 + t.tv_nsec};
 }
 #endif
 
@@ -258,14 +263,18 @@ int32_t zane_io_flush(zane_io_file *file) {
 /* Forgets the bytes read ahead and moves the system's offset back over them. */
 static int32_t zio_drop(zane_io_file *file) {
 	size_t ahead = file->end - file->start;
+	/* A terminal cannot move back, and then keeps the bytes for the next read. */
+	if (ahead > 0 && zio_sys_seek(file->fd, -(int64_t)ahead, SEEK_CUR) < 0) return zio_code(errno);
 	file->start = file->end = 0;
 	file->at_end = false;
-	if (ahead > 0 && zio_sys_seek(file->fd, -(int64_t)ahead, SEEK_CUR) < 0) return zio_code(errno);
 	return 0;
 }
 
 int32_t zane_io_write(zane_io_file *file, zane_bytes data) {
 	if (file->fd < 0) return ZIO_FAILED;
+	/* Errors are shared by the whole program and hold nothing back, so one
+	   failed write does not stop the next. */
+	if (file->unbuffered) file->write_code = 0;
 	int32_t code = zio_drop(file);
 	if (code) return code;
 	if (data.size == 0 || file->write_code) return file->write_code;

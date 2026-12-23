@@ -31,9 +31,12 @@ Date(year Int, month Int, day Int) => Date.fromEpochDay(_daysTo(year, month) + d
 Date.fromEpochDay(count Int) {
 	// Years run from March here, so a leap day ends its year. 400 of them, an
 	// era, hold 146097 days.
-	shifted Int = count + 719468;
-	era Int = _floorDivide(shifted, Int(146097));
-	dayOfEra Int = shifted - era * 146097;
+	// The eras come off first, so that no count is too large to shift.
+	whole Int = _floorDivide(count, Int(146097));
+	shifted Int = count - whole * 146097 + 719468;
+	past Int = shifted / 146097;
+	era Int = whole + past;
+	dayOfEra Int = shifted - past * 146097;
 	yearOfEra Int = (dayOfEra - dayOfEra / 1460 + dayOfEra / 36524 - dayOfEra / 146096) / 365;
 	dayOfYear Int = dayOfEra - (365 * yearOfEra + yearOfEra / 4 - yearOfEra / 100);
 	shiftedMonth Int = (5 * dayOfYear + 2) / 153;

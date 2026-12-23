@@ -86,11 +86,11 @@ Bool take(this _Parser, byte U8) mut {
 }
 
 Json?String value(this _Parser, depth Int) mut {
-	if(500 < depth) {
-		abort String("nested too deep");
-	}
 	this!skipSpace();
 	b U8 = this:peek();
+	if(500 < depth and (b == 91 or b == 123)) {
+		abort String("nested too deep");
+	}
 	if(b == 34) {
 		text String = this!string() ? e { abort e; }
 		return Json.text(text);

@@ -137,7 +137,8 @@ Unit checkNumberText(this Checks) mut {
 	this!check((String("9223372036854775807"):parseInt(10) ?? Int(0)) == 9223372036854775807);
 	this!check((String("1e2"):parseFloat() ?? Float(0.0)) == 100.0 and (String("-1.5E-3"):parseFloat() ?? Float(0.0)) == ~Float(0.0015));
 	this!check((String("12.5e+1"):parseFloat() ?? Float(0.0)) == 125.0 and (String("1e-999999999999999999999"):parseFloat() ?? Float(1.0)) == 0.0);
-	in(List(["1e", "e5", "1e999", "1e+-2", "1e2.5", "1e5e5", "--1e5", "1e 2"], String)) {
+	this!check((("1" + String("0"):repeat(309) + "e-309"):parseFloat() ?? Float(0.0)) == 1.0);
+	in(List([".5e1", "5.e1", "1.2.3e5", "-e5", "+5e1", "1e", "e5", "1e999", "1e+-2", "1e2.5", "1e5e5", "--1e5", "1e 2"], String)) {
 		(text);
 		this!check((text:parseFloat() ?? ~Float(7.0)) == ~Float(7.0));
 	}

@@ -2,7 +2,6 @@ package test;
 
 import core$;
 import env$;
-import process$;
 
 /// Records the checks a test program runs. Each check prints `yes` or `no`
 /// as it runs. `finish` aborts when any check failed and lists the failed
@@ -60,16 +59,26 @@ Unit?@primitives$String finish(this Checks) {
 	return Unit();
 }
 
-Unit?@primitives$String main(console @capabilities$Console, environment Environment, processes Processes) {
+Unit?@primitives$String main(console @capabilities$Console, environment Environment, fs Filesystem, clock Clock) {
 	checks Checks(console);
 
 	checks!check(environment:has("PATH") and ~(environment:get("PATH") ?? String("")):isEmpty());
 	checks!check((environment:get("ZANE_NOT_SET") ?? String("none")) == "none" and ~environment:has("ZANE_NOT_SET"));
 	checks!check((environment:get("") ?? String("none")) == "none" and (environment:get("PATH=") ?? String("none")) == "none");
 	every Map[String, String] = environment:all();
-	checks!check((every:get("PATH") ?? String("-")) == (environment:get("PATH") ?? String("")));
-	pwd Result = processes!run("pwd", List(["-P"], String)) ?? Result(1, "", "");
-	checks!check((environment:currentDirectory() ?? String("")) + "\n" == pwd.output);
+	// Windows may spell the name `Path`, so each entry is looked up by its own.
+	same Bool = ~every:isEmpty();
+	in(every:keys()) {
+		(name);
+		if((every:get(name) ?? String("-")) ~= (environment:get(name) ?? String(""))) {
+			same = Bool(false);
+		}
+	}
+	checks!check(same);
+	file String = "zane-env-test-" + String(clock:monotonicNanoseconds());
+	fs!write(file, "here") ? e { abort @primitives$String.escaped("cannot write a file to test with"); }
+	checks!check((fs:read((environment:currentDirectory() ?? String("")) + "/" + file) ?? String("")) == "here");
+	fs!remove(file) ?? Unit();
 
 	checks:finish() ? report {
 		abort report;

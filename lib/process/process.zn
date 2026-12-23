@@ -39,9 +39,13 @@ Bool succeeded(this Result) => this.status == 0;
 /// Runs a program and waits for its end. A `program` without a `/` is searched
 /// on the system's path.
 ///
-/// Aborts only when the program does not start: `notFound` when it or the
-/// directory does not exist, `denied` when it may not run. A program that runs
-/// and fails gives its status. On Windows a `.bat` or `.cmd` file does not
+/// Aborts with `notFound` when the program or the directory does not exist and
+/// with `denied` when it may not run, and then it did not start. `failed` is
+/// any other reason, among them an output too large for the memory, so the
+/// program may have run. A program that runs and fails gives its status.
+///
+/// The end includes that of the output: a program that leaves another one
+/// running with its output still open is waited for until that one closes it. On Windows a `.bat` or `.cmd` file does not
 /// start, since its interpreter could take an argument for a command.
 Result?FileError run(this Processes, command Command) mut {
 	end String(List([U8(0)]));

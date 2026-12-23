@@ -49,8 +49,14 @@ not found
 | `result.output`, `result.errors` | all the program wrote to its standard output and standard error |
 | `result:succeeded()` | whether the status is 0 |
 
-`run` aborts with a [`FileError`](core/filesystem.md) only when the program
-does not start. A program that runs and fails gives its status.
+`run` aborts with a [`FileError`](core/filesystem.md): `notFound` or `denied`
+when the program did not start, and `failed` for any other reason. After
+`failed` the program may have run, for example when its output was too large for
+the memory. A program that runs and fails gives its status.
+
+`run` returns once the program has ended and its output is closed. A program
+that leaves another one running with that output open is waited for until the
+other closes it.
 
 No shell reads the arguments, so spaces and quotes in them are safe, and `*`
 or `|` have no meaning. On Windows, `run` refuses `.bat` and `.cmd` files,
