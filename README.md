@@ -41,7 +41,21 @@ another package, so the others add nothing to its size.
 The documentation pages for these packages are in [`docs/`](docs/README.md),
 and the Zane website publishes them as its Library section.
 
-## Using it
+## Starting a project
+
+These commands create a project that depends on `std`. The first holds a
+program in `bin/hello/`, and the second a library in `lib/geometry/` with a
+test package:
+
+```sh
+zane new https://github.com/zane-lang/std hello --template app
+zane new https://github.com/zane-lang/std geometry --template lib
+```
+
+`zane run` in `hello` prints `hello world`, and `zane test` in `geometry` runs
+the test. [`templates/`](templates/) holds the two templates.
+
+## Using it in an existing project
 
 Add it to a project with the [`zane`](https://github.com/zane-lang/zane)
 command. `std` publishes no prebuilt objects, so it is compiled from source:

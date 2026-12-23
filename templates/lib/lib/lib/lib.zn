@@ -1,0 +1,6 @@
+package lib;
+
+import std.core$;
+
+/// Every declaration is public unless its name starts with `_`.
+Int double(n Int) => n + n;
