@@ -183,3 +183,40 @@ Unit checkDurations(this Checks) mut {
 	this!check(String(Duration.nanoseconds(~Int(9223372036854775807) - 1)) == "-2562047h47m16.854775808s");
 	return Unit();
 }
+
+/// A point whose `==` and `hash` leave its label out.
+type Pin = struct {
+	x Int;
+	label String;
+}
+Pin(x Int, label String) => init{ x; label; }
+Bool ==(left Pin, right Pin) => left.x == right.x;
+Int hash(this Pin) => this.x:hash();
+
+Int hashAll(l List[T Key]) => l:hashRange(1, l:size());
+
+/// Comparing and hashing ranges of any element type.
+Unit checkRanges(this Checks) mut {
+	words List[String] = List(["a", "fig", "pear", "fig", "pear"], String);
+	this!check(words:sameRange(2, words, 4, 2) and ~words:sameRange(1, words, 4, 2));
+	this!check(words:hashRange(2, 2) == words:hashRange(4, 2) and ~(words:hashRange(1, 2) == words:hashRange(4, 2)));
+	// The order of the elements counts.
+	turned List[String] = List(["pear", "fig"], String);
+	this!check(~(turned:hashRange(1, 2) == words:hashRange(4, 2)) and ~turned:sameRange(1, words, 4, 2));
+	pins List[Pin] = List([Pin(1, "a"), Pin(2, "b"), Pin(1, "c"), Pin(2, "d")], Pin);
+	this!check(pins:sameRange(1, pins, 3, 2) and pins:hashRange(1, 2) == pins:hashRange(3, 2));
+	floats List[Float] = List([Float(0), ~Float(0), Float(0) / Float(0)]);
+	this!check(floats:sameRange(1, floats, 2, 1) and ~floats:sameRange(3, floats, 3, 1));
+	small List[I32] = List([I32(5), I32(6), I32(5), I32(6)]);
+	this!check(small:sameRange(1, small, 3, 2) and small:hashRange(1, 2) == small:hashRange(3, 2));
+	flags List[Bool] = List([Bool(true), Bool(false), Bool(true)]);
+	this!check(flags:sameRange(1, flags, 3, 1) and ~flags:sameRange(1, flags, 2, 1));
+	this!check(flags:hashRange(1, 1) == flags:hashRange(3, 1));
+	// An empty range, also one past the end of a list.
+	none List[String] = List(String);
+	this!check(none:sameRange(1, words, 6, 0) and none:hashRange(1, 0) == words:hashRange(6, 0));
+	// Generic code gives a list the hash that other code gives it.
+	ints List[Int] = List([1, 2, 3], Int);
+	this!check(hashAll(ints) == ints:hashRange(1, 3) and hashAll(words) == words:hashRange(1, 5));
+	return Unit();
+}
