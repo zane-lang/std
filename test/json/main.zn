@@ -116,7 +116,9 @@ Unit?@primitives$String main(console @capabilities$Console) {
 	checks!roundTrip("[", "line 1, column 2: expected a value");
 	checks!roundTrip(String("["):repeat(500) + String("]"):repeat(500), String("["):repeat(500) + String("]"):repeat(500));
 	checks!roundTrip(String("["):repeat(500) + "0" + String("]"):repeat(500), String("["):repeat(500) + "0" + String("]"):repeat(500));
+	checks!roundTrip(String("{\"a\":"):repeat(500) + "0" + String("}"):repeat(500), String("{\"a\":"):repeat(500) + "0" + String("}"):repeat(500));
 	checks!roundTrip(String("["):repeat(501), "line 1, column 501: nested too deep");
+	checks!roundTrip(String("{\"a\":"):repeat(500) + "[]", "line 1, column 2501: nested too deep");
 	checks!roundTrip(String("["):repeat(500) + "{}", "line 1, column 501: nested too deep");
 	// Built from bytes, so no literal's own escapes take part: the text `"\t\/\n"`.
 	escapes Json = parse(String(List([U8(34), U8(92), U8(116), U8(92), U8(47), U8(92), U8(110), U8(34)]))) ?? Json.null(Unit());
