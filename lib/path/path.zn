@@ -1,0 +1,139 @@
+package path;
+
+import core$;
+
+// Paths are strings with `/` between their parts on every system, as
+// `core`'s `Filesystem` takes them. These verbs read the text of a path alone
+// and never look at a file.
+
+/// Whether the path starts at a root: with `/`, with a Windows drive such as
+/// `C:/`, or with a Windows network share, `//server/share`.
+Bool isAbsolute(path String) => 0 < _rootSize(path);
+
+/// `child` inside `base`, normalized. An absolute `child` stands alone.
+String join(base String, child String) {
+	if(isAbsolute(child) or base:isEmpty()) {
+		return normalize(child);
+	}
+	// The base is normalized first, so that `/` and `a/b` never meet as `//a/b`,
+	// which would name a share.
+	return normalize(_below(normalize(base), child));
+}
+
+/// The shortest path that names the same place: without `.` parts, doubled or
+/// trailing `/`, and with each `..` applied to the part before it. A `..` at a
+/// root is dropped, one at the start of a relative path stays, and an empty
+/// path is `.`. The two `/` that start a network share, `//server/share`, stay on
+/// every system. A `..` after a symbolic link may name another place than the
+/// system gives it, since the text alone does not show the link.
+String normalize(path String) {
+	rootSize Int = _rootSize(path);
+	root String = path:slice(Int(1), rootSize);
+	kept List[String] = List(String);
+	in(path:slice(rootSize + 1, path:byteCount() - rootSize):split("/")) {
+		(part);
+		guard(part:isEmpty() or part == ".");
+		if(part == "..") {
+			back Bool = Bool(false);
+			if(~kept:isEmpty()) {
+				back = kept:last() ~= "..";
+			}
+			dropped Bool = if(back) {
+				gone String = kept!pop();
+			}
+			dropped!elif(rootSize == 0) {
+				kept!push(part);
+			}
+		}
+		if(part ~= "..") {
+			kept!push(part);
+		}
+	}
+	if(kept:isEmpty() and rootSize == 0) {
+		return String(".");
+	}
+	if(kept:isEmpty()) {
+		return root;
+	}
+	if(rootSize == 0) {
+		return kept:join("/");
+	}
+	return _below(root, kept:join("/"));
+}
+/// `rest` after `base`, with one `/` between them.
+String _below(base String, rest String) {
+	if(base:endsWith("/")) {
+		return base + rest;
+	}
+	return base + "/" + rest;
+}
+
+/// The path without its last part: `a/b` of `a/b/c`, `.` of a single part, and
+/// a root of itself.
+String parent(path String) {
+	clean String = normalize(path);
+	at Int = clean:lastIndexOf("/");
+	rootSize Int = _rootSize(clean);
+	if(at <= rootSize) {
+		if(rootSize == 0) {
+			return String(".");
+		}
+		return clean:slice(Int(1), rootSize);
+	}
+	return clean:slice(Int(1), at - 1);
+}
+
+/// The path's last part: `c.txt` of `a/b/c.txt`. A root has none, and gives an
+/// empty string.
+String name(path String) {
+	clean String = normalize(path);
+	at Int = clean:lastIndexOf("/");
+	if(at < _rootSize(clean)) {
+		at = _rootSize(clean);
+	}
+	return clean:slice(at + 1, clean:byteCount() - at);
+}
+
+/// The end of the last part from its last `.` on: `.gz` of `a.tar.gz`. It is
+/// empty for a part without a `.`, and for one whose only `.` comes first, such
+/// as `.profile`.
+String extension(path String) {
+	last String = name(path);
+	at Int = last:lastIndexOf(".");
+	if(at < 2 or last == "..") {
+		return String("");
+	}
+	return last:slice(at, last:byteCount() - at + 1);
+}
+
+/// The last part without its extension: `a.tar` of `a.tar.gz`.
+String stem(path String) {
+	last String = name(path);
+	return last:slice(Int(1), last:byteCount() - extension(last):byteCount());
+}
+
+/// The length of the root the path starts with, and 0 for a relative path. The
+/// root of a share ends before the `/` that follows it.
+Int _rootSize(path String) {
+	if(path:startsWith("//")) {
+		parts List[String] = path:slice(Int(3), path:byteCount() - 2):split("/");
+		if(1 < parts:size()) {
+			if(_isName(parts[1]) and _isName(parts[2])) {
+				return 3 + parts[1]:byteCount() + parts[2]:byteCount();
+			}
+		}
+	}
+	if(path:startsWith("/")) {
+		return Int(1);
+	}
+	if(path:byteCount() < 3) {
+		return Int(0);
+	}
+	letter U8 = path:slice(Int(1), Int(1)):toLower():byteAt(Int(1));
+	if(96 < letter and letter < 123 and path:slice(Int(2), Int(2)) == ":/") {
+		return Int(3);
+	}
+	return Int(0);
+}
+/// Whether the part is neither empty nor `.` nor `..`.
+Bool _isName(part String) => ~(part:isEmpty() or part == "." or part == "..");

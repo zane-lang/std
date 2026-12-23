@@ -1,0 +1,91 @@
+package process;
+
+import core$;
+
+/// The program's reach to run other programs, which an entry point receives as
+/// a parameter, `processes Processes`.
+type Processes = #extern{ cType = "zane_process_system"; global = "zane_process_all"; }
+
+/// A program to run, with its arguments, the text of its standard
+/// input, and the directory it runs in, where an empty one is this program's
+/// own. The fields may be assigned after it is made.
+///
+/// The program receives the arguments unchanged. No shell reads them, so spaces
+/// and quotes need no care, and `*` or `|` have no meaning.
+type Command = struct {
+	program String;
+	arguments List[String];
+	input String;
+	directory String;
+}
+Command(program String, arguments List[String]) => init{
+	program;
+	arguments;
+	input = String("");
+	directory = String("");
+}
+
+/// What a program that ended gave: its exit status, and all it wrote to its
+/// standard output and standard error. A status of 0 stands for success by
+/// custom. A program that a signal ended has 128 and the signal's number.
+type Result = struct {
+	status Int;
+	output String;
+	errors String;
+}
+Result(status Int, output String, errors String) => init{ status; output; errors; }
+Bool succeeded(this Result) => this.status == 0;
+
+/// Runs a program and waits for its end. A `program` without a `/` is searched
+/// on the system's path.
+///
+/// Aborts with `notFound` when the program or the directory does not exist and
+/// with `denied` when it may not run, and then it did not start. `failed` is
+/// any other reason, among them an output too large for the memory, so the
+/// program may have run. A program that runs and fails gives its status.
+///
+/// The end includes that of the output: a program that leaves another one
+/// running with its output still open is waited for until that one closes it. On Windows a `.bat` or `.cmd` file does not
+/// start, since its interpreter could take an argument for a command.
+Result?FileError run(this Processes, command Command) mut {
+	end String(List([U8(0)]));
+	words StringBuilder();
+	words!push(command.program + end);
+	in(command.arguments) {
+		(argument);
+		if(argument:contains(end)) {
+			abort FileError.failed;
+		}
+		words!push(argument + end);
+	}
+	if(command.program:isEmpty() or command.program:contains(end)) {
+		abort FileError.failed;
+	}
+	ended _Ended = this!_run(String(words), command.input, command.directory) ? e {
+		abort _error(Int(I32(this:_code())));
+	}
+	return Result(Int(ended:_status()), String(ended:_output()), String(ended:_errors()));
+}
+/// Runs `program` with `arguments`, no input, and this program's directory.
+Result?FileError run(this Processes, program String, arguments List[String]) mut {
+	return this!run(Command(program, arguments)) ? e { abort e; }
+}
+
+FileError _error(code Int) {
+	if(code == 1) {
+		return FileError.notFound;
+	}
+	if(code == 2) {
+		return FileError.denied;
+	}
+	return FileError.failed;
+}
+
+/// A program that ended, held by C.
+type _Ended = #handle{ cType = "zane_process_result"; free = "zane_process_free"; }
+
+^_Ended?@primitives$Unit _run(this Processes, words @primitives$String, input @primitives$String, directory @primitives$String) mut foreign "zane_process_run";
+@primitives$I32 _code(this Processes) foreign "zane_process_code";
+@primitives$I64 _status(this _Ended) foreign "zane_process_status";
+@primitives$String _output(this _Ended) foreign "zane_process_output";
+@primitives$String _errors(this _Ended) foreign "zane_process_errors";

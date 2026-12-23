@@ -1,0 +1,108 @@
+package test;
+
+import core$;
+import process$;
+
+/// Records the checks a test program runs. Each check prints `yes` or `no`
+/// as it runs. `finish` aborts when any check failed and lists the failed
+/// checks' numbers, so the program exits with a failing status and
+/// `zane test` fails.
+type Checks = #struct {
+	_console Console;
+	_count Int;
+	_failures Int;
+	_failed String;
+}
+
+/// Checks that print to `console`.
+Checks(console &@capabilities$Console) => init{
+	_console = Console(console);
+	_count = Int(0);
+	_failures = Int(0);
+	_failed = String("");
+}
+
+/// Records a check that passed and prints `yes`.
+Unit pass(this Checks) mut {
+	this._count = this._count + 1;
+	this._console!print("yes");
+	return Unit();
+}
+
+/// Records a check that failed and prints `report`.
+Unit fail(this Checks, report String) mut {
+	this._count = this._count + 1;
+	this._failures = this._failures + 1;
+	this._failed = this._failed + " " + String(this._count);
+	this._console!print(report);
+	return Unit();
+}
+
+/// Records a passed check when `ok` is true, and otherwise a failed check
+/// that prints `no`.
+Unit check(this Checks, ok Bool) mut {
+	ran Bool = if(ok) {
+		this!pass();
+	}
+	ran:else() {
+		this!fail("no");
+	}
+	return Unit();
+}
+
+/// Aborts when any check failed, with a message that counts the failed
+/// checks and lists their numbers.
+Unit?@primitives$String finish(this Checks) {
+	if(this._failures > 0) {
+		abort @primitives$String(String(this._failures) + " of " + String(this._count) + " checks failed:" + this._failed);
+	}
+	return Unit();
+}
+
+/// The error a command that does not start gives, or `started`.
+String failure(this Processes, command Command) mut {
+	ended Result = this!run(command) ? e {
+		return String(e);
+	}
+	return String("started");
+}
+
+Unit?@primitives$String main(console @capabilities$Console, processes Processes) {
+	checks Checks(console);
+
+	none List[String] = List(String);
+	plain Result = processes!run("printf", List(["%s|", "a b", "", "*", "\"q\"", "$HOME"], String)) ?? Result(99, "", "");
+	checks!check(plain:succeeded() and plain.output == "a b||*|\"q\"|$HOME|" and plain.errors == "");
+	failed Result = processes!run("sh", List(["-c", "echo out; echo err >&2; exit 3"], String)) ?? Result(99, "", "");
+	checks!check(failed.status == 3 and failed.output == "out\n" and failed.errors == "err\n");
+	killed Result = processes!run("sh", List(["-c", "kill -9 $$"], String)) ?? Result(99, "", "");
+	checks!check(killed.status == 137);
+
+	// More than a pipe holds, both ways and on both outputs at once.
+	large String = String("0123456789abcde\n"):repeat(100000);
+	echo Command = Command("sh", List(["-c", "tee /dev/stderr"], String));
+	echo.input = large;
+	echoed Result = processes!run(echo) ?? Result(99, "", "");
+	checks!check(echoed.output == large and echoed.errors == large);
+	// A program that ends without reading its input.
+	deaf Command = Command("true", none);
+	deaf.input = large;
+	unread Result = processes!run(deaf) ?? Result(99, "", "");
+	checks!check(unread.status == 0);
+
+	there Command = Command("pwd", none);
+	there.directory = String("/");
+	place Result = processes!run(there) ?? Result(99, "", "");
+	checks!check(place.output == "/\n");
+	there.directory = String("/no/such/place");
+	checks!check(processes!failure(there) == "not found");
+	checks!check(processes!failure(Command("zane-no-such-program", none)) == "not found");
+	checks!check(processes!failure(Command("/etc/passwd", none)) == "permission denied");
+	checks!check(processes!failure(Command("", none)) == "failed");
+	checks!check(processes!failure(Command("echo", List([String(List([U8(65), U8(0)]))]))) == "failed");
+
+	checks:finish() ? report {
+		abort report;
+	}
+	return Unit();
+}

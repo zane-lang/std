@@ -78,6 +78,9 @@ absolute, and uses `/` between its parts on every system. Every verb except
 | `notEmpty` | `not empty` | the directory still holds entries |
 | `failed` | `failed` | any other failure |
 
+These verbs hold a whole file in memory. [`io`](../io.md) reads and writes a
+file piece by piece, and gives its size and when it changed.
+
 Reading needs only a `Filesystem` the code can read; writing, removing,
 making and renaming are `mut` calls. A `comptime` call reads the files of
 the machine that builds the program, and one that can write a file is a

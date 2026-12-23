@@ -43,6 +43,7 @@ the clock never goes back
 |---|---|
 | `console Console`, a parameter of `main` | the program's console |
 | `console!print(text)` | writes `text` and a newline to standard output |
+| `console!write(text)` | writes `text` alone; on a terminal it shows once a newline follows |
 | `arguments Arguments`, a parameter of `main` | the program's arguments |
 | `arguments:arguments()` | the command-line arguments, without the program's name, as a `List[String]` |
 | `clock Clock`, a parameter of `main` | the program's monotonic clock |

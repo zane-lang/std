@@ -1,0 +1,98 @@
+package core;
+
+// Set
+/// A set of keys, each held once, in the order they were added until a removal
+/// moves the last key into the gap. A `Set` is a value, so a copy is a set of
+/// its own.
+type Set[K Key] = struct {
+	_keys Map[K, Unit];
+}
+/// An empty set of `K`: `Set(String)`.
+Set[K](K Key) => init{ _keys = Map(K, Unit); }
+/// A set of the keys of a list or a literal, each held once.
+Set[K](values List[K Key]) => init{ _keys = _keysOf(values); }
+Set[K](values @concepts$Array[K Key, n @concepts$Int]) => init{ _keys = _keysOf(List(values)); }
+Set[K](values @concepts$Array[K, n @concepts$Int], K Key) => init{ _keys = _keysOf(List(values, K)); }
+
+Map[K, Unit] _keysOf(values List[K Key]) {
+	keys Map[K, Unit] = Map(K, Unit);
+	in(values) {
+		(value);
+		keys!set(value, Unit());
+	}
+	return keys;
+}
+
+Int size(this Set[K Key]) => this._keys:size();
+Bool isEmpty(this Set[K Key]) => this._keys:isEmpty();
+Bool has(this Set[K Key], key K) => this._keys:has(key);
+/// Adds `key`; a key the set already holds changes nothing.
+Unit add(this Set[K Key], key K) mut {
+	this._keys!set(key, Unit());
+	return Unit();
+}
+/// Adds every key of `other`.
+Unit addAll(this Set[K Key], other Set[K]) mut {
+	loop(other:size()) {
+		(i);
+		this!add(other:keyAt(i));
+	}
+	return Unit();
+}
+/// Takes out `key`; a key the set lacks changes nothing.
+Unit remove(this Set[K Key], key K) mut {
+	this._keys!remove(key) ?? Unit();
+	return Unit();
+}
+Unit clear(this Set[K Key]) mut {
+	this._keys!clear();
+	return Unit();
+}
+
+/// The key at `position`, from 1 to `size`; one outside stops the program.
+K keyAt(this Set[K Key], position Int) => this._keys:keyAt(position);
+/// The keys as a list, in the set's order.
+List[K] keys(this Set[K Key]) => this._keys:keys();
+
+/// The keys of both sets, those of this set first.
+Set[K] union(this Set[K Key], other Set[K]) {
+	out Set[K] = this;
+	out!addAll(other);
+	return out;
+}
+/// The keys that both sets hold, in this set's order.
+Set[K] intersection(this Set[K Key], other Set[K]) => this:_kept(other, Bool(true));
+/// The keys of this set that `other` lacks, in this set's order.
+Set[K] difference(this Set[K Key], other Set[K]) => this:_kept(other, Bool(false));
+Set[K] _kept(this Set[K Key], other Set[K], shared Bool) {
+	out Set[K] = Set(K);
+	loop(this:size()) {
+		(i);
+		key K = this:keyAt(i);
+		if(other:has(key) == shared) {
+			out!add(key);
+		}
+	}
+	return out;
+}
+/// Whether `other` holds every key of this set.
+Bool isSubsetOf(this Set[K Key], other Set[K]) {
+	loop(this:size()) {
+		(i);
+		if(~other:has(this:keyAt(i))) {
+			return Bool(false);
+		}
+	}
+	return Bool(true);
+}
+/// Whether two sets hold the same keys, in any order.
+Bool ==(left Set[K Key], right Set[K]) => left:size() == right:size() and left:isSubsetOf(right);
+
+/// Runs the block once for each key, in the set's order, passing it the key.
+Unit in(values Set[K Key], body @concepts$Block[K]) {
+	loop(values:size()) {
+		(i);
+		@controlflow$run(values:keyAt(i), body);
+	}
+	return Unit();
+}

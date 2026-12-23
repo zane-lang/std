@@ -334,18 +334,24 @@ Int?Unit parseInt(this String) {
 }
 
 /// The number written in the text: an integer or a float literal with an
-/// optional `-`. Aborts when the text is not a number, or is a number too
-/// large for a `Float`.
+/// optional `-`, and an optional exponent such as `e2`, `E+2` or `e-2`, so it
+/// reads every finite number `String` writes. Aborts when the text is not a
+/// number, or is a number too large for a `Float`.
 Float?Unit parseFloat(this String) {
 	value @primitives$F64 = this._value:parseF64() ? e {
-		abort Unit();
+		plain String = this:_withoutExponent() ? ignored {
+			abort Unit();
+		}
+		resolve plain._value:parseF64() ? ignored {
+			abort Unit();
+		}
 	}
 	return Float(value);
 }
 
 /// Runs `parseFloat` on the `count` bytes starting at byte `start`, without
-/// copying those bytes out first. Bytes are counted from 1, as `byteAt`
-/// counts them.
+/// copying those bytes out first, and without reading an exponent. Bytes are
+/// counted from 1, as `byteAt` counts them.
 Float?Unit parseFloat(this String, start Int, count Int) {
 	value @primitives$F64 = this._value:parseF64At(start._value, count._value) ? e {
 		abort Unit();

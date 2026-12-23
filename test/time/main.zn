@@ -1,0 +1,141 @@
+package test;
+
+import core$;
+import time$;
+
+/// Records the checks a test program runs. Each check prints `yes` or `no`
+/// as it runs. `finish` aborts when any check failed and lists the failed
+/// checks' numbers, so the program exits with a failing status and
+/// `zane test` fails.
+type Checks = #struct {
+	_console Console;
+	_count Int;
+	_failures Int;
+	_failed String;
+}
+
+/// Checks that print to `console`.
+Checks(console &@capabilities$Console) => init{
+	_console = Console(console);
+	_count = Int(0);
+	_failures = Int(0);
+	_failed = String("");
+}
+
+/// Records a check that passed and prints `yes`.
+Unit pass(this Checks) mut {
+	this._count = this._count + 1;
+	this._console!print("yes");
+	return Unit();
+}
+
+/// Records a check that failed and prints `report`.
+Unit fail(this Checks, report String) mut {
+	this._count = this._count + 1;
+	this._failures = this._failures + 1;
+	this._failed = this._failed + " " + String(this._count);
+	this._console!print(report);
+	return Unit();
+}
+
+/// Records a passed check when `ok` is true, and otherwise a failed check
+/// that prints `no`.
+Unit check(this Checks, ok Bool) mut {
+	ran Bool = if(ok) {
+		this!pass();
+	}
+	ran:else() {
+		this!fail("no");
+	}
+	return Unit();
+}
+
+/// Aborts when any check failed, with a message that counts the failed
+/// checks and lists their numbers.
+Unit?@primitives$String finish(this Checks) {
+	if(this._failures > 0) {
+		abort @primitives$String(String(this._failures) + " of " + String(this._count) + " checks failed:" + this._failed);
+	}
+	return Unit();
+}
+
+/// Checks one day against the numbers Python's `datetime` gives.
+Unit day(this Checks, year Int, month Int, day Int, epochDay Int, text String, weekday String, ofYear Int) mut {
+	date Date = Date(year, month, day);
+	this!check(date:epochDay() == epochDay and String(date) == text and date:weekday():name() == weekday and date:dayOfYear() == ofYear);
+	this!check(date:year() == year and date:month() == month and date:day() == day and (parseDate(text) ?? Date(0, 1, 1)) == date);
+	return Unit();
+}
+
+Unit?@primitives$String main(console @capabilities$Console, clock WallClock) {
+	checks Checks(console);
+
+	checks!day(1543, 12, 28, ~Int(155598), "1543-12-28", "Tuesday", 362);
+	checks!day(6537, 7, 9, 1668252, "6537-07-09", "Tuesday", 190);
+	checks!day(9732, 8, 8, 2835232, "9732-08-08", "Friday", 221);
+	checks!day(9213, 11, 26, 2645781, "9213-11-26", "Tuesday", 330);
+	checks!day(8771, 11, 23, 2484340, "8771-11-23", "Tuesday", 327);
+	checks!day(725, 9, 12, ~Int(454473), "0725-09-12", "Saturday", 255);
+	checks!day(2930, 2, 12, 350675, "2930-02-12", "Sunday", 43);
+	checks!day(1355, 2, 18, ~Int(224576), "1355-02-18", "Tuesday", 49);
+	checks!day(5690, 5, 21, 1358843, "5690-05-21", "Sunday", 141);
+	checks!day(8739, 8, 8, 2472545, "8739-08-08", "Tuesday", 220);
+	checks!day(5162, 10, 14, 1166140, "5162-10-14", "Sunday", 287);
+	checks!day(5424, 2, 1, 1261578, "5424-02-01", "Sunday", 32);
+	checks!day(7483, 8, 24, 2013817, "7483-08-24", "Friday", 236);
+	checks!day(4360, 5, 10, 873059, "4360-05-10", "Tuesday", 131);
+	checks!day(9058, 5, 25, 2588983, "9058-05-25", "Tuesday", 145);
+	checks!day(2412, 1, 16, 161452, "2412-01-16", "Monday", 16);
+	checks!day(1078, 11, 6, ~Int(325487), "1078-11-06", "Wednesday", 310);
+	checks!day(5603, 5, 12, 1327057, "5603-05-12", "Monday", 132);
+	checks!day(326, 7, 14, ~Int(600265), "0326-07-14", "Wednesday", 195);
+	checks!day(9598, 8, 9, 2786290, "9598-08-09", "Sunday", 221);
+	checks!day(4477, 5, 31, 915814, "4477-05-31", "Monday", 151);
+	checks!day(4970, 9, 24, 1095994, "4970-09-24", "Monday", 267);
+	checks!day(6976, 8, 1, 1828617, "6976-08-01", "Thursday", 214);
+	checks!day(8754, 9, 25, 2478072, "8754-09-25", "Saturday", 268);
+	checks!day(8810, 9, 29, 2498530, "8810-09-29", "Wednesday", 272);
+	checks!check(String(Date(2024, 2, 30)) == "2024-03-01" and String(Date(2024, 13, 1)) == "2025-01-01" and String(Date(2024, 0, 0)) == "2023-11-30");
+	in(List([Int(9223372036854775807), ~Int(9223372036854775807) - 1])) {
+		(count);
+		far Date = Date.fromEpochDay(count);
+		checks!check((0 < count) == (0 < far:year()) and far:epochDay() == count);
+	}
+	checks!check(String(Date(~Int(44), 3, 15)) == "-0044-03-15" and String(Date(12000, 1, 1)) == "+12000-01-01");
+	checks!check(isLeapYear(2000) and ~isLeapYear(1900) and daysInMonth(2024, 2) == 29 and daysInMonth(2023, 12) == 31);
+	same Bool(true);
+	loop(~Int(800000), 800000) {
+		(n);
+		guard(n / 7 * 7 ~= n);
+		if(Date.fromEpochDay(n):epochDay() ~= n) {
+			same = Bool(false);
+		}
+	}
+	checks!check(same);
+	checks!check(Date(2024, 1, 31):addDays(30) == Date(2024, 3, 1) and Date(2024, 1, 1):daysUntil(Date(2023, 12, 31)) == ~Int(1));
+
+	moment Instant = Instant.sinceEpoch(Duration.nanoseconds(1766419509250000000));
+	checks!check(String(moment) == "2025-12-22T16:05:09.25Z" and String(moment:at(90)) == "2025-12-22T17:35:09.25+01:30");
+	checks!check(String(moment:at(~Int(1050))) == "2025-12-21T22:35:09.25-17:30");
+	checks!check(String(Instant.sinceEpoch(Duration.nanoseconds(~Int(1)))) == "1969-12-31T23:59:59.999999999Z");
+	checks!check(moment:at(90):instant() == moment and (moment + Duration.seconds(1)):since(moment) == Duration.seconds(1));
+	in(List(["2025-12-22T16:05:09Z", "2025-12-22T16:05:09.000000001-03:30", "1700-02-28T00:00:00.5Z"], String)) {
+		(text);
+		read DateTime = parseDateTime(text) ?? DateTime(Date(1, 1, 1), 0, 0, 0);
+		checks!check(String(read) == text and read:instant():at(read.offsetMinutes):instant() == read:instant());
+	}
+	spaced DateTime = parseDateTime("2025-12-22 16:05:09.1234567899+00:00") ?? DateTime(Date(1, 1, 1), 0, 0, 0);
+	checks!check(String(spaced) == "2025-12-22T16:05:09.123456789Z");
+	in(List(["", "2025-12-22", "2025-13-22T16:05:09Z", "2025-02-29T16:05:09Z", "2025-12-22T24:05:09Z", "2025-12-22T16:05:09", "2025-12-22T16:05:09.Z", "2025-12-22T16:05:09+0100", "2025-12-22T16:05:09Zx", "2025-12-22X16:05:09Z", "2025-12-22T16:05:09+25:00"], String)) {
+		(text);
+		read DateTime = parseDateTime(text) ?? DateTime(Date(1, 1, 1), 0, 0, 0);
+		checks!check(read.date == Date(1, 1, 1));
+	}
+	now Instant = clock:now();
+	checks!check(Instant.sinceEpoch(Duration.hours(490000)) < now);
+
+	checks:finish() ? report {
+		abort report;
+	}
+	return Unit();
+}

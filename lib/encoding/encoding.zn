@@ -1,0 +1,145 @@
+package encoding;
+
+import core$;
+import math$;
+
+// Hexadecimal
+/// Two lowercase base 16 digits for each byte.
+String toHex(bytes List[U8]) {
+	digits String("0123456789abcdef");
+	out List[U8] = List(U8);
+	in(bytes) {
+		(byte);
+		out!push(digits:byteAt(Int(byte) / 16 + 1));
+		out!push(digits:byteAt(bitAnd(Int(byte), Int(15)) + 1));
+	}
+	return String(out);
+}
+String toHex(text String) => toHex(text:bytes());
+
+/// The bytes that pairs of base 16 digits spell, of either case. Aborts when
+/// the text holds anything else, or an odd number of digits.
+List[U8]?Unit fromHex(text String) {
+	if(rem(text:byteCount(), Int(2)) ~= 0) {
+		abort Unit();
+	}
+	out List[U8] = List(U8);
+	loop(text:byteCount() / 2) {
+		(i);
+		high Int = _hexValue(text:byteAt(i * 2 - 1));
+		low Int = _hexValue(text:byteAt(i * 2));
+		if(high < 0 or low < 0) {
+			abort Unit();
+		}
+		out!push(U8.wrap(high * 16 + low));
+	}
+	return out;
+}
+/// The value of a base 16 digit, and -1 for any other byte.
+Int _hexValue(b U8) {
+	if(47 < b and b < 58) {
+		return Int(b) - 48;
+	}
+	if(64 < b and b < 71) {
+		return Int(b) - 55;
+	}
+	if(96 < b and b < 103) {
+		return Int(b) - 87;
+	}
+	return ~Int(1);
+}
+
+
+// Base64
+/// The Base64 text of the bytes (RFC 4648 §4), with `=` padding.
+String toBase64(bytes List[U8]) => _base64(bytes, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", Bool(true));
+String toBase64(text String) => toBase64(text:bytes());
+/// The Base64 text for URLs and file names (RFC 4648 §5): `-` and `_` in place
+/// of `+` and `/`, and no padding.
+String toBase64Url(bytes List[U8]) => _base64(bytes, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", Bool(false));
+String toBase64Url(text String) => toBase64Url(text:bytes());
+
+String _base64(bytes List[U8], alphabet String, padded Bool) {
+	out List[U8] = List(U8);
+	size Int = bytes:size();
+	loop((size + 2) / 3) {
+		(group);
+		start Int = group * 3 - 2;
+		bits Int(0);
+		loop(3) {
+			(i);
+			at Int = start + i - 1;
+			bits = bits * 256;
+			if(at <= size) {
+				bits = bits + Int(bytes[at]);
+			}
+		}
+		present Int = min(size - start + 1, Int(3)) + 1;
+		loop(4) {
+			(i);
+			shown Bool = if(i <= present) {
+				out!push(alphabet:byteAt(bitAnd(shiftRight(bits, 24 - i * 6), Int(63)) + 1));
+			}
+			shown!elif(padded) {
+				out!push(U8(61));
+			}
+		}
+	}
+	return String(out);
+}
+
+/// The bytes a Base64 text spells, in either alphabet, with its padding or
+/// without any. Aborts when the text holds anything else, line breaks
+/// included, when its length fits no bytes, or when bits past the last byte
+/// are set.
+List[U8]?Unit fromBase64(text String) {
+	size Int = text:byteCount();
+	loop(2) {
+		(i);
+		if(0 < size and rem(text:byteCount(), Int(4)) == 0) {
+			if(text:byteAt(size) == 61) {
+				size = size - 1;
+			}
+		}
+	}
+	out List[U8] = List(U8);
+	bits Int(0);
+	held Int(0);
+	loop(size) {
+		(i);
+		value Int = _base64Value(text:byteAt(i));
+		if(value < 0) {
+			abort Unit();
+		}
+		bits = bits * 64 + value;
+		held = held + 6;
+		if(7 < held) {
+			held = held - 8;
+			out!push(U8.wrap(shiftRight(bits, held)));
+			bits = bitAnd(bits, shiftLeft(Int(1), held) - 1);
+		}
+	}
+	if(held == 6 or bits ~= 0) {
+		abort Unit();
+	}
+	return out;
+}
+/// The value of a Base64 digit of either alphabet, and -1 for any other byte.
+Int _base64Value(b U8) {
+	if(64 < b and b < 91) {
+		return Int(b) - 65;
+	}
+	if(96 < b and b < 123) {
+		return Int(b) - 71;
+	}
+	if(47 < b and b < 58) {
+		return Int(b) + 4;
+	}
+	if(b == 43 or b == 45) {
+		return Int(62);
+	}
+	if(b == 47 or b == 95) {
+		return Int(63);
+	}
+	return ~Int(1);
+}

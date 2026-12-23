@@ -1,0 +1,320 @@
+package core;
+
+// Numbers as text
+/// The number with exactly `decimals` digits after the point, and without a
+/// point when `decimals` is below 1. The digits come from the exact value of
+/// the `Float`, and an exact tie rounds to the even digit, as C's `printf`
+/// rounds it: `Float(2.5):fixed(0)` is `2`. An infinity and a NaN keep the text
+/// `String` gives.
+String fixed(this Float, decimals Int) {
+	if(this ~= this or this == this * 2.0 and this ~= 0.0) {
+		return String(this);
+	}
+	// |this| = whole / 2^halvings * 2^doublings, with a whole number below 2^53.
+	value Float = Float(@math$abs(this._value));
+	halvings Int(0);
+	doublings Int(0);
+	loop(1100) {
+		(i);
+		guard(Float(@math$trunc(value._value)) == value);
+		value = value * 2.0;
+		halvings = halvings + 1;
+	}
+	loop(1100) {
+		(i);
+		guard(value < 9007199254740992.0);
+		value = value / 2.0;
+		doublings = doublings + 1;
+	}
+	// 1 / 2^h is 5^h / 10^h, so the digits of whole * 5^h are the exact
+	// decimal digits, with h of them after the point.
+	number _Digits(Int.truncate(value));
+	number!scale(Int(2), doublings);
+	number!scale(Int(5), halvings);
+	places Int = decimals;
+	if(places < 0) {
+		places = Int(0);
+	}
+	digits String = number:text();
+	digits = digits:padStart(halvings + 1, "0");
+	point Int = digits:byteCount() - halvings;
+	shown String("");
+	if(halvings <= places) {
+		shown = digits + String("0"):repeat(places - halvings);
+	}
+	if(places < halvings) {
+		kept Int = point + places;
+		shown = digits:slice(Int(1), kept);
+		if(_roundsUp(digits, kept)) {
+			shown = _increased(shown);
+		}
+	}
+	sign String("");
+	if(this < 0.0 or this == 0.0 and 1.0 / this < 0.0) {
+		sign = String("-");
+	}
+	if(places == 0) {
+		return sign + shown;
+	}
+	wholes Int = shown:byteCount() - places;
+	return sign + shown:slice(Int(1), wholes) + "." + shown:slice(wholes + 1, places);
+}
+String fixed(this F32, decimals Int) => Float(this):fixed(decimals);
+
+/// Whether the digits after the first `kept` round the last kept digit up.
+Bool _roundsUp(digits String, kept Int) {
+	next U8 = digits:byteAt(kept + 1);
+	if(next ~= 53) {
+		return 53 < next;
+	}
+	loop(kept + 2, digits:byteCount()) {
+		(i);
+		if(digits:byteAt(i) ~= 48) {
+			return Bool(true);
+		}
+	}
+	last Int = Int(digits:byteAt(kept));
+	return last / 2 * 2 ~= last;
+}
+
+/// The decimal number `digits` plus one.
+String _increased(digits String) {
+	out List[U8] = digits:bytes();
+	loop(out:size()) {
+		(i);
+		at Int = out:size() - i + 1;
+		if(out[at] ~= 57) {
+			out[at] = U8.wrap(Int(out[at]) + 1);
+			return String(out);
+		}
+		out[at] = U8(48);
+	}
+	return "1" + String(out);
+}
+
+/// A whole number of any size, in groups of nine digits, the lowest first.
+type _Digits = struct {
+	_groups List[Int];
+}
+_Digits(value Int) => init{
+	_groups = List([value - value / 1000000000 * 1000000000, value / 1000000000], Int);
+}
+/// Multiplies by `factor` `times` times.
+Unit scale(this _Digits, factor Int, times Int) mut {
+	loop(times) {
+		(i);
+		carry Int(0);
+		loop(this._groups:size()) {
+			(g);
+			product Int = this._groups[g] * factor + carry;
+			carry = product / 1000000000;
+			this._groups[g] = product - carry * 1000000000;
+		}
+		if(0 < carry) {
+			this._groups!push(carry);
+		}
+	}
+	return Unit();
+}
+/// The digits, without zeros at the start except for zero itself.
+String text(this _Digits) {
+	out StringBuilder();
+	loop(this._groups:size()) {
+		(i);
+		group Int = this._groups[this._groups:size() - i + 1];
+		guard(out:isEmpty() and group == 0);
+		first Bool = if(out:isEmpty()) {
+			out!push(String(group));
+		}
+		first:else() {
+			out!push(String(group):padStart(Int(9), "0"));
+		}
+	}
+	if(out:isEmpty()) {
+		return String("0");
+	}
+	return String(out);
+}
+
+/// The number in base `base`, from 2 to 36, with lowercase letters for the
+/// digits past `9`, no leading zeros, and a `-` before a negative number.
+/// Another base stops the program.
+String inBase(this Int, base Int) {
+	_guardRange(Int(36), base, Int(1));
+	_guardRange(Int(36), base - 1, Int(1));
+	if(this == 0) {
+		return String("0");
+	}
+	// Digits come from a negative number, so the least Int has one too.
+	rest Int = this;
+	if(0 < rest) {
+		rest = ~rest;
+	}
+	digits List[U8] = List(U8);
+	loop(64) {
+		(i);
+		guard(rest == 0);
+		digit Int = ~(rest - rest / base * base);
+		rest = rest / base;
+		byte Int = digit + 48;
+		if(9 < digit) {
+			byte = digit + 87;
+		}
+		digits!push(U8.wrap(byte));
+	}
+	if(this < 0) {
+		digits!push(U8(45));
+	}
+	return String(digits:reversed());
+}
+
+/// Reads an integer in base `base`, from 2 to 36, with an optional `-` first
+/// and letters of either case past `9`. Aborts when the text is not such a
+/// number, or is one an `Int` cannot hold. Another base stops the program.
+Int?Unit parseInt(this String, base Int) {
+	_guardRange(Int(36), base, Int(1));
+	_guardRange(Int(36), base - 1, Int(1));
+	size Int = this:byteCount();
+	first Int(1);
+	negative Bool = this:startsWith("-");
+	if(negative) {
+		first = Int(2);
+	}
+	if(size < first) {
+		abort Unit();
+	}
+	// The value builds up below zero, where Int reaches one further.
+	least Int = ~Int(9223372036854775807) - 1;
+	value Int(0);
+	loop(first, size) {
+		(i);
+		digit Int = _digitValue(this:byteAt(i));
+		if(base <= digit or value < least / base) {
+			abort Unit();
+		}
+		value = value * base;
+		if(value < least + digit) {
+			abort Unit();
+		}
+		value = value - digit;
+	}
+	if(negative) {
+		return value;
+	}
+	if(value == least) {
+		abort Unit();
+	}
+	return ~value;
+}
+/// The value of a digit or a letter, and 36 for any other byte.
+Int _digitValue(b U8) {
+	if(47 < b and b < 58) {
+		return Int(b) - 48;
+	}
+	if(64 < b and b < 91) {
+		return Int(b) - 55;
+	}
+	if(96 < b and b < 123) {
+		return Int(b) - 87;
+	}
+	return Int(36);
+}
+
+/// The number written in the text with its exponent applied by moving the
+/// point: `1.5e2` gives `150.0`. Aborts when the text holds no exponent or is
+/// malformed.
+String?Unit _withoutExponent(this String) {
+	halves Halves = this:toLower():splitOnce("e") ? e {
+		abort Unit();
+	}
+	// The point may still move a long mantissa back into a Float's range, so only
+	// its form counts here.
+	if(~_isDecimal(halves.before)) {
+		abort Unit();
+	}
+	power String = halves.after;
+	if(power:startsWith("+")) {
+		power = power:slice(Int(2), power:byteCount() - 1);
+		if(power:startsWith("-")) {
+			abort Unit();
+		}
+	}
+	sign String("");
+	digits String = halves.before;
+	if(digits:startsWith("-")) {
+		sign = String("-");
+		digits = digits:slice(Int(2), digits:byteCount() - 1);
+	}
+	point Int = digits:indexOf(".") - 1;
+	if(point < 0) {
+		point = digits:byteCount();
+	}
+	digits = digits:replace(".", "");
+	// No Float reaches past these powers, whatever its digits.
+	limit Int = digits:byteCount() + 400;
+	shift Int = power:_exponentWithin(limit) ? e {
+		abort Unit();
+	}
+	point = point + shift;
+	if(point < 1) {
+		digits = String("0"):repeat(1 - point) + digits;
+		point = Int(1);
+	}
+	digits = digits:padEnd(point + 1, "0");
+	return sign + digits:slice(Int(1), point) + "." + digits:slice(point + 1, digits:byteCount() - point);
+}
+
+/// Whether the text is digits with an optional `-` before them, and an optional
+/// point between two of them.
+Bool _isDecimal(text String) {
+	first Int(1);
+	if(text:startsWith("-")) {
+		first = Int(2);
+	}
+	// The digits since the start or the point.
+	run Int(0);
+	pointed Bool(false);
+	loop(first, text:byteCount()) {
+		(i);
+		b U8 = text:byteAt(i);
+		point Bool = if(b == 46) {
+			if(pointed or run == 0) {
+				return Bool(false);
+			}
+			pointed = Bool(true);
+			run = Int(0);
+		}
+		point:else() {
+			if(b < 48 or 57 < b) {
+				return Bool(false);
+			}
+			run = run + 1;
+		}
+	}
+	return 0 < run;
+}
+
+/// The integer written in the text, held between `~limit` and `limit`.
+Int?Unit _exponentWithin(this String, limit Int) {
+	negative Bool = this:startsWith("-");
+	first Int(1);
+	if(negative) {
+		first = Int(2);
+	}
+	if(this:byteCount() < first) {
+		abort Unit();
+	}
+	value Int(0);
+	loop(first, this:byteCount()) {
+		(i);
+		digit Int = _digitValue(this:byteAt(i));
+		if(9 < digit) {
+			abort Unit();
+		}
+		value = _smaller(value * 10 + digit, limit);
+	}
+	if(negative) {
+		return ~value;
+	}
+	return value;
+}

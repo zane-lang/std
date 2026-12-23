@@ -1,0 +1,186 @@
+package time;
+
+import core$;
+
+// Instants
+/// A moment, a whole number of nanoseconds after the start of 1970 in UTC. It
+/// reaches from the year 1677 to the year 2262. As the system's clock does, it
+/// leaves out leap seconds.
+type Instant = struct {
+	_nanoseconds Int;
+}
+/// The moment `span` after the start of 1970 in UTC, or before it when `span`
+/// is negative.
+Instant.sinceEpoch(span Duration) => init{ _nanoseconds = span:nanoseconds(); }
+/// The time from the start of 1970 in UTC to this moment.
+Duration sinceEpoch(this Instant) => Duration.nanoseconds(this._nanoseconds);
+
+Instant +(left Instant, right Duration) => Instant.sinceEpoch(left:sinceEpoch() + right);
+/// The time from `earlier` to this moment.
+Duration since(this Instant, earlier Instant) => this:sinceEpoch() - earlier:sinceEpoch();
+Bool ==(left Instant, right Instant) => left._nanoseconds == right._nanoseconds;
+Bool <(left Instant, right Instant) => left._nanoseconds < right._nanoseconds;
+Int hash(this Instant) => this._nanoseconds:hash();
+
+/// The date and time of day at this moment in UTC, or at an offset east of it
+/// in whole minutes: `120` for `+02:00`.
+DateTime utc(this Instant) => this:at(Int(0));
+DateTime at(this Instant, offsetMinutes Int) {
+	perSecond Int = Int(1000000000);
+	seconds Int = _floorDivide(this._nanoseconds, perSecond);
+	nanosecond Int = this._nanoseconds - seconds * perSecond;
+	seconds = seconds + offsetMinutes * 60;
+	day Int = _floorDivide(seconds, Int(86400));
+	rest Int = seconds - day * 86400;
+	return DateTime(Date.fromEpochDay(day), rest / 3600, rest / 60 - rest / 3600 * 60, rest - rest / 60 * 60, nanosecond, offsetMinutes);
+}
+/// The moment in ISO 8601 form in UTC, `2026-12-22T16:05:09Z`.
+String(moment Instant) => String(moment:utc());
+
+
+// Dates with a time of day
+/// A date and a time of day, at an offset from UTC in whole minutes. Its
+/// fields may be read and assigned one at a time.
+type DateTime = struct {
+	date Date;
+	hour Int;
+	minute Int;
+	second Int;
+	nanosecond Int;
+	offsetMinutes Int;
+}
+DateTime(date Date, hour Int, minute Int, second Int, nanosecond Int, offsetMinutes Int) => init{
+	date;
+	hour;
+	minute;
+	second;
+	nanosecond;
+	offsetMinutes;
+}
+/// A date and a time of day in UTC, to the second.
+DateTime(date Date, hour Int, minute Int, second Int) => DateTime(date, hour, minute, second, Int(0), Int(0));
+
+/// The moment this names. Numbers past the end of their unit carry over, so
+/// the hour 24 is midnight of the next day.
+Instant instant(this DateTime) {
+	minutes Int = this.date:epochDay() * 1440 + this.hour * 60 + this.minute - this.offsetMinutes;
+	return Instant.sinceEpoch(Duration.minutes(minutes) + Duration.seconds(this.second) + Duration.nanoseconds(this.nanosecond));
+}
+
+/// The date and time in ISO 8601 form, as RFC 3339 writes it:
+/// `2026-12-22T16:05:09.25+01:00`, with `Z` for UTC and only the digits of the
+/// fraction the time needs.
+String(moment DateTime) {
+	out String = String(moment.date) + "T" + _twoDigits(moment.hour) + ":" + _twoDigits(moment.minute) + ":" + _twoDigits(moment.second);
+	if(moment.nanosecond ~= 0) {
+		fraction String = String(moment.nanosecond):padStart(9, "0");
+		last Int = fraction:byteCount();
+		loop(fraction:byteCount()) {
+			(i);
+			if(last == fraction:byteCount() - i + 1) {
+				if(fraction:byteAt(last) == 48) {
+					last = last - 1;
+				}
+			}
+		}
+		out = out + "." + fraction:slice(Int(1), last);
+	}
+	if(moment.offsetMinutes == 0) {
+		return out + "Z";
+	}
+	sign String("+");
+	offset Int = moment.offsetMinutes;
+	if(offset < 0) {
+		sign = String("-");
+		offset = ~offset;
+	}
+	return out + sign + _twoDigits(offset / 60) + ":" + _twoDigits(offset - offset / 60 * 60);
+}
+
+/// Reads a date in the form `2026-12-22`. Aborts when the text has another
+/// form or names no day of the calendar.
+Date?Unit parseDate(text String) {
+	if(text:byteCount() ~= 10) {
+		abort Unit();
+	}
+	year Int = _digits(text, Int(1), Int(4)) ? e { abort Unit(); }
+	month Int = _digits(text, Int(6), Int(2)) ? e { abort Unit(); }
+	day Int = _digits(text, Int(9), Int(2)) ? e { abort Unit(); }
+	dashes Bool = text:byteAt(Int(5)) == 45 and text:byteAt(Int(8)) == 45;
+	if(~dashes or month < 1 or 12 < month or day < 1) {
+		abort Unit();
+	}
+	if(daysInMonth(year, month) < day) {
+		abort Unit();
+	}
+	return Date(year, month, day);
+}
+
+/// Reads a date and time in the form `2026-12-22T16:05:09.25+01:00`, as
+/// RFC 3339 gives it. The fraction may be left out, `Z` may stand for the
+/// offset, and a space for the `T`. Digits past the ninth of the fraction are
+/// dropped. Aborts when the text has another form or names no real time.
+DateTime?Unit parseDateTime(text String) {
+	size Int = text:byteCount();
+	if(size < 20) {
+		abort Unit();
+	}
+	date Date = parseDate(text:slice(Int(1), Int(10))) ? e { abort Unit(); }
+	hour Int = _digits(text, Int(12), Int(2)) ? e { abort Unit(); }
+	minute Int = _digits(text, Int(15), Int(2)) ? e { abort Unit(); }
+	second Int = _digits(text, Int(18), Int(2)) ? e { abort Unit(); }
+	between U8 = text:byteAt(Int(11));
+	marks Bool = (between == 84 or between == 32) and text:byteAt(Int(14)) == 58 and text:byteAt(Int(17)) == 58;
+	if(~marks or 23 < hour or 59 < minute or 59 < second) {
+		abort Unit();
+	}
+	next Int(20);
+	nanosecond Int(0);
+	if(text:byteAt(next) == 46) {
+		count Int(0);
+		loop(21, size) {
+			(i);
+			if(count == i - 21 and 47 < text:byteAt(i) and text:byteAt(i) < 58) {
+				count = count + 1;
+			}
+		}
+		if(count == 0) {
+			abort Unit();
+		}
+		kept String = text:slice(Int(21), count):padEnd(9, "0"):slice(Int(1), Int(9));
+		nanosecond = kept:parseInt(10) ? e { abort Unit(); }
+		next = 21 + count;
+	}
+	zone String = text:slice(next, size - next + 1);
+	if(zone == "Z") {
+		return DateTime(date, hour, minute, second, nanosecond, Int(0));
+	}
+	if(zone:byteCount() ~= 6) {
+		abort Unit();
+	}
+	offsetHours Int = _digits(zone, Int(2), Int(2)) ? e { abort Unit(); }
+	offsetMinutes Int = _digits(zone, Int(5), Int(2)) ? e { abort Unit(); }
+	signed Bool = zone:startsWith("+") or zone:startsWith("-");
+	if(~signed or zone:byteAt(Int(4)) ~= 58 or 23 < offsetHours or 59 < offsetMinutes) {
+		abort Unit();
+	}
+	offset Int = offsetHours * 60 + offsetMinutes;
+	if(zone:startsWith("-")) {
+		offset = ~offset;
+	}
+	return DateTime(date, hour, minute, second, nanosecond, offset);
+}
+
+/// The number that `count` digits from position `start` spell.
+Int?Unit _digits(text String, start Int, count Int) {
+	value Int(0);
+	loop(start, start + count - 1) {
+		(i);
+		b U8 = text:byteAt(i);
+		if(b < 48 or 57 < b) {
+			abort Unit();
+		}
+		value = value * 10 + Int(b) - 48;
+	}
+	return value;
+}

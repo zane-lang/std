@@ -1,0 +1,35 @@
+package core;
+
+// StringBuilder
+/// Text built up in place. Appending to a `String` with `+` copies the whole
+/// string each time; a builder keeps room at its end, so building a text takes
+/// time in proportion to its length.
+type StringBuilder = struct {
+	_bytes List[U8];
+}
+StringBuilder() => init{ _bytes = List(U8); }
+
+/// Adds the bytes of `text` at the end.
+Unit push(this StringBuilder, text String) mut {
+	this._bytes!appendRange(text:bytes(), Int(1), text:byteCount());
+	return Unit();
+}
+/// Adds one byte at the end.
+Unit push(this StringBuilder, byte U8) mut {
+	this._bytes!push(byte);
+	return Unit();
+}
+/// Adds a newline at the end.
+Unit pushLine(this StringBuilder, text String) mut {
+	this!push(text);
+	this._bytes!push(U8(10));
+	return Unit();
+}
+Int byteCount(this StringBuilder) => this._bytes:size();
+Bool isEmpty(this StringBuilder) => this._bytes:isEmpty();
+Unit clear(this StringBuilder) mut {
+	this._bytes!clear();
+	return Unit();
+}
+/// The text built so far.
+String(builder StringBuilder) => String(builder._bytes);

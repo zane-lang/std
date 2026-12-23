@@ -1,0 +1,185 @@
+package test;
+
+import core$;
+
+/// A struct ordered by its count alone, to show which elements keep their
+/// order.
+type Word = struct {
+	text String;
+	count Int;
+}
+Word(text String, count Int) => init{ text; count; }
+Bool <(left Word, right Word) => left.count < right.count;
+
+String textOf(words List[Word]) => words:map(String(w Word) => w.text):join("");
+
+/// Sorting any ordered type, and by a comparison.
+Unit checkSorting(this Checks) mut {
+	names List[String] = List(["pear", "fig", "apple", "", "fig"], String);
+	names!sort();
+	this!check(names:join(",") == ",apple,fig,fig,pear");
+	floats List[Float] = List([Float(2.5), ~Float(1.0), Float(0.25)]);
+	floats!sort();
+	this!check(floats[1] == ~Float(1.0) and floats[2] == 0.25 and floats[3] == 2.5);
+	words List[Word] = List([Word("a", 2), Word("b", 1), Word("c", 2), Word("d", 1), Word("e", 0)], Word);
+	words!sort();
+	this!check(textOf(words) == "ebdac");
+	words!sortWith(Bool(l Word, r Word) => r.count < l.count);
+	this!check(textOf(words) == "acbde");
+	none List[String] = List(String);
+	none!sort();
+	one List[String] = List(["x"], String);
+	one!sort();
+	this!check(none:isEmpty() and one:join("") == "x");
+	// Every length up to 70, against the integer sort.
+	same Bool(true);
+	x Int(7);
+	loop(70) {
+		(n);
+		mine List[Int] = List(Int);
+		loop(n) {
+			(i);
+			x = x * 1103515245 + 12345;
+			v Int = x / 1048576;
+			mine!push(v - v / 40 * 40);
+		}
+		reference List[Int] = mine;
+		mine!sortWith(Bool(l Int, r Int) => l < r);
+		reference!sort();
+		loop(n) {
+			(i);
+			if(mine[i] ~= reference[i]) {
+				same = Bool(false);
+			}
+		}
+	}
+	this!check(same);
+	order List[I32] = List([1, 2, 3, 4], I32);
+	order!sortBy(List(["b", "c", "a", "b"], String));
+	this!check(order:map(String(i I32) => String(i)):join("") == "3142");
+	return Unit();
+}
+
+Unit checkSets(this Checks) mut {
+	s Set[String] = Set(String);
+	s!add("a");
+	s!add("b");
+	s!add("a");
+	this!check(s:size() == 2 and s:has("a") and ~s:has("c"));
+	s!remove("a");
+	s!remove("zzz");
+	this!check(s:size() == 1 and ~s:has("a") and s:keyAt(1) == "b");
+	small Set[Int] = Set([1, 2, 3, 2], Int);
+	other Set[Int] = Set([Int(3), Int(4)]);
+	this!check(small:size() == 3 and small:union(other):size() == 4);
+	this!check(small:intersection(other) == Set([3], Int) and small:difference(other) == Set([2, 1], Int));
+	this!check(Set([1], Int):isSubsetOf(small) and ~other:isSubsetOf(small) and small ~= other);
+	sum Int(0);
+	in(small) {
+		(k);
+		sum = sum + k;
+	}
+	this!check(sum == 6 and small:keys():size() == 3);
+	small!clear();
+	this!check(small:isEmpty());
+	return Unit();
+}
+
+Unit checkOptionals(this Checks) mut {
+	some Optional[Int] = Optional.some(Int(4));
+	none Optional[Int] = Optional(Int);
+	this!check(some:isSome() and none:isNone() and some:getOr(1) == 4 and none:getOr(1) == 1);
+	this!check((some:get() ?? Int(0)) == 4 and (none:get() ?? Int(9)) == 9);
+	this!check(some == Optional.some(Int(4)) and some ~= none and none == Optional(Int));
+	this!check(some ~= Optional.some(Int(5)));
+	return Unit();
+}
+
+Unit checkText(this Checks) mut {
+	b StringBuilder();
+	this!check(b:isEmpty() and String(b) == "");
+	b!push("ab");
+	b!push(U8(99));
+	b!pushLine("d");
+	this!check(String(b) == "abcd\n" and b:byteCount() == 5);
+	b!clear();
+	this!check(b:isEmpty());
+
+	this!check(String(" \ta b\n "):trimStart() == "a b\n " and String(" a b\n "):trimEnd() == " a b");
+	this!check(String(" \n"):trimStart() == "" and String(" \n"):trimEnd() == "" and String(" x "):trim() == "x");
+	this!check(String("abcabc"):lastIndexOf("bc") == 5 and String("abc"):lastIndexOf("x") == 0);
+	this!check(String("ab"):lastIndexOf("abc") == 0);
+	this!check(String("7"):padStart(3, "0") == "007" and String("7"):padEnd(4, "ab") == "7aba");
+	this!check(String("long"):padStart(2, "0") == "long" and String("x"):padStart(3, "") == "x");
+	cut Halves = String("key=a=b"):splitOnce("=") ?? Halves("", "");
+	this!check(cut.before == "key" and cut.after == "a=b");
+	uncut Halves = String("key"):splitOnce("=") ?? Halves("-", "-");
+	this!check(uncut.before == "-");
+	this!check(String("a\r\nb\n"):lines():join("|") == "a|b" and String("a\n\nb\r"):lines():join("|") == "a||b\r");
+	this!check(String(""):lines():isEmpty() and String("\n"):lines():size() == 1);
+	return Unit();
+}
+
+Unit checkNumberText(this Checks) mut {
+	this!check(Float(100.0):fixed(0) == "100" and Float(100.0):fixed(2) == "100.00");
+	this!check(Float(3.14159):fixed(2) == "3.14" and Float(0.05):fixed(1) == "0.1" and Float(9.999):fixed(2) == "10.00");
+	this!check(Float(2.5):fixed(0) == "2" and Float(3.5):fixed(0) == "4" and Float(0.5):fixed(0) == "0");
+	this!check(Float(1.005):fixed(2) == "1.00" and Float(0.1):fixed(20) == "0.10000000000000000555");
+	this!check((~Float(1.25)):fixed(1) == "-1.2" and (~Float(0.001)):fixed(1) == "-0.0" and Float(0.0):fixed(1) == "0.0");
+	this!check(Float(10000000000000000000000.0):fixed(0) == "10000000000000000000000" and Float(0.001):fixed(~Int(2)) == "0");
+	this!check((Float(1.0) / 0.0):fixed(2) == "inf" and F32(0.5):fixed(2) == "0.50");
+
+	least Int = ~Int(9223372036854775807) - 1;
+	this!check(Int(255):inBase(2) == "11111111" and (~Int(35)):inBase(36) == "-z" and Int(0):inBase(7) == "0");
+	this!check(least:inBase(10) == "-9223372036854775808" and least:inBase(16) == "-8000000000000000");
+	this!check((String("ff"):parseInt(16) ?? Int(0)) == 255 and (String("-Zz"):parseInt(36) ?? Int(0)) == ~Int(1295));
+	this!check((String("-8000000000000000"):parseInt(16) ?? Int(0)) == least);
+	this!check((String("9223372036854775807"):parseInt(10) ?? Int(0)) == 9223372036854775807);
+	this!check((String("1e2"):parseFloat() ?? Float(0.0)) == 100.0 and (String("-1.5E-3"):parseFloat() ?? Float(0.0)) == ~Float(0.0015));
+	this!check((String("12.5e+1"):parseFloat() ?? Float(0.0)) == 125.0 and (String("1e-999999999999999999999"):parseFloat() ?? Float(1.0)) == 0.0);
+	this!check((("1" + String("0"):repeat(309) + "e-309"):parseFloat() ?? Float(0.0)) == 1.0);
+	in(List([".5e1", "5.e1", "1.2.3e5", "-e5", "+5e1", "1e", "e5", "1e999", "1e+-2", "1e2.5", "1e5e5", "--1e5", "1e 2"], String)) {
+		(text);
+		this!check((text:parseFloat() ?? ~Float(7.0)) == ~Float(7.0));
+	}
+	in(List(["", "-", "12", "8000000000000000", "1 ", "+1"], String)) {
+		(text);
+		base Int(16);
+		if(text == "12") {
+			base = Int(2);
+		}
+		this!check((text:parseInt(base) ?? ~Int(1)) == ~Int(1));
+	}
+	return Unit();
+}
+
+Unit checkUtf8(this Checks) mut {
+	codes List[Int] = List([97, 233, 8364, 128512], Int);
+	text String = String.fromCodePoints(codes);
+	this!check(text == "aé€😀" and text:isUtf8() and text:codePointCount() == 4);
+	this!check(text:codePoints():map(String(c Int) => String(c)):join(" ") == "97 233 8364 128512");
+	// A stray continuation byte, an overlong form, a surrogate, a cut
+	// sequence and a number past U+10FFFF.
+	in(List([List([128], U8), List([192, 128], U8), List([237, 160, 128], U8), List([226, 130], U8), List([244, 144, 128, 128], U8)], List[U8])) {
+		(bytes);
+		wrong String = String(bytes);
+		this!check(~wrong:isUtf8() and wrong:codePointCount() == bytes:size() and wrong:codePoints()[1] == 65533);
+	}
+	this!check(String.fromCodePoints(List([Int(55296), ~Int(1), Int(1114112)])) == "���");
+	return Unit();
+}
+
+Unit checkDurations(this Checks) mut {
+	hour Duration = Duration.hours(1);
+	this!check(hour == Duration.minutes(60) and hour:seconds() == 3600 and hour:minutes() == 60 and hour:hours() == 1);
+	this!check(hour + Duration.minutes(30) == Duration.minutes(90) and hour - Duration.minutes(30) == Duration.minutes(30));
+	this!check(hour * 2 == Duration.hours(2) and hour / 2 == Duration.minutes(30) and Duration.seconds(1) < hour);
+	this!check(Duration.milliseconds(1500):toSeconds() == 1.5 and Duration.microseconds(7):nanoseconds() == 7000);
+	this!check(Duration.microseconds(1999):milliseconds() == 1 and Duration.microseconds(5):microseconds() == 5);
+	this!check(String(Duration.nanoseconds(0)) == "0s" and String(Duration.nanoseconds(20)) == "20ns");
+	this!check(String(Duration.nanoseconds(1500)) == "1.5us" and String(Duration.milliseconds(250)) == "250ms");
+	this!check(String(hour + Duration.milliseconds(123500)) == "1h2m3.5s" and String(~hour) == "-1h0m0s");
+	this!check(String(Duration.nanoseconds(1000000001)) == "1.000000001s");
+	this!check(String(Duration.nanoseconds(~Int(9223372036854775807) - 1)) == "-2562047h47m16.854775808s");
+	return Unit();
+}

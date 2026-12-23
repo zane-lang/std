@@ -1,0 +1,24 @@
+package random;
+
+import core$;
+import math$;
+
+/// The system's secure source of random bytes, which nobody can predict: the
+/// source for passwords, keys and tokens. An entry point receives it as a
+/// parameter, `entropy Entropy`. The program stops in the rare case that the
+/// system has no bytes to give.
+type Entropy = #extern{ cType = "zane_random_source"; global = "zane_random_system"; }
+
+/// `count` bytes, each any of the 256 with the same chance.
+List[U8] bytes(this Entropy, count Int) mut => String(this!_bytes(count)):bytes();
+/// A seed for `Random.seeded` that differs from run to run.
+Int seed(this Entropy) mut {
+	value Int(0);
+	in(this!bytes(8)) {
+		(byte);
+		value = shiftLeft(value, Int(8)) + Int(byte);
+	}
+	return value;
+}
+
+@primitives$String _bytes(this Entropy, count @primitives$I64) mut foreign "zane_random_bytes";

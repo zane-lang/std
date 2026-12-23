@@ -1,0 +1,186 @@
+package test;
+
+import core$;
+import io$;
+
+/// Records the checks a test program runs. Each check prints `yes` or `no`
+/// as it runs. `finish` aborts when any check failed and lists the failed
+/// checks' numbers, so the program exits with a failing status and
+/// `zane test` fails.
+type Checks = #struct {
+	_console Console;
+	_count Int;
+	_failures Int;
+	_failed String;
+}
+
+/// Checks that print to `console`.
+Checks(console &@capabilities$Console) => init{
+	_console = Console(console);
+	_count = Int(0);
+	_failures = Int(0);
+	_failed = String("");
+}
+
+/// Records a check that passed and prints `yes`.
+Unit pass(this Checks) mut {
+	this._count = this._count + 1;
+	this._console!print("yes");
+	return Unit();
+}
+
+/// Records a check that failed and prints `report`.
+Unit fail(this Checks, report String) mut {
+	this._count = this._count + 1;
+	this._failures = this._failures + 1;
+	this._failed = this._failed + " " + String(this._count);
+	this._console!print(report);
+	return Unit();
+}
+
+/// Records a passed check when `ok` is true, and otherwise a failed check
+/// that prints `no`.
+Unit check(this Checks, ok Bool) mut {
+	ran Bool = if(ok) {
+		this!pass();
+	}
+	ran:else() {
+		this!fail("no");
+	}
+	return Unit();
+}
+
+/// Aborts when any check failed, with a message that counts the failed
+/// checks and lists their numbers.
+Unit?@primitives$String finish(this Checks) {
+	if(this._failures > 0) {
+		abort @primitives$String(String(this._failures) + " of " + String(this._count) + " checks failed:" + this._failed);
+	}
+	return Unit();
+}
+
+/// The error opening `path` for reading gives, or `opened`.
+String openError(this Files, path String) mut {
+	file File = this!open(path) ? e {
+		return String(e);
+	}
+	return String("opened");
+}
+/// Reads the lines of the file at `path` until one is `stop`, and leaves by a
+/// `return` from inside the block.
+Int?FileError countUntil(this Files, path String, stop String) mut {
+	file File = this!open(path) ? e { abort e; }
+	count Int(0);
+	file!eachLine({
+		(line);
+		if(line == stop) {
+			return count;
+		}
+		count = count + 1;
+	}) ? e { abort e; }
+	return ~Int(1);
+}
+
+/// Writes a file and returns without closing it.
+Unit?FileError leaveUnclosed(this Files, path String) mut {
+	file File = this!create(path) ? e { abort e; }
+	file!write("left") ? e { abort e; }
+	return Unit();
+}
+
+Unit?@primitives$String main(console @capabilities$Console, files Files, fs Filesystem, errors ErrorOutput, input Input, clock Clock) {
+	checks Checks(console);
+	directory String = "zane-io-test-" + String(clock:monotonicNanoseconds());
+	fs!makeDirectory(directory) ? e { abort @primitives$String.escaped("no directory to test in"); }
+	path String = directory + "/a file é.txt";
+
+	checks!check(files!openError(path) == "not found" and files!openError(directory) == "wrong kind");
+	checks!check(files!openError("") == "not found" and files!openError(String(List([U8(65), U8(0)]))) == "failed");
+	checks!check(files!openError(directory + "/x/y") == "not found");
+
+	// Lines, across the end of the buffer.
+	long String = String("x"):repeat(70000);
+	written File = files!create(path) ? e { abort @primitives$String.escaped("cannot create"); }
+	written!write("one\r\n\n") ?? Unit();
+	written!write(long + "\n") ?? Unit();
+	written!write("last") ?? Unit();
+	checks!check((written!size() ?? Int(0)) == 70011 and (written!offset() ?? Int(0)) == 70011);
+	written!close() ? e { checks!check(Bool(false)); resolve Unit(); }
+	written!close() ? e { checks!check(Bool(false)); resolve Unit(); }
+	late Bool(false);
+	written!write("more") ? e { late = Bool(true); resolve Unit(); }
+	checks!check(late and (files:size(path) ?? Int(0)) == 70011);
+	sizes List[Int] = List(Int);
+	reading File = files!open(path) ? e { abort @primitives$String.escaped("cannot open"); }
+	reading!eachLine({
+		(line);
+		sizes!push(line:byteCount());
+	}) ? e { checks!check(Bool(false)); resolve Unit(); }
+	checks!check(sizes:map(String(n Int) => String(n)):join(" ") == "3 0 70000 4");
+	checks!check((reading!readLine() ?? Optional.some(String("?"))):isNone());
+	checks!check((files!countUntil(path, long) ?? Int(0)) == 2 and (files!countUntil(path, "none") ?? Int(0)) == ~Int(1));
+	again List[String] = fs:readLines(path) ?? List(String);
+	checks!check(again:size() == 4 and again[3] == long);
+
+	// Seeking, chunks, and reading to the end.
+	reading!seek(3) ? e { checks!check(Bool(false)); resolve Unit(); }
+	checks!check(((reading!readChunk(3) ?? Optional(String)):getOr("")) == "\r\n\n");
+	checks!check((reading!offset() ?? Int(0)) == 6);
+	total Int(0);
+	pieces Int(0);
+	reading!eachChunk(30000, {
+		(piece);
+		total = total + piece:byteCount();
+		pieces = pieces + 1;
+	}) ? e { checks!check(Bool(false)); resolve Unit(); }
+	checks!check(total == 70005 and pieces == 3);
+	reading!seek(70007) ? e { checks!check(Bool(false)); resolve Unit(); }
+	checks!check((reading!readAll() ?? String("")) == "last" and (reading!readAll() ?? String("?")) == "");
+	refused Bool(false);
+	reading!seek(~Int(1)) ? e { refused = Bool(true); resolve Unit(); }
+	checks!check(refused);
+	readOnly String("");
+	reading!write("x") ?? Unit();
+	reading!flush() ? e { readOnly = String(e); resolve Unit(); }
+	checks!check(readOnly == "failed");
+
+	// Appending, and editing in place with reads between writes.
+	added File = files!append(path) ? e { abort @primitives$String.escaped("cannot append"); }
+	added!write("+") ?? Unit();
+	added!flush() ?? Unit();
+	checks!check((files:size(path) ?? Int(0)) == 70012);
+	fs!write(path, "abcdefgh") ?? Unit();
+	edited File = files!edit(path) ? e { abort @primitives$String.escaped("cannot edit"); }
+	checks!check((edited!readChunk(2) ?? Optional(String)):getOr("") == "ab");
+	edited!write("XY") ?? Unit();
+	checks!check((edited!readChunk(2) ?? Optional(String)):getOr("") == "ef");
+	edited!seek(7) ?? Unit();
+	edited!write("Z!") ?? Unit();
+	edited!seek(0) ?? Unit();
+	checks!check((edited!readAll() ?? String("")) == "abXYefgZ!");
+
+	// A file that dies at the end of its scope writes what it held.
+	files!leaveUnclosed(path) ?? Unit();
+	checks!check((fs:read(path) ?? String("")) == "left");
+
+	epoch Duration = files:modified(path) ?? Duration.seconds(0);
+	checks!check(Duration.hours(490000) < epoch);
+	checks!check((files:modified(directory) ?? Duration.seconds(0)):seconds() ~= 0);
+	checks!check((files:size(directory) ?? ~Int(1)) == ~Int(1) and (files:size("no/file") ?? ~Int(1)) == ~Int(1));
+
+	first Optional[String] = input!readLine() ?? Optional.some(String("failed"));
+	checks!check(first ~= Optional.some(String("failed")));
+	errors!write("") ? e { checks!check(Bool(false)); resolve Unit(); }
+
+	// Windows removes no file that is open.
+	reading!close() ?? Unit();
+	added!close() ?? Unit();
+	edited!close() ?? Unit();
+	fs!remove(path) ? e { checks!check(Bool(false)); resolve Unit(); }
+	fs!removeDirectory(directory) ? e { checks!check(Bool(false)); resolve Unit(); }
+
+	checks:finish() ? report {
+		abort report;
+	}
+	return Unit();
+}

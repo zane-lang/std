@@ -1,0 +1,117 @@
+package test;
+
+import core$;
+import path;
+
+/// Records the checks a test program runs. Each check prints `yes` or `no`
+/// as it runs. `finish` aborts when any check failed and lists the failed
+/// checks' numbers, so the program exits with a failing status and
+/// `zane test` fails.
+type Checks = #struct {
+	_console Console;
+	_count Int;
+	_failures Int;
+	_failed String;
+}
+
+/// Checks that print to `console`.
+Checks(console &@capabilities$Console) => init{
+	_console = Console(console);
+	_count = Int(0);
+	_failures = Int(0);
+	_failed = String("");
+}
+
+/// Records a check that passed and prints `yes`.
+Unit pass(this Checks) mut {
+	this._count = this._count + 1;
+	this._console!print("yes");
+	return Unit();
+}
+
+/// Records a check that failed and prints `report`.
+Unit fail(this Checks, report String) mut {
+	this._count = this._count + 1;
+	this._failures = this._failures + 1;
+	this._failed = this._failed + " " + String(this._count);
+	this._console!print(report);
+	return Unit();
+}
+
+/// Records a passed check when `ok` is true, and otherwise a failed check
+/// that prints `no`.
+Unit check(this Checks, ok Bool) mut {
+	ran Bool = if(ok) {
+		this!pass();
+	}
+	ran:else() {
+		this!fail("no");
+	}
+	return Unit();
+}
+
+/// Aborts when any check failed, with a message that counts the failed
+/// checks and lists their numbers.
+Unit?@primitives$String finish(this Checks) {
+	if(this._failures > 0) {
+		abort @primitives$String(String(this._failures) + " of " + String(this._count) + " checks failed:" + this._failed);
+	}
+	return Unit();
+}
+
+Unit?@primitives$String main(console @capabilities$Console) {
+	checks Checks(console);
+
+	checks!check(path$normalize("") == ".");
+	checks!check(path$normalize(".") == ".");
+	checks!check(path$normalize("a//b/") == "a/b");
+	checks!check(path$normalize("./a/./b") == "a/b");
+	checks!check(path$normalize("a/../b") == "b");
+	checks!check(path$normalize("a/..") == ".");
+	checks!check(path$normalize("../a/../..") == "../..");
+	checks!check(path$normalize("/..") == "/");
+	checks!check(path$normalize("/a/../../b") == "/b");
+	checks!check(path$normalize("C:/x/..") == "C:/");
+	checks!check(path$normalize("/") == "/");
+	checks!check(path$normalize("//server/share/work/../x/") == "//server/share/x");
+	checks!check(path$normalize("//server/share/../..") == "//server/share" and path$normalize("//server/share/") == "//server/share");
+	checks!check(path$normalize("///a/b") == "/a/b" and path$normalize("//a") == "/a" and path$normalize("//") == "/");
+	checks!check(path$normalize("//a//b") == "/a/b" and path$normalize("//a/../b") == "/b" and path$normalize("//./a/b") == "/a/b");
+	checks!check(path$isAbsolute("//server/share") and path$join("a", "//server/share/b") == "//server/share/b");
+	checks!check(path$join("//server/share", "a/b") == "//server/share/a/b" and path$join("//server/share/a", "../../b") == "//server/share/b");
+	checks!check(path$join("/", "a/b") == "/a/b" and path$join("//", "a/b") == "/a/b" and path$join("//a", "b/c") == "/a/b/c" and path$join("C:/", "a/b") == "C:/a/b");
+	checks!check(path$parent("//server/share/a") == "//server/share" and path$parent("//server/share") == "//server/share");
+	checks!check(path$name("//server/share/a.txt") == "a.txt" and path$name("//server/share") == "" and path$extension("//server/share.d") == "");
+	checks!check(path$join("a", "b") == "a/b");
+	checks!check(path$join("a/", "../c") == "c");
+	checks!check(path$join("a", "/b") == "/b");
+	checks!check(path$join("", "b") == "b");
+	checks!check(path$join("/", "b") == "/b");
+	checks!check(path$join("a", "") == "a");
+	checks!check(path$parent("a/b/c") == "a/b");
+	checks!check(path$parent("a") == ".");
+	checks!check(path$parent("/a") == "/");
+	checks!check(path$parent("/") == "/");
+	checks!check(path$parent("C:/a") == "C:/");
+	checks!check(path$parent("a/b/") == "a");
+	checks!check(path$name("a/b.txt") == "b.txt");
+	checks!check(path$name("/") == "");
+	checks!check(path$name("C:/") == "");
+	checks!check(path$name("a/b/") == "b");
+	checks!check(path$name("C:/a") == "a");
+	checks!check(path$name("x") == "x");
+	checks!check(path$extension("a.tar.gz") == ".gz");
+	checks!check(path$extension("d.x/a") == "");
+	checks!check(path$extension(".profile") == "");
+	checks!check(path$extension("..") == "");
+	checks!check(path$extension("a.") == ".");
+	checks!check(path$stem("d/a.tar.gz") == "a.tar");
+	checks!check(path$stem(".profile") == ".profile");
+	checks!check(path$stem("a") == "a");
+	checks!check(path$isAbsolute("/a") and path$isAbsolute("C:/a") and ~path$isAbsolute("a") and ~path$isAbsolute("C:a"));
+
+	checks:finish() ? report {
+		abort report;
+	}
+	return Unit();
+}

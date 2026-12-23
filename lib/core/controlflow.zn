@@ -157,13 +157,3 @@ Unit setInterval(this S Type, every Duration, step [Bool|this S] mut) mut {
 	this!register(EventSource.every(every), step);
 	return Unit();
 }
-
-// Duration
-/// A span of time, a whole number of nanoseconds (types.md §2.6).
-type Duration = struct {
-	_nanoseconds Int;
-}
-Duration.nanoseconds(count Int) => init{ _nanoseconds = count; }
-Duration.milliseconds(count Int) => init{ _nanoseconds = count * 1000000; }
-Duration.seconds(count Int) => init{ _nanoseconds = count * 1000000000; }
-Int nanoseconds(this Duration) => this._nanoseconds;

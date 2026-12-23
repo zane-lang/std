@@ -1,0 +1,36 @@
+package core;
+
+// Optional
+/// A value that may be absent, for a field or an element that can be empty.
+/// A verb that may have no result aborts instead.
+type Optional[T Type] = variant {
+	some T;
+	none Nothing[T];
+}
+/// The payload of an empty optional, which holds nothing. Its type names `T`,
+/// so that `Optional(Int)` fixes the type of the optional it makes.
+type Nothing[T Type] = struct {
+}
+Nothing[T](T Type) => init{ }
+/// An empty optional of the type `T`: `Optional(Int)`.
+Optional[T](T Type) => Optional.none(Nothing(T));
+
+Bool isSome(this Optional[T Type]) => match (this) {
+	some => Bool(true);
+	none => Bool(false);
+}
+Bool isNone(this Optional[T Type]) => ~this:isSome();
+/// The value, or an abort when there is none.
+T?Unit get(this Optional[T Type]) => this.some ? e { abort Unit(); }
+/// The value, or `fallback` when there is none.
+T getOr(this Optional[T Type], fallback T) => this.some ?? fallback;
+
+Bool ==(left Optional[T Equal], right Optional[T]) {
+	a T = left:get() ? e {
+		return right:isNone();
+	}
+	b T = right:get() ? e {
+		return Bool(false);
+	}
+	return Bool(a == b);
+}

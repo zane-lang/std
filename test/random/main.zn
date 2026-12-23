@@ -1,0 +1,105 @@
+package test;
+
+import core$;
+import random$;
+
+/// Records the checks a test program runs. Each check prints `yes` or `no`
+/// as it runs. `finish` aborts when any check failed and lists the failed
+/// checks' numbers, so the program exits with a failing status and
+/// `zane test` fails.
+type Checks = #struct {
+	_console Console;
+	_count Int;
+	_failures Int;
+	_failed String;
+}
+
+/// Checks that print to `console`.
+Checks(console &@capabilities$Console) => init{
+	_console = Console(console);
+	_count = Int(0);
+	_failures = Int(0);
+	_failed = String("");
+}
+
+/// Records a check that passed and prints `yes`.
+Unit pass(this Checks) mut {
+	this._count = this._count + 1;
+	this._console!print("yes");
+	return Unit();
+}
+
+/// Records a check that failed and prints `report`.
+Unit fail(this Checks, report String) mut {
+	this._count = this._count + 1;
+	this._failures = this._failures + 1;
+	this._failed = this._failed + " " + String(this._count);
+	this._console!print(report);
+	return Unit();
+}
+
+/// Records a passed check when `ok` is true, and otherwise a failed check
+/// that prints `no`.
+Unit check(this Checks, ok Bool) mut {
+	ran Bool = if(ok) {
+		this!pass();
+	}
+	ran:else() {
+		this!fail("no");
+	}
+	return Unit();
+}
+
+/// Aborts when any check failed, with a message that counts the failed
+/// checks and lists their numbers.
+Unit?@primitives$String finish(this Checks) {
+	if(this._failures > 0) {
+		abort @primitives$String(String(this._failures) + " of " + String(this._count) + " checks failed:" + this._failed);
+	}
+	return Unit();
+}
+
+Unit?@primitives$String main(console @capabilities$Console, entropy Entropy) {
+	checks Checks(console);
+
+	// The first numbers of the reference xoshiro256** seeded by SplitMix64.
+	seeded Random = Random.seeded(12345);
+	checks!check(seeded!next() == ~Int(4725905248023948133));
+	checks!check(seeded!next() == 2398916695208396998);
+	checks!check(seeded!next() == ~Int(676359223724682360));
+	checks!check(seeded!next() == 891717726879801395);
+	checks!check(seeded!next() == ~Int(8205428027391097272));
+	copy Random = Random.seeded(0);
+	again Random = copy;
+	checks!check(copy!next() == again!next());
+	r Random = Random.seeded(42);
+	counts List[Int] = List(Int(6), Int(0));
+	loop(6000) {
+		face Int = r!upTo(6);
+		counts[face] = counts[face] + 1;
+	}
+	checks!check(counts:all(Bool(c Int) => 850 < c and c < 1150));
+	inside Bool(true);
+	loop(1000) {
+		n Int = r!between(~Int(3), 3);
+		f Float = r!float();
+		if(n < ~Int(3) or 3 < n or f < 0.0 or f >= 1.0) {
+			inside = Bool(false);
+		}
+	}
+	checks!check(inside and r!between(5, 5) == 5);
+	deck List[Int] = r!shuffled(List.fill(52, Int(i Int) => i));
+	sorted List[Int] = deck;
+	sorted!sort();
+	checks!check(sorted:first() == 1 and sorted:last() == 52 and Set(deck):size() == 52);
+	checks!check(sorted:map(String(i Int) => String(i)):join(" ") ~= deck:map(String(i Int) => String(i)):join(" "));
+	checks!check((r!pick(List([Int(7)])) ?? Int(0)) == 7 and (r!pick(List(Int)) ?? ~Int(1)) == ~Int(1));
+	checks!check(entropy!bytes(32):size() == 32 and entropy!bytes(0):isEmpty() and entropy!bytes(1000):size() == 1000);
+	checks!check(String(entropy!bytes(16)) ~= String(entropy!bytes(16)));
+	checks!check(entropy!seed() ~= entropy!seed());
+
+	checks:finish() ? report {
+		abort report;
+	}
+	return Unit();
+}

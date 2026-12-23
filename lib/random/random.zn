@@ -1,0 +1,107 @@
+package random;
+
+import core$;
+import math$;
+
+/// A generator of random numbers, xoshiro256**. The same seed gives the same
+/// numbers on every system and in every run. The numbers can be predicted from
+/// earlier ones, so secrets such as passwords and keys take `Entropy`'s bytes
+/// instead.
+///
+/// A `Random` is a value whose verbs advance it, so they are `!` calls on it,
+/// and a copy repeats the numbers of the original.
+type Random = struct {
+	_a Int;
+	_b Int;
+	_c Int;
+	_d Int;
+}
+
+/// A generator that starts from `seed`, any `Int`. `Entropy`'s `seed` gives one
+/// that differs from run to run.
+Random.seeded(seed Int) => init{
+	_a = _splitMix(seed, Int(1));
+	_b = _splitMix(seed, Int(2));
+	_c = _splitMix(seed, Int(3));
+	_d = _splitMix(seed, Int(4));
+}
+/// The `count`th number of the SplitMix64 generator that starts from `seed`.
+Int _splitMix(seed Int, count Int) {
+	z Int = seed - Int(7046029254386353131) * count;
+	z = bitXor(z, shiftRightLogical(z, Int(30))) * (~Int(4658895280553007687));
+	z = bitXor(z, shiftRightLogical(z, Int(27))) * (~Int(7723592293110705685));
+	return bitXor(z, shiftRightLogical(z, Int(31)));
+}
+
+/// The next number, any `Int`, each as likely as another.
+Int next(this Random) mut {
+	result Int = rotateLeft(this._b * 5, Int(7)) * 9;
+	shifted Int = shiftLeft(this._b, Int(17));
+	this._c = bitXor(this._c, this._a);
+	this._d = bitXor(this._d, this._b);
+	this._b = bitXor(this._b, this._c);
+	this._a = bitXor(this._a, this._d);
+	this._c = bitXor(this._c, shifted);
+	this._d = rotateLeft(this._d, Int(45));
+	return result;
+}
+
+/// A number from 1 through `count`, each as likely as another, which is a
+/// position in a list of `count` elements. A `count` below 1 stops the program.
+Int upTo(this Random, count Int) mut {
+	_require(0 < count);
+	// Numbers past the last whole multiple of `count` would favor the low
+	// results, so another number is drawn in their place.
+	limit Int = Int(9223372036854775807) / count * count;
+	loop(Int(9223372036854775807)) {
+		(i);
+		drawn Int = shiftRightLogical(this!next(), Int(1));
+		if(drawn < limit) {
+			return rem(drawn, count) + 1;
+		}
+	}
+	return Int(1);
+}
+/// A number from `least` through `most`, both included. The program stops when
+/// `most` is below `least`, or when the range holds more numbers than an `Int`
+/// counts.
+Int between(this Random, least Int, most Int) mut {
+	// The count of a reversed range can wrap to a number above 0.
+	_require(least <= most);
+	return least + this!upTo(most - least + 1) - 1;
+}
+
+/// A number from 0.0 up to but not including 1.0.
+Float float(this Random) mut => Float(shiftRightLogical(this!next(), Int(11))) / 9007199254740992.0;
+Bool bool(this Random) mut => this!next() < 0;
+
+/// An element of `values`, each as likely as another. Aborts when there is
+/// none.
+T?Unit pick(this Random, values List[T Type]) mut {
+	if(values:isEmpty()) {
+		abort Unit();
+	}
+	return values[this!upTo(values:size())];
+}
+/// The elements of `values` in a random order, each order as likely as
+/// another.
+List[T] shuffled(this Random, values List[T Type]) mut {
+	out List[T] = values;
+	loop(out:size()) {
+		(i);
+		at Int = this!between(i, out:size());
+		moved T = out[i];
+		out[i] = out[at];
+		out[at] = moved;
+	}
+	return out;
+}
+
+/// Stops the program when `holds` is false, as an index outside a list does.
+Unit _require(holds Bool) {
+	if(~holds) {
+		nothing List[Int] = List(Int);
+		gone Int = nothing[Int(1)];
+	}
+	return Unit();
+}

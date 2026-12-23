@@ -1,0 +1,115 @@
+package core;
+
+// Sorting
+/// A type whose values `<` orders, as `sort` and `sortBy` need
+/// (generics.md §8.6).
+kind Ordered = Type;
+Bool <(left Ordered, right Ordered);
+
+/// Sorts the elements in place, in ascending order by `<`. Equal elements keep
+/// their order.
+Unit sort(this List[T Ordered]) mut {
+	this!sortWith(Bool(left T, right T) => left < right);
+	return Unit();
+}
+/// Lists of integers and bytes sort over their storage, in one intrinsic.
+Unit sort(this List[Int]) mut {
+	this._value!sort();
+	return Unit();
+}
+Unit sort(this List[I32]) mut {
+	this._value!sort();
+	return Unit();
+}
+Unit sort(this List[U8]) mut {
+	this._value!sort();
+	return Unit();
+}
+
+/// Sorts the elements in place so that no element comes `before` an earlier
+/// one. `before` gives whether its first argument belongs strictly ahead of
+/// its second. Elements that it orders neither way keep their order.
+Unit sortWith(this List[T Type], before [Bool|T, T]) mut {
+	order List[I32] = List.fill(this:size(), I32(i Int) => I32.wrap(i));
+	order!_mergeSort(this, before);
+	// Each element is copied once, however many passes the sort makes.
+	sorted List[T] = List(T);
+	in(order) {
+		(at);
+		sorted!push(this[Int(at)]);
+	}
+	this = sorted;
+	return Unit();
+}
+
+/// Sorts this list of positions in the list `keys`, counted from 1, in place,
+/// in ascending order of the key at each position. Positions with equal keys
+/// keep their order. A position outside `keys` stops the program.
+Unit sortBy(this List[I32], keys List[K Ordered]) mut {
+	in(this) {
+		(at);
+		_guardRange(keys:size(), Int(at), Int(1));
+	}
+	this!_mergeSort(keys, Bool(left K, right K) => left < right);
+	return Unit();
+}
+Unit sortBy(this List[I32], keys List[Int]) mut {
+	this._value!sortBy(keys._value);
+	return Unit();
+}
+
+/// A merge sort of positions in `keys`, from runs of one position up. The
+/// passes merge from this list into `other` and back in turn.
+Unit _mergeSort(this List[I32], keys List[T Type], before [Bool|T, T]) mut {
+	size Int = this:size();
+	other List[I32] = this;
+	width Int(1);
+	loop(32) {
+		(pass);
+		if(size <= width) {
+			return Unit();
+		}
+		other!_mergePass(this, keys, before, width);
+		if(size <= width * 2) {
+			this = other;
+			return Unit();
+		}
+		this!_mergePass(other, keys, before, width * 2);
+		width = width * 4;
+	}
+	return Unit();
+}
+
+/// Fills this list with the runs of `width` positions of `from`, merged in
+/// pairs.
+Unit _mergePass(this List[I32], from List[I32], keys List[T Type], before [Bool|T, T], width Int) mut {
+	size Int = from:size();
+	loop((size + width * 2 - 1) / (width * 2)) {
+		(pair);
+		start Int = (pair - 1) * width * 2 + 1;
+		middle Int = _smaller(start + width, size + 1);
+		end Int = _smaller(start + width * 2, size + 1);
+		left Int = start;
+		right Int = middle;
+		loop(start, end - 1) {
+			(at);
+			takeRight Bool = middle <= left;
+			both Bool = if(left < middle and right < end) {
+				// Only a key strictly before the left key passes it, so
+				// equal keys keep their order.
+				takeRight = before(keys[Int(from[right])], keys[Int(from[left])]);
+			}
+			taken Bool = if(takeRight) {
+				this[at] = from[right];
+				right = right + 1;
+			}
+			taken:else() {
+				this[at] = from[left];
+				left = left + 1;
+			}
+		}
+	}
+	return Unit();
+}
+
+Int _smaller(left Int, right Int) => Int(@math$min(left._value, right._value));

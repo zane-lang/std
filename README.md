@@ -8,7 +8,7 @@ The language itself provides only machine-level building blocks (the
 normally write programs with, such as `Int`, `String`, `List`, `if` and loops,
 is declared in this repository, in ordinary Zane source you can read.
 
-This repository holds three library packages:
+This repository holds these library packages:
 
 - **`core`** ([`lib/core/`](lib/core/)): the types and verbs almost every
   program uses.
@@ -17,6 +17,26 @@ This repository holds three library packages:
 - **`regex`** ([`lib/regex/`](lib/regex/)): regular expressions over a
   string's bytes, with groups and anchors, searched in linear time.
   [`docs/regex.md`](docs/regex.md) describes its syntax and verbs.
+
+- **`io`** ([`lib/io/`](lib/io/)): files read and written piece by piece,
+  standard input and standard error.
+- **`path`** ([`lib/path/`](lib/path/)): the text of file paths.
+- **`json`** ([`lib/json/`](lib/json/)): reading and writing JSON.
+- **`time`** ([`lib/time/`](lib/time/)): the date and time, calendar days and
+  ISO 8601 text.
+- **`random`** ([`lib/random/`](lib/random/)): random numbers from a seed, and
+  secure random bytes.
+- **`encoding`** ([`lib/encoding/`](lib/encoding/)): hexadecimal, Base64, and
+  numbers as bytes.
+- **`hash`** ([`lib/hash/`](lib/hash/)): SHA-256.
+- **`env`** ([`lib/env/`](lib/env/)): environment variables and the working
+  directory.
+- **`process`** ([`lib/process/`](lib/process/)): running other programs.
+
+`io`, `time`, `random`, `encoding`, `env` and `process` hold small C files of
+this repository's own, which reach the system through Zane's C interface.
+A program links only the C of the packages it imports, directly or through
+another package, so the others add nothing to its size.
 
 The documentation pages for these packages are in [`docs/`](docs/README.md),
 and the Zane website publishes them as its Library section.
@@ -55,10 +75,17 @@ Unit main(console Console) {
 | [`primitives.zn`](lib/core/primitives.zn) | `Unit`, `Bool`, `Int`, `Float`, `String`, and the narrow scalars `I32` and `F32` (compact storage; `Int` and `Float` stay the defaults), with their operators and conversions |
 | [`controlflow.zn`](lib/core/controlflow.zn) | `if`, `elif`, `else`, `guard` (with or without a block), `do`, `loop`, which passes a counter to its block, and `in`, which passes each element of a container |
 | [`containers.zn`](lib/core/containers.zn) | `Array` and `List` (values; `List(n, value)` makes `n` copies of `value` in one block), `ArrayRef` and `ListRef` (for owners that must stay in place, and for references), each built from a literal or by `fill`, and the reference containers with `.roaming` or `.refs` too; a list's `insert`, `pop`, `indexOf`, `contains`, `slice`, `reversed`, `map`, `filter`, `any` and `all` |
+| [`sorting.zn`](lib/core/sorting.zn) | `Ordered`, and a list's `sort`, `sortWith` and `sortBy` |
+| [`set.zn`](lib/core/set.zn) | `Set[K Key]`, which holds each element once |
+| [`optional.zn`](lib/core/optional.zn) | `Optional[T]`, a value that may be missing |
 | [`map.zn`](lib/core/map.zn) | `Map[K Key, V]`, a hash map from keys to values that keeps the entries in the order they were added until a removal moves the last entry into the gap, and `MapRef[K, ^V]` for owners; both read a map literal |
 | [`kinds.zn`](lib/core/kinds.zn) | `Either` and `Equal`, `core`'s names for the compiler's `@kinds$Either` and `@kinds$Equal` |
 | [`hash.zn`](lib/core/hash.zn) | `hash` on `Int`, `I32`, `U8`, `Bool` and `String`, `Key`, which every map key satisfies, and `combineHash` for a type that hashes its fields |
-| [`text.zn`](lib/core/text.zn) | `String`'s `split`, `indexOf`, `contains`, `startsWith`, `endsWith`, `slice`, `replace`, `trim`, `toUpper`, `toLower` and `repeat`; `List[String]`'s `join`; and bytewise `<` |
+| [`text.zn`](lib/core/text.zn) | `String`'s `split`, `indexOf`, `contains`, `startsWith`, `endsWith`, `slice`, `replace`, `trim`, `lines`, `splitOnce`, `padStart`, `padEnd`, `toUpper`, `toLower` and `repeat`; `List[String]`'s `join`; and bytewise `<` |
+| [`builder.zn`](lib/core/builder.zn) | `StringBuilder`, which joins many pieces into one string |
+| [`numbertext.zn`](lib/core/numbertext.zn) | `fixed`, `inBase` and `parseInt` in a base |
+| [`utf8.zn`](lib/core/utf8.zn) | `isUtf8`, `codePoints`, `codePointCount` and `String.fromCodePoints` |
+| [`duration.zn`](lib/core/duration.zn) | `Duration`, its units, arithmetic and text |
 | [`filesystem.zn`](lib/core/filesystem.zn) | `Filesystem`, which reads and writes files and directories, and `FileError` |
 | [`console.zn`](lib/core/console.zn) | `Console`, which prints |
 | [`runtime.zn`](lib/core/runtime.zn) | `Arguments`, the program's command-line arguments; `Clock`, its monotonic clock; and `Threads`, its thread count |
