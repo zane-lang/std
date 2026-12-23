@@ -73,6 +73,15 @@ Unit?@primitives$String main(console @capabilities$Console) {
 	checks!check(path$normalize("/a/../../b") == "/b");
 	checks!check(path$normalize("C:/x/..") == "C:/");
 	checks!check(path$normalize("/") == "/");
+	checks!check(path$normalize("//server/share/work/../x/") == "//server/share/x");
+	checks!check(path$normalize("//server/share/../..") == "//server/share" and path$normalize("//server/share/") == "//server/share");
+	checks!check(path$normalize("///a/b") == "/a/b" and path$normalize("//a") == "/a" and path$normalize("//") == "/");
+	checks!check(path$normalize("//a//b") == "/a/b" and path$normalize("//a/../b") == "/b" and path$normalize("//./a/b") == "/a/b");
+	checks!check(path$isAbsolute("//server/share") and path$join("a", "//server/share/b") == "//server/share/b");
+	checks!check(path$join("//server/share", "a/b") == "//server/share/a/b" and path$join("//server/share/a", "../../b") == "//server/share/b");
+	checks!check(path$join("/", "a/b") == "/a/b" and path$join("//", "a/b") == "/a/b" and path$join("//a", "b/c") == "/a/b/c" and path$join("C:/", "a/b") == "C:/a/b");
+	checks!check(path$parent("//server/share/a") == "//server/share" and path$parent("//server/share") == "//server/share");
+	checks!check(path$name("//server/share/a.txt") == "a.txt" and path$name("//server/share") == "" and path$extension("//server/share.d") == "");
 	checks!check(path$join("a", "b") == "a/b");
 	checks!check(path$join("a/", "../c") == "c");
 	checks!check(path$join("a", "/b") == "/b");

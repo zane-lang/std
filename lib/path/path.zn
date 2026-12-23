@@ -6,8 +6,8 @@ import core$;
 // `core`'s `Filesystem` takes them. These verbs read the text of a path alone
 // and never look at a file.
 
-/// Whether the path starts at a root: with `/`, or with a Windows drive such
-/// as `C:/`.
+/// Whether the path starts at a root: with `/`, with a Windows drive such as
+/// `C:/`, or with a Windows network share, `//server/share`.
 Bool isAbsolute(path String) => 0 < _rootSize(path);
 
 /// `child` inside `base`, normalized. An absolute `child` stands alone.
@@ -15,13 +15,16 @@ String join(base String, child String) {
 	if(isAbsolute(child) or base:isEmpty()) {
 		return normalize(child);
 	}
-	return normalize(base + "/" + child);
+	// The base is normalized first, so that `/` and `a/b` never meet as `//a/b`,
+	// which would name a share.
+	return normalize(_below(normalize(base), child));
 }
 
 /// The shortest path that names the same place: without `.` parts, doubled or
 /// trailing `/`, and with each `..` applied to the part before it. A `..` at a
 /// root is dropped, one at the start of a relative path stays, and an empty
-/// path is `.`. A `..` after a symbolic link may name another place than the
+/// path is `.`. The two `/` that start a network share, `//server/share`, stay on
+/// every system. A `..` after a symbolic link may name another place than the
 /// system gives it, since the text alone does not show the link.
 String normalize(path String) {
 	rootSize Int = _rootSize(path);
@@ -49,7 +52,20 @@ String normalize(path String) {
 	if(kept:isEmpty() and rootSize == 0) {
 		return String(".");
 	}
-	return root + kept:join("/");
+	if(kept:isEmpty()) {
+		return root;
+	}
+	if(rootSize == 0) {
+		return kept:join("/");
+	}
+	return _below(root, kept:join("/"));
+}
+/// `rest` after `base`, with one `/` between them.
+String _below(base String, rest String) {
+	if(base:endsWith("/")) {
+		return base + rest;
+	}
+	return base + "/" + rest;
 }
 
 /// The path without its last part: `a/b` of `a/b/c`, `.` of a single part, and
@@ -96,8 +112,17 @@ String stem(path String) {
 	return last:slice(Int(1), last:byteCount() - extension(last):byteCount());
 }
 
-/// The length of the root the path starts with, and 0 for a relative path.
+/// The length of the root the path starts with, and 0 for a relative path. The
+/// root of a share ends before the `/` that follows it.
 Int _rootSize(path String) {
+	if(path:startsWith("//")) {
+		parts List[String] = path:slice(Int(3), path:byteCount() - 2):split("/");
+		if(1 < parts:size()) {
+			if(_isName(parts[1]) and _isName(parts[2])) {
+				return 3 + parts[1]:byteCount() + parts[2]:byteCount();
+			}
+		}
+	}
 	if(path:startsWith("/")) {
 		return Int(1);
 	}
@@ -110,3 +135,5 @@ Int _rootSize(path String) {
 	}
 	return Int(0);
 }
+/// Whether the part is a name, unlike an empty part, `.` and `..`.
+Bool _isName(part String) => ~(part:isEmpty() or part == "." or part == "..");

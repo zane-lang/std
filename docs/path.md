@@ -32,11 +32,15 @@ a/b/d
 | Function | Result |
 |---|---|
 | `join(base, child)` | `child` inside `base`, normalized; an absolute `child` stands alone |
-| `normalize(path)` | the shortest path to the same place, without `.` parts, doubled `/` or a trailing `/`, and with each `..` applied; an empty path is `.` |
+| `normalize(path)` | the shortest path to the same place, without `.` parts, doubled `/` or a trailing `/`, and with each `..` applied; an empty path is `.`; the `//` that starts a network share stays |
 | `parent(path)` | the path without its last part; `.` for a single part, and a root for itself |
 | `name(path)` | the last part; empty for a root |
 | `stem(path)`, `extension(path)` | the last part before its last `.`, and from that `.` on; a name such as `.profile` has no extension |
-| `isAbsolute(path)` | whether the path starts with `/` or a Windows drive such as `C:/` |
+| `isAbsolute(path)` | whether the path starts with `/`, a Windows drive such as `C:/`, or a network share such as `//server/share` |
+
+A path that starts with `//` and two names is a Windows network share on every
+system, since these functions see only the text. Its root is `//server/share`,
+which `..` and `parent` never leave.
 
 `normalize` and `join` do not follow symbolic links, so a `..` after a link
 may lead to another place than the system's own reading of the path. A
