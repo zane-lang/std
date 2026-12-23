@@ -123,7 +123,7 @@ Without any input, it prints:
 the longest line has 0 bytes
 ```
 
-On a terminal, compiler v0.64 shows printed text only once a line break
+On a terminal, compiler v0.67 shows printed text only once a line break
 follows. A question such as `name? ` that waits for its answer on the same
 line goes to `errors`, which shows it at once:
 

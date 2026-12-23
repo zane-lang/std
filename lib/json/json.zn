@@ -46,16 +46,16 @@ Bool isNull(this Json) => match (this) {
 // Writing
 /// The value as JSON on one line, without spaces. An object's members keep
 /// their order. JSON has no infinity or NaN, so those become `null`.
-String compact(this Json) {
+String(value Json) {
 	out StringBuilder();
-	out!_write(this, String(""), String(""));
-	return out:text();
+	out!_write(value, String(""), String(""));
+	return String(out);
 }
 /// The value as JSON over several lines, each level set in by `indent`.
 String pretty(this Json, indent String) {
 	out StringBuilder();
 	out!_write(this, indent, String("\n"));
-	return out:text();
+	return String(out);
 }
 
 /// Writes a value. `line` starts each new line at the value's level, and is

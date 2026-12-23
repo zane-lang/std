@@ -11,7 +11,7 @@ type JsonError = struct {
 }
 JsonError(message String, line Int, column Int) => init{ message; line; column; }
 /// The error as text, `line 2, column 7: expected a value`.
-String text(this JsonError) => "line " + String(this.line) + ", column " + String(this.column) + ": " + this.message;
+String(error JsonError) => "line " + String(error.line) + ", column " + String(error.column) + ": " + error.message;
 
 /// Reads the one JSON value that `text` holds (RFC 8259). When an object
 /// repeats a key, its last value counts. Lists and objects may nest 500 deep.
@@ -246,7 +246,7 @@ String?String string(this _Parser) mut {
 		b U8 = this.text:byteAt(this.at);
 		if(b == 34) {
 			this.at = this.at + 1;
-			return out:text();
+			return String(out);
 		}
 		if(b < 32) {
 			abort String("a control character in a string needs an escape");

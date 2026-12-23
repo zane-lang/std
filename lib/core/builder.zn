@@ -32,4 +32,4 @@ Unit clear(this StringBuilder) mut {
 	return Unit();
 }
 /// The text built so far.
-String text(this StringBuilder) => String(this._bytes);
+String(builder StringBuilder) => String(builder._bytes);

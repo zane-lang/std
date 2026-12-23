@@ -16,12 +16,12 @@ Unit main(console Console, clock WallClock) {
 		console!print("no such time");
 		return Unit();
 	}
-	console!print(launch:instant():text());
-	console!print((launch:instant() + Duration.hours(48)):text());
+	console!print(String(launch:instant()));
+	console!print(String(launch:instant() + Duration.hours(48)));
 	console!print(launch.date:weekday():name());
 
 	day Date = Date(2028, 2, 28);
-	console!print(day:addDays(2):text() + " " + String(day:daysUntil(Date(2029, 1, 1))));
+	console!print(String(day:addDays(2)) + " " + String(day:daysUntil(Date(2029, 1, 1))));
 	return Unit();
 }
 ```
@@ -53,7 +53,7 @@ To measure how long a step of the program takes, use `core`'s
 | `d:year()`, `d:month()`, `d:day()`, `d:weekday()`, `d:dayOfYear()` | its parts |
 | `d:addDays(n)`, `d:daysUntil(other)` | another day; the days between two |
 | `isLeapYear(year)`, `daysInMonth(year, month)` | facts of the calendar |
-| `i:text()`, `t:text()`, `d:text()` | the ISO 8601 text |
+| `String(i)`, `String(t)`, `String(d)` | the ISO 8601 text |
 | `parseDateTime(text)`, `parseDate(text)` | the value the text names; aborts with `Unit` for any other text or a day that does not exist |
 
 An `Instant` counts nanoseconds in an `Int`, so it reaches from the year 1677

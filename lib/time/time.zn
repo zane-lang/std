@@ -35,7 +35,7 @@ DateTime at(this Instant, offsetMinutes Int) {
 	return DateTime(Date.fromEpochDay(day), rest / 3600, rest / 60 - rest / 3600 * 60, rest - rest / 60 * 60, nanosecond, offsetMinutes);
 }
 /// The moment in ISO 8601 form in UTC, `2026-12-22T16:05:09Z`.
-String text(this Instant) => this:utc():text();
+String(moment Instant) => String(moment:utc());
 
 
 // Dates with a time of day
@@ -70,10 +70,10 @@ Instant instant(this DateTime) {
 /// The date and time in ISO 8601 form, as RFC 3339 writes it:
 /// `2026-12-22T16:05:09.25+01:00`, with `Z` for UTC and only the digits of the
 /// fraction the time needs.
-String text(this DateTime) {
-	out String = this.date:text() + "T" + _twoDigits(this.hour) + ":" + _twoDigits(this.minute) + ":" + _twoDigits(this.second);
-	if(this.nanosecond ~= 0) {
-		fraction String = String(this.nanosecond):padStart(9, "0");
+String(moment DateTime) {
+	out String = String(moment.date) + "T" + _twoDigits(moment.hour) + ":" + _twoDigits(moment.minute) + ":" + _twoDigits(moment.second);
+	if(moment.nanosecond ~= 0) {
+		fraction String = String(moment.nanosecond):padStart(9, "0");
 		last Int = fraction:byteCount();
 		loop(fraction:byteCount()) {
 			(i);
@@ -85,11 +85,11 @@ String text(this DateTime) {
 		}
 		out = out + "." + fraction:slice(Int(1), last);
 	}
-	if(this.offsetMinutes == 0) {
+	if(moment.offsetMinutes == 0) {
 		return out + "Z";
 	}
 	sign String("+");
-	offset Int = this.offsetMinutes;
+	offset Int = moment.offsetMinutes;
 	if(offset < 0) {
 		sign = String("-");
 		offset = ~offset;

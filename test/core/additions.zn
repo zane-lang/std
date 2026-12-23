@@ -97,11 +97,11 @@ Unit checkOptionals(this Checks) mut {
 
 Unit checkText(this Checks) mut {
 	b StringBuilder();
-	this!check(b:isEmpty() and b:text() == "");
+	this!check(b:isEmpty() and String(b) == "");
 	b!push("ab");
 	b!push(U8(99));
 	b!pushLine("d");
-	this!check(b:text() == "abcd\n" and b:byteCount() == 5);
+	this!check(String(b) == "abcd\n" and b:byteCount() == 5);
 	b!clear();
 	this!check(b:isEmpty());
 

@@ -10,7 +10,7 @@ import json$;
 
 Unit main(console Console) {
 	value Json = parse("{\"name\": \"Ada\", \"scores\": [3, 4.5]}") ? e {
-		console!print(e:text());
+		console!print(String(e));
 		return Unit();
 	}
 	name Json = value:get("name") ?? Json.null(Unit());
@@ -24,11 +24,11 @@ Unit main(console Console) {
 	reply Map[String, Json] = Map(String, Json);
 	reply!set("ok", Json.bool(Bool(true)));
 	reply!set("name", name);
-	console!print(Json.object(reply):compact());
+	console!print(String(Json.object(reply)));
 	console!print(Json.object(reply):pretty("  "));
 
 	broken Json = parse("[1,\n 2") ? e {
-		console!print(e:text());
+		console!print(String(e));
 		return Unit();
 	}
 	return Unit();
@@ -64,12 +64,12 @@ goes through all of them.
 
 | Verb | Result |
 |---|---|
-| `parse(text)` | the value; aborts with a `JsonError`, which has a `message`, a `line`, a `column`, and a `text()` of all three |
+| `parse(text)` | the value; aborts with a `JsonError`, which has a `message`, a `line` and a `column`; `String(error)` gives all three |
 | `v:get(key)` | an object's member; aborts with `Unit` when it is missing or `v` is no object |
 | `v:at(position)` | a list's element, from 1; aborts with `Unit` when it is missing or `v` is no list |
 | `v:toFloat()` | either case of number, as a `Float` |
 | `v:isNull()` | whether the value is `null` |
-| `v:compact()` | the JSON on one line |
+| `String(v)` | the JSON on one line |
 | `v:pretty(indent)` | the JSON over several lines, each level set in by `indent` |
 
 `parse` holds to the standard, RFC 8259: comments and trailing commas are

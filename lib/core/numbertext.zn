@@ -133,7 +133,7 @@ String text(this _Digits) {
 	if(out:isEmpty()) {
 		return String("0");
 	}
-	return out:text();
+	return String(out);
 }
 
 /// The number in base `base`, from 2 to 36, with lowercase letters for the

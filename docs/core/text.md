@@ -115,7 +115,7 @@ Unit main(console Console) {
 		out!push(String(i));
 		out!pushLine(" bottles");
 	}
-	console!write(out:text());
+	console!write(String(out));
 	return Unit();
 }
 ```
@@ -130,7 +130,7 @@ Unit main(console Console) {
 |---|---|
 | `b!push(text)`, `b!push(byte)` | adds a `String`, or a `U8` |
 | `b!pushLine(text)` | adds `text` and a `\n` |
-| `b:text()` | the string so far |
+| `String(b)` | the string so far |
 | `b:byteCount()`, `b:isEmpty()`, `b!clear()` | its size; whether it is empty; empties it |
 
 ## Bytes

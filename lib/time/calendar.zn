@@ -70,15 +70,15 @@ Int hash(this Date) => this:epochDay():hash();
 
 /// The day in ISO 8601 form, `2026-12-22`. A year outside 0 to 9999 has a sign
 /// and as many digits as it needs, at least 4.
-String text(this Date) {
-	year String = String(this._year):padStart(4, "0");
-	if(this._year < 0) {
-		year = "-" + String(~this._year):padStart(4, "0");
+String(day Date) {
+	year String = String(day._year):padStart(4, "0");
+	if(day._year < 0) {
+		year = "-" + String(~day._year):padStart(4, "0");
 	}
-	if(9999 < this._year) {
+	if(9999 < day._year) {
 		year = "+" + year;
 	}
-	return year + "-" + _twoDigits(this._month) + "-" + _twoDigits(this._day);
+	return year + "-" + _twoDigits(day._month) + "-" + _twoDigits(day._day);
 }
 
 Bool isLeapYear(year Int) => year / 4 * 4 == year and (year / 100 * 100 ~= year or year / 400 * 400 == year);

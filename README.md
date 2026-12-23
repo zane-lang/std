@@ -35,8 +35,8 @@ This repository holds these library packages:
 
 `io`, `time`, `random`, `encoding`, `env` and `process` hold small C files of
 this repository's own, which reach the system through Zane's C interface.
-Compiler v0.64 links them into every program that depends on `std`, imported or
-not, which adds about 22 KB to an optimized build.
+A program links only the C of the packages it imports, directly or through
+another package, so the others add nothing to its size.
 
 The documentation pages for these packages are in [`docs/`](docs/README.md),
 and the Zane website publishes them as its Library section.

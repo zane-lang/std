@@ -57,7 +57,7 @@ Result?FileError run(this Processes, command Command) mut {
 	if(command.program:isEmpty() or command.program:contains(end)) {
 		abort FileError.failed;
 	}
-	ended _Ended = this!_run(words:text(), command.input, command.directory) ? e {
+	ended _Ended = this!_run(String(words), command.input, command.directory) ? e {
 		abort _error(Int(I32(this:_code())));
 	}
 	return Result(Int(ended:_status()), String(ended:_output()), String(ended:_errors()));
