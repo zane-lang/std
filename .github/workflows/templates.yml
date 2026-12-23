@@ -1,0 +1,47 @@
+# Builds the projects in templates/ against this checkout, which their
+# manifests name as `../..`, so a change to std that breaks a template fails
+# here instead of in a project that `zane new` creates.
+name: Templates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # The version of the `zane` command, which installs and runs the compiler.
+  # The compiler's own version comes from the `zane-version` row of each
+  # template's zane.coda.
+  ZANE_VERSION: v0.26
+
+jobs:
+  templates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The installer's own steps, pinned to one release: download the
+      # binary and the release's checksums, and refuse a binary whose
+      # SHA-256 differs.
+      - name: Install zane
+        run: |
+          base="https://github.com/zane-lang/zane/releases/download/$ZANE_VERSION"
+          curl -fsSL --proto '=https' "$base/zane-linux-x86_64" -o zane-linux-x86_64
+          curl -fsSL --proto '=https' "$base/SHA256SUMS" -o SHA256SUMS
+          grep ' zane-linux-x86_64$' SHA256SUMS | sha256sum --check --strict
+          install -D -m 755 zane-linux-x86_64 "$HOME/.local/bin/zane"
+          rm zane-linux-x86_64 SHA256SUMS
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Install the compilers the templates pin
+        run: |
+          for version in $(awk '$1 == "zane-version" { print $2 }' templates/*/zane.coda | sort -u); do
+            zane toolchain install "$version"
+          done
+      - run: test "$(zane run)" = "hello world"
+        working-directory: templates/app
+      - run: zane test
+        working-directory: templates/lib

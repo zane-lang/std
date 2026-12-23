@@ -1,0 +1,12 @@
+package test;
+
+import std.core$;
+import lib;
+
+Unit?@primitives$String main(console Console) {
+	if(lib$double(Int(21)) ~= 42) {
+		abort @primitives$String("double(21) is not 42");
+	}
+	console!print("ok");
+	return Unit();
+}

@@ -1,0 +1,8 @@
+package app;
+
+import std.core$;
+
+Unit main(console Console) {
+	console!print("hello world");
+	return Unit();
+}
