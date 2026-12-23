@@ -52,7 +52,8 @@ zane new https://github.com/zane-lang/std hello --template app
 zane new https://github.com/zane-lang/std geometry --template lib
 ```
 
-`zane run` in `hello` prints `hello world`, and `zane test` in `geometry` runs
+If the compiler of the new project is not installed, `zane new` prints the
+command that installs it. `zane run` in `hello` prints `hello world`, and `zane test` in `geometry` runs
 the test. [`templates/`](templates/) holds the two templates.
 
 ## Using it in an existing project
