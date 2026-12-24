@@ -60,6 +60,26 @@ Unit checkSorting(this Checks) mut {
 	return Unit();
 }
 
+Int counted(words List[Word]) => words:map(Int(w Word) => w.count)[words:size()];
+Int lastOf(values List[Int]) => values[values:size()];
+Float lastFloat(values List[Float]) => values[values:size()];
+Bool lastBool(values List[Bool]) => values[values:size()];
+String listed(values List[String]) => values:join(",");
+
+/// An array literal as the argument for a `List`.
+Unit checkListArguments(this Checks) mut {
+	this!check(listed(["pear", "fig"]) == "pear,fig");
+	this!check(lastOf([1, 2, ~3]) == ~3);
+	this!check(lastFloat([1.0, 2.5]) == 2.5);
+	this!check(lastBool([false, true]));
+	seven Int(7);
+	this!check(lastOf([Int(1), seven * 2]) == 14);
+	this!check(counted([Word("a", 2), Word("b", 5)]) == 5);
+	// Each conversion makes a list of its own.
+	this!check(textOf([Word("a", 2)]) == "a" and textOf([Word("b", 2), Word("c", 2)]) == "bc");
+	return Unit();
+}
+
 Unit checkSets(this Checks) mut {
 	s Set[String] = Set(String);
 	s!add("a");

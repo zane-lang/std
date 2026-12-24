@@ -1226,6 +1226,7 @@ Unit?@primitives$String main(console @capabilities$Console, arguments @capabilit
 		checks!check(~fs:exists(dir));
 	}
 	checks!checkSorting();
+	checks!checkListArguments();
 	checks!checkRanges();
 	checks!checkSets();
 	checks!checkOptionals();

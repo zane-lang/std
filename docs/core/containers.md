@@ -36,6 +36,25 @@ converts to that type through its implicit constructor. A map literal of
 bare literals works the same way: `Map({ "a", 1; }, String, Int)` (see
 [Map](map.md)).
 
+An argument for a parameter of type `List[T]` may be the array literal
+itself, which `core` converts to a list implicitly:
+
+```zane
+Int total(values List[Int]) { ... }
+Int longest(names List[String]) { ... }
+
+total([1, 2, 3]);           // bare literals
+total([a, b * 2]);          // values of the element type
+longest(["Ada", "Bo"]);
+```
+
+The conversion takes elements that already have the type `T`, and bare
+literals for a `List` of `String`, `Int`, `Float` or `Bool`. For another
+element type, a program names it: `List([1, 2], U8)`. The conversion does not
+apply where `T` is a type parameter of the called verb, as in
+`in(values List[T Type])`, nor to the literal in `names = ["Ada"]`, because
+an assignment converts nothing.
+
 A list's `fill` takes its count as an `Int`, since a list's size is known
 only when the program runs; an array's takes a number written in the
 source, since the size is part of the array's type. `List(n, value)` also

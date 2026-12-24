@@ -292,7 +292,7 @@ String?String escape(this _Parser) mut {
 			this.at = after;
 		}
 	}
-	return String.fromCodePoints(List([code]));
+	return String.fromCodePoints([code]);
 }
 Int?String hexDigits(this _Parser) mut {
 	if(this.text:byteCount() < this.at + 3) {

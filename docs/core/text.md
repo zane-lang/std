@@ -184,7 +184,7 @@ import core$;
 Unit main(console Console) {
 	word String("héllo €");
 	console!print(String(word:byteCount()) + " " + String(word:codePointCount()));
-	console!print(String(word:codePoints()[2]) + " " + String.fromCodePoints(List([128512], Int)));
+	console!print(String(word:codePoints()[2]) + " " + String.fromCodePoints([128512]));
 	console!print(String(word:slice(1, 2):isUtf8()));
 	return Unit();
 }
