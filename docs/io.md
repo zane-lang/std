@@ -123,12 +123,11 @@ Without any input, it prints:
 the longest line has 0 bytes
 ```
 
-On a terminal, compiler v0.67 shows printed text only once a line break
-follows. A question such as `name? ` that waits for its answer on the same
-line goes to `errors`, which shows it at once:
+On a terminal, printed text shows at once, even without a line break. A question
+such as `name? ` can therefore wait for its answer on the same line:
 
 ```zane
-errors!write("name? ") ?? Unit();
+console!write("name? ");
 name Optional[String] = input!readLine() ?? Optional(String);
 ```
 
