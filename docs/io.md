@@ -14,8 +14,8 @@ An entry point receives the package's three capabilities as parameters:
 ```zane
 package hello;
 
-import core$;
-import io$;
+import std.core$;
+import std.io$;
 
 Int?FileError countWords(this Files, path String) mut {
 	file File = this!open(path) ? e { abort e; }
@@ -98,8 +98,8 @@ and `print(text)`, which adds a line break. Both send the text at once.
 ```zane
 package hello;
 
-import core$;
-import io$;
+import std.core$;
+import std.io$;
 
 Unit main(console Console, input Input, errors ErrorOutput) {
 	longest Int(0);
@@ -123,12 +123,11 @@ Without any input, it prints:
 the longest line has 0 bytes
 ```
 
-On a terminal, compiler v0.67 shows printed text only once a line break
-follows. A question such as `name? ` that waits for its answer on the same
-line goes to `errors`, which shows it at once:
+On a terminal, printed text shows at once, even without a line break. A question
+such as `name? ` can therefore wait for its answer on the same line:
 
 ```zane
-errors!write("name? ") ?? Unit();
+console!write("name? ");
 name Optional[String] = input!readLine() ?? Optional(String);
 ```
 

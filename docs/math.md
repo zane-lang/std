@@ -3,13 +3,13 @@
 This page covers the `math` package: square roots, powers, trigonometry, rounding, and bit operations over `core`'s numbers.
 
 `math` declares functions, not methods, so you call them as
-`math$sqrt(x)` after `import math;`, or as `sqrt(x)` after `import math$;`.
+`math$sqrt(x)` after `import std.math;`, or as `sqrt(x)` after `import std.math$;`.
 
 ```zane
 package hello;
 
-import core$;
-import math;
+import std.core$;
+import std.math;
 
 Unit main(console Console) {
 	console!print(String(math$sqrt(Float(2.0))));

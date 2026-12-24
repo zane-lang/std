@@ -7,8 +7,8 @@ An entry point receives them as one capability, `environment Environment`.
 ```zane
 package hello;
 
-import core$;
-import env$;
+import std.core$;
+import std.env$;
 
 Unit main(console Console, environment Environment) {
 	editor String = environment:get("ZANE_EXAMPLE_EDITOR") ?? String("vi");

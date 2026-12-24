@@ -8,8 +8,8 @@ An entry point receives the capability to run programs as a parameter,
 ```zane
 package hello;
 
-import core$;
-import process$;
+import std.core$;
+import std.process$;
 
 Unit main(console Console, processes Processes) {
 	sorting Command = Command("sort", ["-r"]);

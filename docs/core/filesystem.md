@@ -14,7 +14,7 @@ writes a file only when it is given the `Filesystem` or the
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console, fs Filesystem) {
 	fs!makeDirectory("notes") ? e {

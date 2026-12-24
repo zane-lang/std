@@ -29,7 +29,7 @@ beside a `Float` or `F32`. An operator does not convert its operands, so
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console) {
 	n Int(17);
@@ -77,7 +77,7 @@ Every conversion that can drop part of the number has a name, such as
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console) {
 	f Float(7.9);
@@ -105,7 +105,7 @@ when the text is not a number, or is a number too large for the type:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console) {
 	a Int = String("42"):parseInt() ?? Int(0);
@@ -132,7 +132,7 @@ large and small numbers.
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console) {
 	console!print(Float(2.0):fixed(2) + " " + Float(0.125):fixed(1));

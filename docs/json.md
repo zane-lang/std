@@ -5,8 +5,8 @@ This page covers the `json` package: reading, building and writing JSON.
 ```zane
 package hello;
 
-import core$;
-import json$;
+import std.core$;
+import std.json$;
 
 Unit main(console Console) {
 	value Json = parse("{\"name\": \"Ada\", \"scores\": [3, 4.5]}") ? e {

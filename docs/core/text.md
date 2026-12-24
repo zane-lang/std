@@ -7,7 +7,7 @@ This page covers `String`, `core`'s UTF-8 text type: literals, joining and compa
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console) {
 	name String = String("Zane");
@@ -53,7 +53,7 @@ as four: `"\\\\n"` holds a backslash and an `n`, and `"\\n"` a line feed.
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console) {
 	line String = String("  name=Ada; lang=Zane  "):trim();
@@ -110,7 +110,7 @@ at every turn. A `StringBuilder` collects the pieces and joins them once:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console) {
 	out StringBuilder();
@@ -145,7 +145,7 @@ A `String` is a sequence of bytes holding UTF-8. Positions count bytes from
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console) {
 	word String = String("héllo");
@@ -179,7 +179,7 @@ string's UTF-8 as code points:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console) {
 	word String("héllo €");
@@ -216,7 +216,7 @@ functions test many bytes at a time.
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console) {
 	flags ArrayRef[Bool, 256] = ArrayRef.fill(256, Bool(i Int) => i == 45);

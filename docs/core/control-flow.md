@@ -20,7 +20,7 @@ This page covers `core`'s branching, loops and workers, which are ordinary funct
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Countdown = struct {
 	left Int;
@@ -97,7 +97,7 @@ A `Duration` is a span of time, a whole number of nanoseconds:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console) {
 	lap Duration = Duration.minutes(1) + Duration.milliseconds(2500);

@@ -15,7 +15,7 @@ given the capability or its wrapper.
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console, arguments Arguments, clock Clock, threads Threads) {
 	start Int = clock:monotonicNanoseconds();
@@ -43,7 +43,7 @@ the clock never goes back
 |---|---|
 | `console Console`, a parameter of `main` | the program's console |
 | `console!print(text)` | writes `text` and a newline to standard output |
-| `console!write(text)` | writes `text` alone; on a terminal it shows once a newline follows |
+| `console!write(text)` | writes `text` alone; on a terminal it shows at once |
 | `arguments Arguments`, a parameter of `main` | the program's arguments |
 | `arguments:arguments()` | the command-line arguments, without the program's name, as a `List[String]` |
 | `clock Clock`, a parameter of `main` | the program's monotonic clock |
@@ -69,7 +69,7 @@ or `Bool(false)`, and has the operators `and`, `or`, `~` (not), `==` and `~=`.
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console) {
 	small Bool = Int(1) < Int(2);

@@ -21,11 +21,10 @@ declared in `std`, in ordinary Zane source you can read.
 
 ## Using it
 
-Add it to a project; `std` publishes no prebuilt objects, so it is compiled
-from source:
+Add it to a project:
 
 ```sh
-zane add https://github.com/zane-lang/std --from-source
+zane add https://github.com/zane-lang/std
 ```
 
 Then import its packages in each file that uses them:
@@ -33,8 +32,8 @@ Then import its packages in each file that uses them:
 ```zane
 package hello;
 
-import core$;
-import math;
+import std.core$;
+import std.math;
 
 Unit main(console Console) {
 	root Float = math$sqrt(Float(2.0));
@@ -49,7 +48,7 @@ Unit main(console Console) {
 sqrt(2) is more than 1.4
 ```
 
-These pages describe `std` on compiler v0.67, the version it pins, and every
+These pages describe `std` on compiler v0.71, the version it pins, and every
 example on them prints the output shown when built with that compiler. To
 learn the language itself, start with the
 [Learn pages](https://github.com/zane-lang/docs/blob/main/docs/README.md).

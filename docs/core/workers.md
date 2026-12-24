@@ -16,7 +16,7 @@ a time, each worker's in the order that worker published them.
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Counter = struct {
 	n Int;
@@ -122,7 +122,7 @@ returned `false`, so a worker hands a result over by publishing it.
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Counter = struct {
 	n Int;

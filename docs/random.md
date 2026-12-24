@@ -5,8 +5,8 @@ This page covers the `random` package: random numbers that repeat from a seed, a
 ```zane
 package hello;
 
-import core$;
-import random$;
+import std.core$;
+import std.random$;
 
 Unit main(console Console) {
 	random Random = Random.seeded(7);
@@ -53,9 +53,9 @@ keys and tokens take their bytes from `Entropy`:
 ```zane
 package hello;
 
-import core$;
-import encoding$;
-import random$;
+import std.core$;
+import std.encoding$;
+import std.random$;
 
 Unit main(console Console, entropy Entropy) {
 	random Random = Random.seeded(entropy!seed());

@@ -59,20 +59,26 @@ the test. [`templates/`](templates/) holds the two templates.
 ## Using it in an existing project
 
 Add it to a project with the [`zane`](https://github.com/zane-lang/zane)
-command. `std` publishes no prebuilt objects, so it is compiled from source:
+command:
 
 ```sh
-zane add https://github.com/zane-lang/std --from-source
+zane add https://github.com/zane-lang/std
 ```
 
-Then import its packages. `import core$;` makes `core`'s names usable without a
-prefix; `import math;` keeps the `math$` prefix:
+A release of `std` comes with prebuilt objects for Linux and macOS on x86-64 and
+ARM64, and for Windows on x86-64. `zane` links them into a project that pins the
+same compiler as the release, and compiles `std` from source for a project that
+pins another one. A build for any other target needs `std`'s `from` set to
+`source`, which `zane add` does with `--from-source`.
+
+Then import its packages. `import std.core$;` makes `core`'s names usable without a
+prefix; `import std.math;` keeps the `math$` prefix:
 
 ```zane
 package hello;
 
-import core$;
-import math;
+import std.core$;
+import std.math;
 
 Unit main(console Console) {
 	root Float = math$sqrt(Float(2.0));
@@ -146,6 +152,17 @@ that version exists for your platform, point `ZANE_COMPILER` at a newer
 `zane.coda` pins the compiler version `core` is built with, and
 `zane-lock.coda` pins that compiler's exact commit. A change that needs a newer
 compiler updates both files together, to a compiler that has a release tag.
+
+## Releasing
+
+Open **Actions → Release → Run workflow**, choose `main` and enter a new tag such
+as `v0.27`. The workflow runs `zane test` on Linux, macOS and Windows, and packs
+the objects. It then adds a commit with their checksums, in
+`zane-artifacts.coda`, to `main`, and publishes the release with that commit
+tagged.
+[`project-releases.md`](https://github.com/zane-lang/zane/blob/main/docs/project-releases.md)
+describes each step and the recovery from a failed run. A tag made by hand has no
+prebuilt objects, and `zane add` refuses it without `--from-source`.
 
 ## License
 

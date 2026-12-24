@@ -9,8 +9,8 @@ work on the text alone and never look at a file.
 ```zane
 package hello;
 
-import core$;
-import path;
+import std.core$;
+import std.path;
 
 Unit main(console Console) {
 	file String = path$join("notes/2026", "../todo.tar.gz");

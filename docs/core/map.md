@@ -11,7 +11,7 @@ below); keys that share a hash are compared one by one. `Map(K, V)` makes an emp
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console) {
 	counts Map[String, Int] = Map(String, Int);
@@ -81,7 +81,7 @@ with `combineHash`, whose result depends on the order of its two arguments:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Point = struct {
 	x Int;
@@ -126,7 +126,7 @@ values works the same way. A
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Jar = #struct {
 	beans Int;
@@ -164,7 +164,7 @@ call through `m[key]` writes the owner the reference refers to.
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Jar = #struct {
 	beans Int;
