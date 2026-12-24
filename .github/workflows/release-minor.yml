@@ -1,0 +1,20 @@
+# The shared workflow tests and packs std on Linux, macOS and Windows, commits
+# zane-artifacts.coda, tags that commit and publishes the archives:
+# https://github.com/zane-lang/zane/blob/main/docs/project-releases.md
+#
+# Releases the minor after the newest one, such as v0.28 after v0.27. On a
+# branch named v1, it releases the next minor of major 1.
+name: Release minor
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  release:
+    permissions:
+      contents: write
+    uses: zane-lang/zane/.github/workflows/library-release.yml@main
+    with:
+      bump: minor
