@@ -185,7 +185,7 @@ Unit checkUtf8(this Checks) mut {
 		wrong String = String(bytes);
 		this!check(~wrong:isUtf8() and wrong:codePointCount() == bytes:size() and wrong:codePoints()[1] == 65533);
 	}
-	this!check(String.fromCodePoints(List([Int(55296), ~Int(1), Int(1114112)])) == "���");
+	this!check(String.fromCodePoints([55296, ~1, 1114112]) == "���");
 	return Unit();
 }
 

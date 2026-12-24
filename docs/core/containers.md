@@ -23,8 +23,8 @@ take a literal of owners with `.roaming` and a literal of references with
 | Built with | `List` | `Array` | `ListRef` | `ArrayRef` |
 |---|---|---|---|---|
 | element type, empty | `List(Int)` | | `ListRef(Int)`, `ListRef(^Jar)`, `ListRef(&Jar)` | |
-| array literal, copied | `List([a, b])` | `Array([a, b])` | `ListRef([a, b])` | `ArrayRef([a, b])` |
-| literal of bare literals, element type passed | `List([1, 2], Int)` | `Array([1, 2], Int)` | `ListRef([1, 2], Int)` | `ArrayRef([1, 2], Int)` |
+| array literal, copied | `List([a, b])`, or `[a, b]` as an argument | `Array([a, b])` | `ListRef([a, b])` | `ArrayRef([a, b])` |
+| literal of bare literals, element type passed | `List([1, 2], Int)`, or `[1, 2]` as an argument | `Array([1, 2], Int)` | `ListRef([1, 2], Int)` | `ArrayRef([1, 2], Int)` |
 | `fill` | `List.fill(Int(3), make)` | `Array.fill(3, make)` | `ListRef.fill(Int(3), make)` | `ArrayRef.fill(3, make)` |
 | literal of owners, moved in | | | `ListRef.roaming([x, y])` | `ArrayRef.roaming([x, y])` |
 | literal of references | | | `ListRef.refs([x, y])` | `ArrayRef.refs([x, y])` |
@@ -36,8 +36,9 @@ converts to that type through its implicit constructor. A map literal of
 bare literals works the same way: `Map({ "a", 1; }, String, Int)` (see
 [Map](map.md)).
 
-An argument for a parameter of type `List[T]` may be the array literal
-itself, which `core` converts to a list implicitly:
+`List` alone has a shorter form. An argument for a parameter of type
+`List[T]` may be the array literal itself, which `core` converts to a list
+implicitly:
 
 ```zane
 Int total(values List[Int]) { ... }
