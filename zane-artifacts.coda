@@ -1,0 +1,8 @@
+artifacts [
+    target url sha256
+    x86_64-linux-gnu https://github.com/zane-lang/std/releases/download/v0.27/std-x86_64-linux-gnu.tar.gz 2a412d237323a587c92f28b761959d6c5c059feb0f3521bcbf207670380d4e40
+    aarch64-linux-gnu https://github.com/zane-lang/std/releases/download/v0.27/std-aarch64-linux-gnu.tar.gz cd88b76b354efbc0ad22d5a51d786b63049aa4c31001c859a18449325a902a80
+    aarch64-macos https://github.com/zane-lang/std/releases/download/v0.27/std-aarch64-macos.tar.gz f219d6e9d375afb2fb251d9c8c22bad17fd28fa3c15d0b9bf8a94c326d4aba21
+    x86_64-macos https://github.com/zane-lang/std/releases/download/v0.27/std-x86_64-macos.tar.gz 557404437a813195a99bfd050e2e9ddba859cfe9d81dbf03a0792c5ee7ec40a4
+    x86_64-windows-gnu https://github.com/zane-lang/std/releases/download/v0.27/std-x86_64-windows-gnu.tar.gz 598a36635a81a87cef2756f04a76dbc82c1e1dfcbd813a75f3affa51af78a364
+]
