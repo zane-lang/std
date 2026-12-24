@@ -1,6 +1,7 @@
 package test;
 
 import core$;
+import env$;
 import process$;
 
 /// Records the checks a test program runs. Each check prints `yes` or `no`
@@ -67,20 +68,23 @@ String failure(this Processes, command Command) mut {
 	return String("started");
 }
 
-Unit?@primitives$String main(console @capabilities$Console, processes Processes) {
+Unit?@primitives$String main(console @capabilities$Console, processes Processes, environment Environment) {
 	checks Checks(console);
+	// On Windows, the shell tools of these checks come from Git for Windows.
+	windows Bool = (environment:get("OS") ?? String("")) == "Windows_NT";
 
 	none List[String] = List(String);
 	plain Result = processes!run("printf", ["%s|", "a b", "", "*", "\"q\"", "$HOME"]) ?? Result(99, "", "");
 	checks!check(plain:succeeded() and plain.output == "a b||*|\"q\"|$HOME|" and plain.errors == "");
 	failed Result = processes!run("sh", ["-c", "echo out; echo err >&2; exit 3"]) ?? Result(99, "", "");
 	checks!check(failed.status == 3 and failed.output == "out\n" and failed.errors == "err\n");
+	// Windows has no signals, so its status is whatever the tools choose.
 	killed Result = processes!run("sh", ["-c", "kill -9 $$"]) ?? Result(99, "", "");
-	checks!check(killed.status == 137);
+	checks!check(killed.status == 137 or (windows and killed.status > 0 and killed.status ~= 99));
 
 	// More than a pipe holds, both ways and on both outputs at once.
 	large String = String("0123456789abcde\n"):repeat(100000);
-	echo Command = Command("sh", ["-c", "tee /dev/stderr"]);
+	echo Command = Command("awk", ["{ print; print > \"/dev/stderr\" }"]);
 	echo.input = large;
 	echoed Result = processes!run(echo) ?? Result(99, "", "");
 	checks!check(echoed.output == large and echoed.errors == large);
@@ -93,11 +97,14 @@ Unit?@primitives$String main(console @capabilities$Console, processes Processes)
 	there Command = Command("pwd", none);
 	there.directory = String("/");
 	place Result = processes!run(there) ?? Result(99, "", "");
-	checks!check(place.output == "/\n");
+	// The root is that of the current drive on Windows, such as `/c`.
+	checks!check(place.output == "/\n" or (windows and place.output:startsWith("/") and place.output:byteCount() == 3));
 	there.directory = String("/no/such/place");
 	checks!check(processes!failure(there) == "not found");
 	checks!check(processes!failure(Command("zane-no-such-program", none)) == "not found");
-	checks!check(processes!failure(Command("/etc/passwd", none)) == "permission denied");
+	// A directory does not run on either system.
+	directory String = environment:get("SystemRoot") ?? String("/etc");
+	checks!check(processes!failure(Command(directory, none)) == "permission denied");
 	checks!check(processes!failure(Command("", none)) == "failed");
 	checks!check(processes!failure(Command("echo", List([String(List([U8(65), U8(0)]))]))) == "failed");
 
