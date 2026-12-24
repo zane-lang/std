@@ -1,0 +1,45 @@
+# Runs every test package on the three systems that a release is tested on, so
+# a failure shows on the pull request and not in the middle of a release.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      # Git on a Windows runner checks text out with `\r\n` line endings.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The script that zane's release workflow installs `zane` and the pinned
+      # compiler with, at the commit of zane v0.28.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: zane-lang/zane
+          ref: 162f08d430994459b9d7018025c3599eef3c32e6
+          path: .zane-cli
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - run: mv .zane-cli "$RUNNER_TEMP/zane-cli"
+      - name: Install zane and the pinned compiler
+        env:
+          ZANE_VERSION: v0.28
+        run: bash "$RUNNER_TEMP/zane-cli/.github/scripts/install-zane.sh"
+      - run: zane test
