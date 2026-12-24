@@ -41,12 +41,30 @@ bare literals works the same way: `Map({ "a", 1; }, String, Int)` (see
 implicitly:
 
 ```zane
-Int total(values List[Int]) { ... }
-Int longest(names List[String]) { ... }
+package hello;
 
-total([1, 2, 3]);           // bare literals
-total([a, b * 2]);          // values of the element type
-longest(["Ada", "Bo"]);
+import core$;
+
+Int total(values List[Int]) {
+	sum Int(0);
+	in(values) {
+		(value);
+		sum = sum + value;
+	}
+	return sum;
+}
+
+Unit main(console Console) {
+	apples Int(4);
+	console!print(String(total([1, 2, 3])));
+	console!print(String(total([apples, apples * 2])));
+	return Unit();
+}
+```
+
+```output
+6
+12
 ```
 
 The conversion takes elements that already have the type `T`, and bare
