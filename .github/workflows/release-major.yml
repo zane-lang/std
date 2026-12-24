@@ -3,7 +3,7 @@
 # https://github.com/zane-lang/zane/blob/main/docs/project-releases.md
 #
 # Releases the next major, such as v1.0 after v0.27. Whoever starts it types that
-# tag, and the run fails when the next major has another tag.
+# tag, and the run fails unless it matches the version worked out.
 name: Release major
 
 on:
