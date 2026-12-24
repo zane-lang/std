@@ -2,7 +2,7 @@
 
 The `core` package declares the types and control flow almost every Zane program uses, written in Zane over the compiler's intrinsics.
 
-Import it with `import core$;`, which makes its names usable without a
+Import it with `import std.core$;`, which makes its names usable without a
 prefix.
 
 1. [Numbers](numbers.md): `Int`, `Float`, `I32`, `F32`, `U8`, their operators and conversions

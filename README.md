@@ -67,17 +67,18 @@ zane add https://github.com/zane-lang/std
 
 A release of `std` comes with prebuilt objects for Linux and macOS on x86-64 and
 ARM64, and for Windows on x86-64. `zane` links them into a project that pins the
-same compiler as the release, and compiles `std` from source for any other
-project.
+same compiler as the release, and compiles `std` from source for a project that
+pins another one. A build for any other target needs `std`'s `from` set to
+`source`, which `zane add` does with `--from-source`.
 
-Then import its packages. `import core$;` makes `core`'s names usable without a
-prefix; `import math;` keeps the `math$` prefix:
+Then import its packages. `import std.core$;` makes `core`'s names usable without a
+prefix; `import std.math;` keeps the `math$` prefix:
 
 ```zane
 package hello;
 
-import core$;
-import math;
+import std.core$;
+import std.math;
 
 Unit main(console Console) {
 	root Float = math$sqrt(Float(2.0));

@@ -10,8 +10,8 @@ backtracks, so no pattern can make a search take exponential time.
 ```zane
 package hello;
 
-import core$;
-import regex$;
+import std.core$;
+import std.regex$;
 
 Unit main(console Console) {
 	word Regex = compile("[a-z]+") ? e {
@@ -76,8 +76,8 @@ such as `\b` still sees the bytes before that byte.
 ```zane
 package hello;
 
-import core$;
-import regex$;
+import std.core$;
+import std.regex$;
 
 Unit main(console Console) {
 	date Regex = compile("(?<year>\\d{4})-(\\d\\d)") ? e {

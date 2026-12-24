@@ -5,8 +5,8 @@ This page covers the `encoding` package: hexadecimal and Base64 text, and number
 ```zane
 package hello;
 
-import core$;
-import encoding$;
+import std.core$;
+import std.encoding$;
 
 Unit main(console Console) {
 	console!print(toHex("Zane"));

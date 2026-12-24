@@ -5,9 +5,9 @@ This page covers the `hash` package: SHA-256.
 ```zane
 package hello;
 
-import core$;
-import encoding$;
-import hash$;
+import std.core$;
+import std.encoding$;
+import std.hash$;
 
 Unit main(console Console) {
 	console!print(toHex(sha256("Zane")));

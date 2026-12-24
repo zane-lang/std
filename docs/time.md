@@ -5,8 +5,8 @@ This page covers the `time` package: the present date and time, calendar days, a
 ```zane
 package hello;
 
-import core$;
-import time$;
+import std.core$;
+import std.time$;
 
 Unit main(console Console, clock WallClock) {
 	now Instant = clock:now();

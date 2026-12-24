@@ -43,7 +43,7 @@ implicitly:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Int total(values List[Int]) {
 	sum Int(0);
@@ -84,7 +84,7 @@ makes `n` copies of one value.
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console) {
 	squares List[Int] = List(Int);
@@ -153,7 +153,7 @@ may hold a `List` as a field.
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console) {
 	scores List[Int] = List([Int(7), Int(3), Int(9), Int(4)]);
@@ -184,7 +184,7 @@ passed to `sortWith`:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Player = struct {
 	name String;
@@ -221,7 +221,7 @@ lists that are read side by side:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console) {
 	prices List[Int] = List([Int(12), Int(5), Int(30)]);
@@ -268,7 +268,7 @@ in `[ ]`:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console) {
 	days Array[String, 3] = Array([String("Mon"), String("Tue"), String("Wed")]);
@@ -297,7 +297,7 @@ moved in, and `remove` and `swapRemove` move an element out, as a `^T`.
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Jar = #struct {
 	beans Int;
@@ -327,7 +327,7 @@ declared in a block inside the list's block cannot go in.
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Jar = #struct {
 	beans Int;
@@ -361,7 +361,7 @@ values such as numbers:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console) {
 	cells ArrayRef[Int, 3] = ArrayRef([Int(4), Int(5), Int(6)]);
@@ -383,7 +383,7 @@ them in place:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Jar = #struct {
 	beans Int;
@@ -412,7 +412,7 @@ called through it changes the owner:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Jar = #struct {
 	beans Int;
@@ -445,7 +445,7 @@ or owners moved in:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Jar = #struct {
 	beans Int;
@@ -473,7 +473,7 @@ the others:
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 Unit main(console Console) {
 	seen Set[String] = Set(String);
@@ -517,7 +517,7 @@ A verb that may fail aborts instead ([errors](https://github.com/zane-lang/spec/
 ```zane
 package hello;
 
-import core$;
+import std.core$;
 
 type Person = struct {
 	name String;

@@ -14,8 +14,8 @@ An entry point receives the package's three capabilities as parameters:
 ```zane
 package hello;
 
-import core$;
-import io$;
+import std.core$;
+import std.io$;
 
 Int?FileError countWords(this Files, path String) mut {
 	file File = this!open(path) ? e { abort e; }
@@ -98,8 +98,8 @@ and `print(text)`, which adds a line break. Both send the text at once.
 ```zane
 package hello;
 
-import core$;
-import io$;
+import std.core$;
+import std.io$;
 
 Unit main(console Console, input Input, errors ErrorOutput) {
 	longest Int(0);

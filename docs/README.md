@@ -32,8 +32,8 @@ Then import its packages in each file that uses them:
 ```zane
 package hello;
 
-import core$;
-import math;
+import std.core$;
+import std.math;
 
 Unit main(console Console) {
 	root Float = math$sqrt(Float(2.0));
