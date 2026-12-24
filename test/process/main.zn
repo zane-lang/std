@@ -71,16 +71,16 @@ Unit?@primitives$String main(console @capabilities$Console, processes Processes)
 	checks Checks(console);
 
 	none List[String] = List(String);
-	plain Result = processes!run("printf", List(["%s|", "a b", "", "*", "\"q\"", "$HOME"], String)) ?? Result(99, "", "");
+	plain Result = processes!run("printf", ["%s|", "a b", "", "*", "\"q\"", "$HOME"]) ?? Result(99, "", "");
 	checks!check(plain:succeeded() and plain.output == "a b||*|\"q\"|$HOME|" and plain.errors == "");
-	failed Result = processes!run("sh", List(["-c", "echo out; echo err >&2; exit 3"], String)) ?? Result(99, "", "");
+	failed Result = processes!run("sh", ["-c", "echo out; echo err >&2; exit 3"]) ?? Result(99, "", "");
 	checks!check(failed.status == 3 and failed.output == "out\n" and failed.errors == "err\n");
-	killed Result = processes!run("sh", List(["-c", "kill -9 $$"], String)) ?? Result(99, "", "");
+	killed Result = processes!run("sh", ["-c", "kill -9 $$"]) ?? Result(99, "", "");
 	checks!check(killed.status == 137);
 
 	// More than a pipe holds, both ways and on both outputs at once.
 	large String = String("0123456789abcde\n"):repeat(100000);
-	echo Command = Command("sh", List(["-c", "tee /dev/stderr"], String));
+	echo Command = Command("sh", ["-c", "tee /dev/stderr"]);
 	echo.input = large;
 	echoed Result = processes!run(echo) ?? Result(99, "", "");
 	checks!check(echoed.output == large and echoed.errors == large);

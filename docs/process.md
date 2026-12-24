@@ -12,7 +12,7 @@ import core$;
 import process$;
 
 Unit main(console Console, processes Processes) {
-	sorting Command = Command("sort", List(["-r"], String));
+	sorting Command = Command("sort", ["-r"]);
 	sorting.input = String("a\nc\nb\n");
 	sorted Result = processes!run(sorting) ? e {
 		console!print("sort: " + String(e));
@@ -20,7 +20,7 @@ Unit main(console Console, processes Processes) {
 	}
 	console!write(sorted.output);
 
-	listing Result = processes!run("ls", List(["no such file"], String)) ? e {
+	listing Result = processes!run("ls", ["no such file"]) ? e {
 		return Unit();
 	}
 	console!print(String(listing:succeeded()) + " " + String(listing.errors:isEmpty()));

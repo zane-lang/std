@@ -106,7 +106,7 @@ _roundKeys List[I32] = _words([
 	Int(1955562222), Int(2024104815), Int(2227730452), Int(2361852424),
 	Int(2428436474), Int(2756734187), Int(3204031479), Int(3329325298)]);
 
-List[I32] _words(values @concepts$Array[Int, n @concepts$Int]) => List(values):map(I32(v Int) => I32.wrap(v));
+List[I32] _words(values List[Int]) => values:map(I32(v Int) => I32.wrap(v));
 
 /// Mixes the 64 bytes of `data` from `start` into the state.
 Unit _mix(this Sha256, data List[U8], start Int) mut {
