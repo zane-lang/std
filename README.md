@@ -155,11 +155,12 @@ compiler updates both files together, to a compiler that has a release tag.
 
 ## Releasing
 
-Open **Actions → Release → Run workflow**, choose `main` and enter a new tag such
-as `v0.27`. The workflow runs `zane test` on Linux, macOS and Windows, and packs
-the objects. It then adds a commit with their checksums, in
-`zane-artifacts.coda`, to `main`, and publishes the release with that commit
-tagged.
+Open **Actions → Release minor → Run workflow** and choose `main`. The workflow
+works out the next tag, such as `v0.28` after `v0.27`, and runs `zane test` on
+Linux, macOS and Windows, and packs the objects. It then adds a commit with their
+checksums, in `zane-artifacts.coda`, to `main`, and publishes the release with
+that commit tagged. **Release major** does the same for the next major, once
+you type its tag, such as `v1.0`, to confirm.
 [`project-releases.md`](https://github.com/zane-lang/zane/blob/main/docs/project-releases.md)
 describes each step and the recovery from a failed run. A tag made by hand has no
 prebuilt objects, and `zane add` refuses it without `--from-source`.
