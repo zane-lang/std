@@ -15,7 +15,7 @@ env:
   # The version of the `zane` command, which installs and runs the compiler.
   # The compiler's own version comes from the `zane-version` row of each
   # template's zane.coda.
-  ZANE_VERSION: v0.28
+  ZANE_VERSION: v0.29
 
 jobs:
   templates:
