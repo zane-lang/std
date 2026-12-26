@@ -318,13 +318,13 @@ MapRef[K, V](values @concepts$Map[K, V], K Key, V Type) {
 	// once into `flipped`, in reverse, and once out of it, in written order.
 	flipped @primitives$ListRef[V] = @primitives$ListRef(V);
 	@controlflow$repeat(items:size(), {
-		moved ^V = items!remove(items:size());
+		moved V = items!remove(items:size());
 		flipped!push(moved);
 	});
 	loop(Int(written:size())) {
 		(i);
 		key K = written[i._value];
-		item ^V = flipped!remove(flipped:size());
+		item V = flipped!remove(flipped:size());
 		h Int = _mixed(key:hash());
 		at Int = table:_find(keys, key, h);
 		// The value goes in last, and replaces the earlier value by
@@ -335,7 +335,7 @@ MapRef[K, V](values @concepts$Map[K, V], K Key, V Type) {
 			table!_added(h, keys:size());
 		}
 		if(0 < at) {
-			replaced ^V = owners!swapRemove(at);
+			replaced V = owners!swapRemove(at);
 		}
 	}
 	return init{
@@ -364,7 +364,7 @@ Bool has(this MapRef[K Key, V Type], key K) => 0 < this:position(key);
 
 /// Makes `value` the value of `key`, moving it in: replaces the value when
 /// the map holds the key, and otherwise adds the entry after the last.
-Unit set(this MapRef[K Key, V Type], key K, value ^V) mut {
+Unit set(this MapRef[K Key, V Type], key K, value V) mut {
 	h Int = _mixed(key:hash());
 	at Int = this._table:_find(this._keys, key, h);
 	// The value goes in last, and replaces the earlier value by moving
@@ -375,14 +375,14 @@ Unit set(this MapRef[K Key, V Type], key K, value ^V) mut {
 		this._table!_added(h, this._keys:size());
 		return Unit();
 	}
-	replaced ^V = this._values!swapRemove(at);
+	replaced V = this._values!swapRemove(at);
 	return Unit();
 }
 
 /// Takes the entry of `key` out and moves its value out to the caller,
 /// moving the last entry into its place; aborts when the map does not hold
 /// the key.
-^V?Unit remove(this MapRef[K Key, V Type], key K) mut {
+V?Unit remove(this MapRef[K Key, V Type], key K) mut {
 	at Int = this:position(key);
 	if(at == 0) {
 		abort Unit();

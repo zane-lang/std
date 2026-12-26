@@ -16,7 +16,7 @@ Array[T, n](values @concepts$Array[T, n @concepts$Int], T Type) => init{
 /// Builds an `Array` of `n` values by calling `make` once per position, in
 /// order, with the position counted from 1:
 /// `Array.fill(3, Int(i Int) => i * i)` holds 1, 4 and 9.
-Array[T, n].fill(n @concepts$Int, make [^T Type|Int]) => init{
+Array[T, n].fill(n @concepts$Int, make [T Type|Int]) => init{
 	_value = @primitives$Array.fill(n, make);
 }
 
@@ -101,7 +101,7 @@ implicit List[Bool](values @concepts$Array[@primitives$Bool, n @concepts$Int]) =
 /// A list of `n` elements made by calling `make` once per position, in
 /// order, with the position counted from 1; an empty list when `n` is below
 /// one.
-List[T].fill(n Int, make [^T Type|Int]) {
+List[T].fill(n Int, make [T Type|Int]) {
 	values @primitives$List[T] = @primitives$List(T);
 	loop(n) {
 		(i);
@@ -372,7 +372,7 @@ ListRef[&T]._taking(values ^@primitives$ListRef[&T #Type]) => init{
 /// A `ListRef` of `n` values made by calling `make` once per position, in
 /// order, with the position counted from 1; an empty list when `n` is below
 /// one.
-ListRef[T].fill(n Int, make [^T Type|Int]) {
+ListRef[T].fill(n Int, make [T Type|Int]) {
 	values ^@primitives$ListRef[T] = @primitives$ListRef(T);
 	loop(n) {
 		(i);
@@ -396,7 +396,7 @@ Int size(this ListRef[^T #Type]) => Int(this._value:size());
 Int size(this ListRef[&T #Type]) => Int(this._value:size());
 /// Adds `value` after the last element: a value is copied in, and an owner
 /// moves in (generics.md §8.5).
-Unit push(this ListRef[T Type], value ^T) mut {
+Unit push(this ListRef[T Type], value T) mut {
 	this._value!push(value);
 	return Unit();
 }
@@ -413,13 +413,13 @@ Unit push(this ListRef[&T #Type], value &T) mut {
 }
 /// Moves the element at `index` out and shifts the later elements down,
 /// keeping their order.
-^T remove(this ListRef[T Type], index Int) mut => this._value!remove(index._value);
+T remove(this ListRef[T Type], index Int) mut => this._value!remove(index._value);
 ^T remove(this ListRef[^T #Type], index Int) mut => this._value!remove(index._value);
 &T remove(this ListRef[&T #Type], index Int) mut => this._value!remove(index._value);
 /// Moves the element at `index` out and moves the last element into its
 /// place. This moves only one element, whatever the index, but does not keep
 /// the order.
-^T swapRemove(this ListRef[T Type], index Int) mut => this._value!swapRemove(index._value);
+T swapRemove(this ListRef[T Type], index Int) mut => this._value!swapRemove(index._value);
 ^T swapRemove(this ListRef[^T #Type], index Int) mut => this._value!swapRemove(index._value);
 &T swapRemove(this ListRef[&T #Type], index Int) mut => this._value!swapRemove(index._value);
 (this ListRef[T Type])[index Int] => this._value[index._value];
