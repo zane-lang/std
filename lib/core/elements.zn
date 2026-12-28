@@ -10,36 +10,36 @@ package core;
 /// also take the position, counted from 1, and then the `state`:
 /// `prices:map(rate, Int(price Int, i Int, rate Int) => i + price * rate)`.
 List[R] map(this List[T Type], make [R Type|T]) {
-	out @primitives$List[R] = @primitives$List(R);
+	out List[R] = List(R);
 	loop(this:size()) {
 		(i);
 		out!push(make(this[i]));
 	}
-	return List._made(out);
+	return out;
 }
 List[R] map(this List[T Type], make [R Type|T, Int]) {
-	out @primitives$List[R] = @primitives$List(R);
+	out List[R] = List(R);
 	loop(this:size()) {
 		(i);
 		out!push(make(this[i], i));
 	}
-	return List._made(out);
+	return out;
 }
 List[R] map(this List[T Type], state S, make [R Type|T, S Either]) {
-	out @primitives$List[R] = @primitives$List(R);
+	out List[R] = List(R);
 	loop(this:size()) {
 		(i);
 		out!push(make(this[i], state));
 	}
-	return List._made(out);
+	return out;
 }
 List[R] map(this List[T Type], state S, make [R Type|T, Int, S Either]) {
-	out @primitives$List[R] = @primitives$List(R);
+	out List[R] = List(R);
 	loop(this:size()) {
 		(i);
 		out!push(make(this[i], i, state));
 	}
-	return List._made(out);
+	return out;
 }
 
 /// A new array of the results of `make`, called on each element in order. `make` may
