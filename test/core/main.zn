@@ -1228,6 +1228,8 @@ Unit?@primitives$String main(console @capabilities$Console, arguments @capabilit
 	checks!checkSorting();
 	checks!checkListArguments();
 	checks!checkRanges();
+	checks!checkMaps();
+	checks!checkEach();
 	checks!checkSets();
 	checks!checkOptionals();
 	checks!checkText();

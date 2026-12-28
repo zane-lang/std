@@ -82,7 +82,8 @@ Unit loop(start Int, end Int, body @concepts$Block[Int]) {
 /// The binder borrows each element, so the call copies none. The call
 /// borrows `values`, so `body` may read it but not write it (memory.md
 /// §2.9.1). A block that needs each element's position walks the positions
-/// instead, with `loop(values:size())`.
+/// instead, with `loop(values:size())`, or passes a lambda to `map` or
+/// `each`.
 Unit in(values List[T Type], body @concepts$Block[T]) {
 	@controlflow$repeat(values:size(), {
 		(pass);

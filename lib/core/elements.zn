@@ -1,0 +1,472 @@
+package core;
+
+// `map` and `each` call a lambda on each element, first to last. A lambda
+// captures nothing, so both have four forms: the lambda takes the element
+// alone, or its position too, or a `state` the call passes before the lambda,
+// or both. The state is borrowed: no element copies it, and no element
+// changes it.
+
+/// A new list of the results of `make`, called on each element in order. `make` may
+/// also take the position, counted from 1, and then the `state`:
+/// `prices:map(rate, Int(price Int, i Int, rate Int) => i + price * rate)`.
+List[R] map(this List[T Type], make [R Type|T]) {
+	out @primitives$List[R] = @primitives$List(R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i]));
+	}
+	return List._made(out);
+}
+List[R] map(this List[T Type], make [R Type|T, Int]) {
+	out @primitives$List[R] = @primitives$List(R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], i));
+	}
+	return List._made(out);
+}
+List[R] map(this List[T Type], state S, make [R Type|T, S Either]) {
+	out @primitives$List[R] = @primitives$List(R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], state));
+	}
+	return List._made(out);
+}
+List[R] map(this List[T Type], state S, make [R Type|T, Int, S Either]) {
+	out @primitives$List[R] = @primitives$List(R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], i, state));
+	}
+	return List._made(out);
+}
+
+/// A new array of the results of `make`, called on each element in order. `make` may
+/// also take the position, counted from 1, and then the `state`.
+Array[R, n] map(this Array[T Type, n @concepts$Int], make [R Type|T]) => Array._holding(@primitives$Array.map(this._value, make));
+Array[R, n] map(this Array[T Type, n @concepts$Int], make [R Type|T, Int]) => Array._holding(@primitives$Array.map(this._value, make));
+Array[R, n] map(this Array[T Type, n @concepts$Int], state S, make [R Type|T, S Either]) => Array._holding(@primitives$Array.map(this._value, state, make));
+Array[R, n] map(this Array[T Type, n @concepts$Int], state S, make [R Type|T, Int, S Either]) => Array._holding(@primitives$Array.map(this._value, state, make));
+
+/// A new `ArrayRef` of the results of `make`, called on each element in order.
+/// A result is a value or an owner, which moves in. `make` may also take the position, counted
+/// from 1, and then the `state`.
+^ArrayRef[R, n] map(this ArrayRef[T Either, n @concepts$Int], make [^R Either|T]) => ArrayRef._holding(@primitives$ArrayRef.map(this._value, make));
+^ArrayRef[R, n] map(this ArrayRef[T Either, n @concepts$Int], make [^R Either|T, Int]) => ArrayRef._holding(@primitives$ArrayRef.map(this._value, make));
+^ArrayRef[R, n] map(this ArrayRef[T Either, n @concepts$Int], state S, make [^R Either|T, S Either]) => ArrayRef._holding(@primitives$ArrayRef.map(this._value, state, make));
+^ArrayRef[R, n] map(this ArrayRef[T Either, n @concepts$Int], state S, make [^R Either|T, Int, S Either]) => ArrayRef._holding(@primitives$ArrayRef.map(this._value, state, make));
+^ArrayRef[R, n] map(this ArrayRef[&T #Type, n @concepts$Int], make [^R Either|T]) => ArrayRef._holding(@primitives$ArrayRef.map(this._value, make));
+^ArrayRef[R, n] map(this ArrayRef[&T #Type, n @concepts$Int], make [^R Either|T, Int]) => ArrayRef._holding(@primitives$ArrayRef.map(this._value, make));
+^ArrayRef[R, n] map(this ArrayRef[&T #Type, n @concepts$Int], state S, make [^R Either|T, S Either]) => ArrayRef._holding(@primitives$ArrayRef.map(this._value, state, make));
+^ArrayRef[R, n] map(this ArrayRef[&T #Type, n @concepts$Int], state S, make [^R Either|T, Int, S Either]) => ArrayRef._holding(@primitives$ArrayRef.map(this._value, state, make));
+
+/// A new `ListRef` of the results of `make`, called on each element in order: a
+/// `ListRef[R]` of values, or a `ListRef[^R]` of owners, which move in. `make`
+/// may also take the position, counted from 1, and then the `state`.
+^ListRef[R] map(this ListRef[T Type], make [R Type|T]) {
+	out ^ListRef[R] = ListRef(R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i]));
+	}
+	return out;
+}
+^ListRef[R] map(this ListRef[T Type], make [R Type|T, Int]) {
+	out ^ListRef[R] = ListRef(R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], i));
+	}
+	return out;
+}
+^ListRef[R] map(this ListRef[T Type], state S, make [R Type|T, S Either]) {
+	out ^ListRef[R] = ListRef(R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], state));
+	}
+	return out;
+}
+^ListRef[R] map(this ListRef[T Type], state S, make [R Type|T, Int, S Either]) {
+	out ^ListRef[R] = ListRef(R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], i, state));
+	}
+	return out;
+}
+^ListRef[^R] map(this ListRef[T Type], make [^R #Type|T]) {
+	out ^ListRef[^R] = ListRef(^R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i]));
+	}
+	return out;
+}
+^ListRef[^R] map(this ListRef[T Type], make [^R #Type|T, Int]) {
+	out ^ListRef[^R] = ListRef(^R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], i));
+	}
+	return out;
+}
+^ListRef[^R] map(this ListRef[T Type], state S, make [^R #Type|T, S Either]) {
+	out ^ListRef[^R] = ListRef(^R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], state));
+	}
+	return out;
+}
+^ListRef[^R] map(this ListRef[T Type], state S, make [^R #Type|T, Int, S Either]) {
+	out ^ListRef[^R] = ListRef(^R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], i, state));
+	}
+	return out;
+}
+^ListRef[R] map(this ListRef[^T #Type], make [R Type|T]) {
+	out ^ListRef[R] = ListRef(R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i]));
+	}
+	return out;
+}
+^ListRef[R] map(this ListRef[^T #Type], make [R Type|T, Int]) {
+	out ^ListRef[R] = ListRef(R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], i));
+	}
+	return out;
+}
+^ListRef[R] map(this ListRef[^T #Type], state S, make [R Type|T, S Either]) {
+	out ^ListRef[R] = ListRef(R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], state));
+	}
+	return out;
+}
+^ListRef[R] map(this ListRef[^T #Type], state S, make [R Type|T, Int, S Either]) {
+	out ^ListRef[R] = ListRef(R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], i, state));
+	}
+	return out;
+}
+^ListRef[^R] map(this ListRef[^T #Type], make [^R #Type|T]) {
+	out ^ListRef[^R] = ListRef(^R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i]));
+	}
+	return out;
+}
+^ListRef[^R] map(this ListRef[^T #Type], make [^R #Type|T, Int]) {
+	out ^ListRef[^R] = ListRef(^R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], i));
+	}
+	return out;
+}
+^ListRef[^R] map(this ListRef[^T #Type], state S, make [^R #Type|T, S Either]) {
+	out ^ListRef[^R] = ListRef(^R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], state));
+	}
+	return out;
+}
+^ListRef[^R] map(this ListRef[^T #Type], state S, make [^R #Type|T, Int, S Either]) {
+	out ^ListRef[^R] = ListRef(^R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], i, state));
+	}
+	return out;
+}
+^ListRef[R] map(this ListRef[&T #Type], make [R Type|T]) {
+	out ^ListRef[R] = ListRef(R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i]));
+	}
+	return out;
+}
+^ListRef[R] map(this ListRef[&T #Type], make [R Type|T, Int]) {
+	out ^ListRef[R] = ListRef(R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], i));
+	}
+	return out;
+}
+^ListRef[R] map(this ListRef[&T #Type], state S, make [R Type|T, S Either]) {
+	out ^ListRef[R] = ListRef(R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], state));
+	}
+	return out;
+}
+^ListRef[R] map(this ListRef[&T #Type], state S, make [R Type|T, Int, S Either]) {
+	out ^ListRef[R] = ListRef(R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], i, state));
+	}
+	return out;
+}
+^ListRef[^R] map(this ListRef[&T #Type], make [^R #Type|T]) {
+	out ^ListRef[^R] = ListRef(^R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i]));
+	}
+	return out;
+}
+^ListRef[^R] map(this ListRef[&T #Type], make [^R #Type|T, Int]) {
+	out ^ListRef[^R] = ListRef(^R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], i));
+	}
+	return out;
+}
+^ListRef[^R] map(this ListRef[&T #Type], state S, make [^R #Type|T, S Either]) {
+	out ^ListRef[^R] = ListRef(^R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], state));
+	}
+	return out;
+}
+^ListRef[^R] map(this ListRef[&T #Type], state S, make [^R #Type|T, Int, S Either]) {
+	out ^ListRef[^R] = ListRef(^R);
+	loop(this:size()) {
+		(i);
+		out!push(make(this[i], i, state));
+	}
+	return out;
+}
+
+// `map` on an array wraps the primitive its intrinsic builds.
+Array[T, n]._holding(values @primitives$Array[T Type, n @concepts$Int]) => init{ _value = values; }
+ArrayRef[T, n]._holding(values ^@primitives$ArrayRef[T Either, n @concepts$Int]) => init{ _value = values; }
+
+/// Calls `step` on each element in place, first to last. `step` takes the
+/// element as `this` and may write it, and may also take the position, counted
+/// from 1, and then the `state`:
+/// `prices!each(rate, Unit(this Int, rate Int) mut { this = this * rate; return Unit(); })`.
+/// The state cannot name the container, which the call writes.
+//
+// The forms over `&T` elements copy the position first: `step` writes an
+// object the program holds elsewhere, and an `Int` the loop lends could be
+// part of such an object.
+Unit each(this List[T Type], step [Unit|this T] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step();
+	}
+	return Unit();
+}
+Unit each(this List[T Type], step [Unit|this T, Int] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step(i);
+	}
+	return Unit();
+}
+Unit each(this List[T Type], state S, step [Unit|this T, S Either] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step(state);
+	}
+	return Unit();
+}
+Unit each(this List[T Type], state S, step [Unit|this T, Int, S Either] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step(i, state);
+	}
+	return Unit();
+}
+Unit each(this Array[T Type, n @concepts$Int], step [Unit|this T] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step();
+	}
+	return Unit();
+}
+Unit each(this Array[T Type, n @concepts$Int], step [Unit|this T, Int] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step(i);
+	}
+	return Unit();
+}
+Unit each(this Array[T Type, n @concepts$Int], state S, step [Unit|this T, S Either] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step(state);
+	}
+	return Unit();
+}
+Unit each(this Array[T Type, n @concepts$Int], state S, step [Unit|this T, Int, S Either] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step(i, state);
+	}
+	return Unit();
+}
+Unit each(this ArrayRef[T Either, n @concepts$Int], step [Unit|this T] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step();
+	}
+	return Unit();
+}
+Unit each(this ArrayRef[T Either, n @concepts$Int], step [Unit|this T, Int] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step(i);
+	}
+	return Unit();
+}
+Unit each(this ArrayRef[T Either, n @concepts$Int], state S, step [Unit|this T, S Either] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step(state);
+	}
+	return Unit();
+}
+Unit each(this ArrayRef[T Either, n @concepts$Int], state S, step [Unit|this T, Int, S Either] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step(i, state);
+	}
+	return Unit();
+}
+Unit each(this ArrayRef[&T #Type, n @concepts$Int], step [Unit|this T] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step();
+	}
+	return Unit();
+}
+Unit each(this ArrayRef[&T #Type, n @concepts$Int], step [Unit|this T, Int] mut) mut {
+	loop(this:size()) {
+		(i);
+		position Int = i;
+		this[i]!step(position);
+	}
+	return Unit();
+}
+Unit each(this ArrayRef[&T #Type, n @concepts$Int], state S, step [Unit|this T, S Either] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step(state);
+	}
+	return Unit();
+}
+Unit each(this ArrayRef[&T #Type, n @concepts$Int], state S, step [Unit|this T, Int, S Either] mut) mut {
+	loop(this:size()) {
+		(i);
+		position Int = i;
+		this[i]!step(position, state);
+	}
+	return Unit();
+}
+Unit each(this ListRef[T Type], step [Unit|this T] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step();
+	}
+	return Unit();
+}
+Unit each(this ListRef[T Type], step [Unit|this T, Int] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step(i);
+	}
+	return Unit();
+}
+Unit each(this ListRef[T Type], state S, step [Unit|this T, S Either] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step(state);
+	}
+	return Unit();
+}
+Unit each(this ListRef[T Type], state S, step [Unit|this T, Int, S Either] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step(i, state);
+	}
+	return Unit();
+}
+Unit each(this ListRef[^T #Type], step [Unit|this T] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step();
+	}
+	return Unit();
+}
+Unit each(this ListRef[^T #Type], step [Unit|this T, Int] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step(i);
+	}
+	return Unit();
+}
+Unit each(this ListRef[^T #Type], state S, step [Unit|this T, S Either] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step(state);
+	}
+	return Unit();
+}
+Unit each(this ListRef[^T #Type], state S, step [Unit|this T, Int, S Either] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step(i, state);
+	}
+	return Unit();
+}
+Unit each(this ListRef[&T #Type], step [Unit|this T] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step();
+	}
+	return Unit();
+}
+Unit each(this ListRef[&T #Type], step [Unit|this T, Int] mut) mut {
+	loop(this:size()) {
+		(i);
+		position Int = i;
+		this[i]!step(position);
+	}
+	return Unit();
+}
+Unit each(this ListRef[&T #Type], state S, step [Unit|this T, S Either] mut) mut {
+	loop(this:size()) {
+		(i);
+		this[i]!step(state);
+	}
+	return Unit();
+}
+Unit each(this ListRef[&T #Type], state S, step [Unit|this T, Int, S Either] mut) mut {
+	loop(this:size()) {
+		(i);
+		position Int = i;
+		this[i]!step(position, state);
+	}
+	return Unit();
+}

@@ -1,0 +1,114 @@
+package test;
+
+import core$;
+
+type Vial = #struct {
+	drops Int;
+}
+Vial(drops Int) => init{ drops; }
+Unit fill(this Vial, more Int) mut {
+	this.drops = this.drops + more;
+	return Unit();
+}
+
+/// A state that owns a block.
+type Prices = struct {
+	names List[String];
+	rate Int;
+}
+Prices(names List[String], rate Int) => init{ names; rate; }
+
+String joinedBy(values List[T Type], text [String|T]) => values:map(text):join(",");
+String listed(values List[Int]) => joinedBy(values, String(v Int) => String(v));
+
+/// `map` on the four containers, in each of its forms.
+Unit checkMaps(this Checks) mut {
+	list List[Int] = List([1, 2, 3], Int);
+	this!check(listed(list:map(Int(x Int) => x * 2)) == "2,4,6");
+	this!check(listed(list:map(Int(x Int, i Int) => x * 10 + i)) == "11,22,33");
+	this!check(listed(list:map(Int(5), Int(x Int, by Int) => x + by)) == "6,7,8");
+	this!check(listed(list:map(Int(5), Int(x Int, i Int, by Int) => x * by + i)) == "6,12,18");
+	prices Prices = Prices(List(["tea", "bun", "pie"], String), 4);
+	named List[String] = list:map(prices, String(x Int, i Int, p Prices) => p.names[i] + String(x * p.rate));
+	this!check(named:join(" ") == "tea4 bun8 pie12" and prices.names:size() == 3);
+	this!check(List(Int):map(String(x Int) => String(x)):isEmpty());
+
+	array Array[Int, 3] = Array([1, 2, 3], Int);
+	this!check(listed(List(array:map(Int(x Int) => x * 2))) == "2,4,6");
+	this!check(listed(List(array:map(Int(x Int, i Int) => x * 10 + i))) == "11,22,33");
+	this!check(listed(List(array:map(array, Int(x Int, all Array[Int, 3]) => x + all[3]))) == "4,5,6");
+	texts Array[String, 3] = array:map(prices, String(x Int, i Int, p Prices) => p.names[i] + String(x));
+	this!check(List(texts):join(" ") == "tea1 bun2 pie3");
+	nested Array[List[Int], 3] = array:map(List[Int](x Int) => List(x, x));
+	this!check(nested[3]:size() == 3 and listed(nested[2]) == "2,2");
+	none Array[Int, 0] = Array.fill(0, Int(i Int) => i);
+	this!check(none:map(String(x Int) => String(x)):size() == 0);
+	array = array:map(Int(x Int) => x * x);
+	this!check(listed(List(array)) == "1,4,9");
+
+	vials ArrayRef[^Vial, 3] = ArrayRef.fill(3, ^Vial(i Int) => Vial(i));
+	drops ArrayRef[Int, 3] = vials:map(Int(v Vial) => v.drops);
+	this!check(drops[1] == 1 and drops[3] == 3);
+	next ArrayRef[^Vial, 3] = vials:map(^Vial(v Vial, i Int) => Vial(v.drops * 10 + i));
+	this!check(next[2].drops == 22 and vials[2].drops == 2);
+	more ArrayRef[^Vial, 3] = vials:map(next, ^Vial(v Vial, i Int, all ArrayRef[^Vial, 3]) => Vial(v.drops + all[i].drops));
+	this!check(more[3].drops == 36);
+	sums ArrayRef[Int, 3] = vials:map(Int(7), Int(v Vial, by Int) => v.drops + by);
+	this!check(sums[2] == 9);
+	picks ArrayRef[&Vial, 2] = ArrayRef.refs([vials[3], vials[1]]);
+	picked ArrayRef[Int, 2] = picks:map(Int(2), Int(v Vial, i Int, by Int) => v.drops * by + i);
+	this!check(picked[1] == 7 and picked[2] == 4);
+
+	numbers ListRef[Int] = ListRef([1, 2, 3], Int);
+	words ListRef[String] = numbers:map(String("#"), String(x Int, i Int, mark String) => mark + String(x * i));
+	this!check(words:size() == 3 and words[3] == "#9");
+	shelf ListRef[^Vial] = numbers:map(^Vial(x Int) => Vial(x));
+	other ListRef[^Vial] = shelf:map(Int(1), ^Vial(v Vial, by Int) => Vial(v.drops + by));
+	this!check(shelf[3].drops == 3 and other[3].drops == 4);
+	refs ListRef[&Vial] = ListRef(&Vial);
+	refs!push(vials[2]);
+	refs!push(vials[2]);
+	tallies ListRef[Int] = refs:map(Int(v Vial, i Int) => v.drops + i);
+	this!check(tallies[1] == 3 and tallies[2] == 4);
+	return Unit();
+}
+
+/// `each` on the four containers, in each of its forms.
+Unit checkEach(this Checks) mut {
+	list List[Int] = List([1, 2, 3], Int);
+	list!each(Unit(this Int) mut { this = this * 2; return Unit(); });
+	list!each(Unit(this Int, i Int) mut { this = this * 10 + i; return Unit(); });
+	this!check(listed(list) == "21,42,63");
+	list!each(Int(1), Unit(this Int, by Int) mut { this = this - by; return Unit(); });
+	list!each(List([5, 6, 7], Int), Unit(this Int, i Int, all List[Int]) mut { this = this + all[i]; return Unit(); });
+	this!check(listed(list) == "25,47,69");
+
+	array Array[String, 2] = Array(["a", "b"], String);
+	array!each(Unit(this String, i Int) mut { this = this + String(i); return Unit(); });
+	array!each(String("!"), Unit(this String, mark String) mut { this = this + mark; return Unit(); });
+	this!check(array[1] == "a1!" and array[2] == "b2!");
+	none Array[Int, 0] = Array.fill(0, Int(i Int) => i);
+	none!each(Unit(this Int) mut { this = this + 1; return Unit(); });
+
+	vials ArrayRef[^Vial, 3] = ArrayRef.fill(3, ^Vial(i Int) => Vial(i));
+	vials!each(array, Unit(this Vial, i Int, names Array[String, 2]) mut { this!fill(i + names:size()); return Unit(); });
+	this!check(vials[1].drops == 4 and vials[3].drops == 8);
+	refs ArrayRef[&Vial, 3] = ArrayRef.refs([vials[1], vials[1], vials[3]]);
+	refs!each(Unit(this Vial, i Int) mut { this!fill(i * 10); return Unit(); });
+	this!check(vials[1].drops == 34 and vials[2].drops == 6 and vials[3].drops == 38);
+
+	shelf ListRef[^Vial] = ListRef(^Vial);
+	shelf!push(Vial(1));
+	shelf!push(Vial(2));
+	shelf!each(Int(3), Unit(this Vial, by Int) mut { this!fill(by); return Unit(); });
+	this!check(shelf[1].drops == 4 and shelf[2].drops == 5);
+	near ListRef[&Vial] = ListRef(&Vial);
+	near!push(vials[2]);
+	near!push(vials[3]);
+	near!each(Int(2), Unit(this Vial, i Int, by Int) mut { this!fill(i * by); return Unit(); });
+	this!check(vials[2].drops == 8 and vials[3].drops == 42);
+	numbers ListRef[Int] = ListRef([1, 2], Int);
+	numbers!each(Unit(this Int) mut { this = this + 1; return Unit(); });
+	this!check(numbers[1] == 2 and numbers[2] == 3);
+	return Unit();
+}

@@ -213,16 +213,6 @@ List[T] +(left List[T Type], right List[T]) {
 	}
 	return out;
 }
-/// The result of `f` on each element, in order. `f` is a function value, so
-/// it captures nothing (functions.md §7.4).
-List[U] map(this List[T Type], f [U Type|T]) {
-	out @primitives$List[U] = @primitives$List(U);
-	loop(this:size()) {
-		(i);
-		out!push(f(this[i]));
-	}
-	return List._made(out);
-}
 /// The elements for which `keep` returns `true`, in order.
 List[T] filter(this List[T Type], keep [Bool|T]) {
 	out List[T] = List(T);
