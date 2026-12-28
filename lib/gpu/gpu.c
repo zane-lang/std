@@ -207,6 +207,11 @@ bool zane_gpu_stopped(const zane_gpu *gpu) { return gpu->stopped; }
 
 static zane_gpu_memory *new_memory(zane_gpu *gpu, uint64_t used) {
 	if (!gpu->device) stop("a program calls the GPU's `start` before its other verbs", "", 0);
+	/* A kernel reads and writes at 32-bit positions. */
+	if (used > UINT32_MAX) {
+		fprintf(stderr, "a value of %llu bytes is too large for the GPU, which holds at most %u bytes for one value\n", (unsigned long long)used, UINT32_MAX);
+		exit(1);
+	}
 	zane_gpu_memory *memory = room(malloc(sizeof *memory));
 	memory->used = used;
 	memory->room = used == 0 ? 4 : (used + 3) / 4 * 4;
