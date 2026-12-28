@@ -42,4 +42,17 @@ jobs:
         env:
           ZANE_VERSION: v0.29
         run: bash "$RUNNER_TEMP/zane-cli/.github/scripts/install-zane.sh"
+      # The runners have no GPU. Mesa's software Vulkan driver runs the kernels
+      # of the `gpu` package's tests on Linux; on the other systems those tests
+      # only check the reason that `start` gives. The Python package `wgpu` 0.33.0
+      # holds wgpu-native v29.0.1.1.
+      - name: Install a software GPU and wgpu-native
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libvulkan1 mesa-vulkan-drivers
+          echo 'wgpu==0.33.0 --hash=sha256:5e13ce9f94350f7c70de9edb0fd2843dd38f474fac5aaaca01611ef6dc011c96' > "$RUNNER_TEMP/wgpu.txt"
+          python3 -m pip download --no-deps --only-binary=:all: --require-hashes --dest "$RUNNER_TEMP" --requirement "$RUNNER_TEMP/wgpu.txt"
+          unzip -j "$RUNNER_TEMP"/wgpu-*.whl wgpu/resources/libwgpu_native-release.so -d "$RUNNER_TEMP"
+          echo "ZANE_GPU_LIBRARY=$RUNNER_TEMP/libwgpu_native-release.so" >> "$GITHUB_ENV"
       - run: zane test

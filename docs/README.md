@@ -18,6 +18,7 @@ declared in `std`, in ordinary Zane source you can read.
 10. [hash](hash.md): SHA-256
 11. [env](env.md): environment variables and the working directory
 12. [process](process.md): running other programs
+13. [gpu](gpu.md): running a function on the graphics card, for each element of a list
 
 ## Using it
 
@@ -48,7 +49,7 @@ Unit main(console Console) {
 sqrt(2) is more than 1.4
 ```
 
-These pages describe `std` on compiler v0.77, the version it pins, and every
+These pages describe `std` on compiler v0.80, the version it pins, and every
 example on them prints the output shown when built with that compiler. To
 learn the language itself, start with the
 [Learn pages](https://github.com/zane-lang/docs/blob/main/docs/README.md).

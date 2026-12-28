@@ -32,9 +32,12 @@ This repository holds these library packages:
 - **`env`** ([`lib/env/`](lib/env/)): environment variables and the working
   directory.
 - **`process`** ([`lib/process/`](lib/process/)): running other programs.
+- **`gpu`** ([`lib/gpu/`](lib/gpu/)): running a function on the graphics card,
+  once for each element of a list.
 
-`io`, `time`, `random`, `encoding`, `env` and `process` hold small C files of
-this repository's own, which reach the system through Zane's C interface.
+`io`, `time`, `random`, `encoding`, `env`, `process` and `gpu` hold small C
+files of this repository's own, which reach the system through Zane's C
+interface.
 A program links only the C of the packages it imports, directly or through
 another package, so the others add nothing to its size.
 
@@ -171,3 +174,7 @@ prebuilt objects, and `zane add` refuses it without `--from-source`.
 `core` is under the MIT No Attribution license (MIT-0); see
 [`LICENSE`](LICENSE). Its code is compiled into every Zane program, and
 MIT-0 asks nothing of those programs, not even a copyright notice.
+
+[`lib/gpu/vendor/webgpu.h`](lib/gpu/vendor/webgpu.h) is a copy of WebGPU's C
+header, under the [BSD 3-Clause license](lib/gpu/vendor/LICENSE). It declares
+types and functions and defines none, so it adds no code to a program.
