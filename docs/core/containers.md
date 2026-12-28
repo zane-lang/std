@@ -16,7 +16,8 @@ Positions count from 1, so a container of `n` elements has positions `1` to
 Every container is built the same ways, as far as its being a value or a
 reference type allows. A list starts empty from its element type; any
 container takes an array literal, copying each element in; `fill` calls a
-lambda once per position, counted from 1; and the two reference containers
+lambda once per position, counted from 1; [`map`](#map-and-each) calls one on
+each element of another container; and the two reference containers
 take a literal of owners with `.roaming` and a literal of references with
 `.refs`:
 
