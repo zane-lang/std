@@ -1,0 +1,2 @@
+# Vendored files keep the prose of their authors.
+exclude = ["vendor"]

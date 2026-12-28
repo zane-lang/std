@@ -18,6 +18,7 @@ declared in `std`, in ordinary Zane source you can read.
 10. [hash](hash.md): SHA-256
 11. [env](env.md): environment variables and the working directory
 12. [process](process.md): running other programs
+13. [gpu](gpu.md): running a function on the graphics card, for each element of a list
 
 ## Using it
 
