@@ -16,7 +16,8 @@ Positions count from 1, so a container of `n` elements has positions `1` to
 Every container is built the same ways, as far as its being a value or a
 reference type allows. A list starts empty from its element type; any
 container takes an array literal, copying each element in; `fill` calls a
-lambda once per position, counted from 1; and the two reference containers
+lambda once per position, counted from 1; [`map`](#map-and-each) calls one on
+each element of another container; and the two reference containers
 take a literal of owners with `.roaming` and a literal of references with
 `.refs`:
 
@@ -140,7 +141,7 @@ Unit main(console Console) {
 | `l:slice(start, count)` | a new list of `count` elements from `start`; a range outside the list stops the program |
 | `l:reversed()` | a new list of the elements in reverse order |
 | `a + b` | a new list of `a`'s elements, then `b`'s |
-| `l:map(f)` | a new list of what the lambda `f` returns for each element, in order |
+| `l:map(make)`, `l!each(step)` | a new list of the results of the lambda `make`, called on each element; a change to each element in place: see [`map` and `each`](#map-and-each) |
 | `l:filter(f)` | a new list of the elements for which `f` returns `true` |
 | `l:any(f)`, `l:all(f)` | whether `f` returns `true` for some element, for every element |
 
@@ -175,8 +176,9 @@ Unit main(console Console) {
 9,3,7
 ```
 
-`map`, `filter`, `any` and `all` take a lambda, which sees only the element
-it is given: a lambda captures nothing from the code around it.
+`filter`, `any` and `all` take a lambda, which sees only the element
+it is given: a lambda captures nothing from the code around it. The lambda
+of `map` and `each` can be given more.
 
 A list of a type of your own sorts once the type has a `<`, or by a comparison
 passed to `sortWith`:
@@ -258,7 +260,96 @@ Tue
 The block runs as part of the calling function, so `return` in it returns
 from that function, and a `guard` in it skips to the next element. The call
 borrows the container, so the block reads it but does not write it; to write
-each element, walk the positions with `loop(l:size())`.
+each element, call [`each`](#map-and-each) or walk the positions with
+`loop(l:size())`.
+
+## `map` and `each`
+
+`values:map(make)` returns a new container of the results of the lambda `make`,
+called on each element, and `values!each(step)` calls the lambda `step` on
+each element to change it in place. Every container has both, and both visit
+the elements from first to last.
+
+A lambda captures nothing, so whatever it needs besides the element is
+passed to it. `make` and `step` may take the element's position, and a
+**state**, which the call passes before the lambda. The lambda takes them in
+the order element, position, state:
+
+| Call | `make` takes | `step` takes |
+|---|---|---|
+| `values:map(make)`, `values!each(step)` | `(x T)` | `(this T) mut` |
+| the same | `(x T, i Int)` | `(this T, i Int) mut` |
+| `values:map(state, make)`, `values!each(state, step)` | `(x T, state S)` | `(this T, state S) mut` |
+| the same | `(x T, i Int, state S)` | `(this T, i Int, state S) mut` |
+
+```zane
+package hello;
+
+import std.core$;
+
+Unit main(console Console) {
+	prices Array[Int, 3] = Array([Int(10), Int(20), Int(40)]);
+	doubled Array[Int, 3] = prices:map(Int(p Int) => p * 2);
+	shares Array[String, 3] = prices:map(prices, String(p Int, i Int, all Array[Int, 3]) =>
+		String(i) + ": " + String(p) + " of " + String(all[1] + all[2] + all[3]));
+	in(shares) {
+		(share);
+		console!print(share);
+	}
+	doubled!each(Int(5), Unit(this Int, more Int) mut {
+		this = this + more;
+		return Unit();
+	});
+	console!print(String(doubled[1]) + " " + String(doubled[2]) + " " + String(doubled[3]));
+	return Unit();
+}
+```
+
+```output
+1: 10 of 70
+2: 20 of 70
+3: 40 of 70
+25 45 85
+```
+
+The state may be of any type. The call borrows it, so no element copies it,
+and the lambda reads it but does not change it. A lambda that needs several
+values takes a `struct` of them. The state of a `map` may be the container
+itself, as above, because `map` changes nothing. The state of an `each` may
+not, because each step would read elements that earlier steps had changed;
+the compiler rejects the call.
+
+`map` keeps the length, so an `Array[T, n]` gives an `Array[R, n]`. On an
+`ArrayRef` or a `ListRef`, `make` may also return an owner, which moves into
+the new container. `make` never returns a reference, so a container of
+references is built with `.refs` or `push`:
+
+```zane
+package hello;
+
+import std.core$;
+
+type Jar = #struct {
+	beans Int;
+}
+Jar(beans Int) => init{ beans; }
+
+Unit main(console Console) {
+	jars ArrayRef[^Jar, 3] = ArrayRef.fill(3, ^Jar(i Int) => Jar(i * 10));
+	bigger ArrayRef[^Jar, 3] = jars:map(Int(1), ^Jar(jar Jar, more Int) => Jar(jar.beans + more));
+	bigger!each(Unit(this Jar, i Int) mut {
+		this.beans = this.beans * i;
+		return Unit();
+	});
+	counts ArrayRef[Int, 3] = bigger:map(Int(jar Jar) => jar.beans);
+	console!print(String(counts[1]) + " " + String(counts[2]) + " " + String(counts[3]));
+	return Unit();
+}
+```
+
+```output
+11 42 93
+```
 
 ## `Array`
 

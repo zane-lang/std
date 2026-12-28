@@ -95,7 +95,8 @@ Unit main(console Console) {
 |---|---|
 | [`primitives.zn`](lib/core/primitives.zn) | `Unit`, `Bool`, `Int`, `Float`, `String`, and the narrow scalars `I32` and `F32` (compact storage; `Int` and `Float` stay the defaults), with their operators and conversions |
 | [`controlflow.zn`](lib/core/controlflow.zn) | `if`, `elif`, `else`, `guard` (with or without a block), `do`, `loop`, which passes a counter to its block, and `in`, which passes each element of a container |
-| [`containers.zn`](lib/core/containers.zn) | `Array` and `List` (values; `List(n, value)` makes `n` copies of `value` in one block), `ArrayRef` and `ListRef` (for owners that must stay in place, and for references), each built from a literal or by `fill`, and the reference containers with `.roaming` or `.refs` too; a list's `insert`, `pop`, `indexOf`, `contains`, `slice`, `reversed`, `map`, `filter`, `any` and `all` |
+| [`containers.zn`](lib/core/containers.zn) | `Array` and `List` (values; `List(n, value)` makes `n` copies of `value` in one block), `ArrayRef` and `ListRef` (for owners that must stay in place, and for references), each built from a literal, by `fill` or by `map`, and the reference containers with `.roaming` or `.refs` too; a list's `insert`, `pop`, `indexOf`, `contains`, `slice`, `reversed`, `filter`, `any` and `all` |
+| [`elements.zn`](lib/core/elements.zn) | `map`, which makes a container of a lambda's results, one per element, and `each`, which writes each element in place, on all four containers |
 | [`sorting.zn`](lib/core/sorting.zn) | `Ordered`, and a list's `sort`, `sortWith` and `sortBy` |
 | [`set.zn`](lib/core/set.zn) | `Set[K Key]`, which holds each element once |
 | [`optional.zn`](lib/core/optional.zn) | `Optional[T]`, a value that may be missing |
