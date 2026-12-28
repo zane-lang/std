@@ -15,10 +15,11 @@
 enum { LIBRARY_VERSION = 29, NATIVE_FLOAT_64 = 0x0003001D, NATIVE_INT_64 = 0x00030026 };
 typedef WGPUBool (*poll_call)(WGPUDevice device, WGPUBool wait, uint64_t const *submission);
 typedef uint32_t (*version_call)(void);
+typedef size_t (*adapters_call)(WGPUInstance instance, const void *options, WGPUAdapter *adapters);
 
 #define CALLS(X)                                                                                                       \
 	X(CreateInstance) X(InstanceRequestAdapter) X(AdapterGetInfo) X(AdapterHasFeature) X(AdapterGetLimits)             \
-	X(AdapterRequestDevice) X(DeviceCreateShaderModule) X(DeviceCreateComputePipeline) X(DeviceCreateBuffer)           \
+	X(AdapterRelease) X(AdapterInfoFreeMembers) X(AdapterRequestDevice) X(DeviceCreateShaderModule) X(DeviceCreateComputePipeline) X(DeviceCreateBuffer)           \
 	X(DeviceCreateBindGroup) X(DeviceCreateCommandEncoder) X(DeviceGetQueue) X(QueueWriteBuffer) X(QueueSubmit)        \
 	X(CommandEncoderBeginComputePass) X(CommandEncoderCopyBufferToBuffer) X(CommandEncoderFinish)                      \
 	X(ComputePassEncoderSetPipeline) X(ComputePassEncoderSetBindGroup) X(ComputePassEncoderDispatchWorkgroups)         \
@@ -47,9 +48,11 @@ typedef struct {
 struct zane_gpu {
 	struct { CALLS(FIELD) } call;
 	poll_call poll;
+	adapters_call adapters;
 	WGPUAdapter adapter;
 	WGPUDevice device;
 	WGPUQueue queue;
+	/* Set last, so the GPU is open when this buffer exists. */
 	WGPUBuffer status;
 	bool wide_float, stopped;
 	char problem[512], name[256];
@@ -119,10 +122,11 @@ static WGPUBuffer new_buffer(zane_gpu *gpu, uint64_t size, WGPUBufferUsage usage
 
 static void *find(void *library, const char *name) { return (void *)(uintptr_t)GetProcAddress(library, name); }
 
-/* Windows looks beside the program first, and then in the system's places. */
+/* The plain search of Windows would also open a copy in the working directory,
+   which another program may have put there. */
 static void *open_library(zane_gpu *gpu) {
 	const wchar_t *path = _wgetenv(L"ZANE_GPU_LIBRARY");
-	void *library = LoadLibraryW(path && *path ? path : L"wgpu_native.dll");
+	void *library = path && *path ? LoadLibraryW(path) : LoadLibraryExW(L"wgpu_native.dll", NULL, LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
 	if (library) return library;
 	char why[48];
 	int size = snprintf(why, sizeof why, "Windows error %lu", (unsigned long)GetLastError());
@@ -156,8 +160,39 @@ static void *open_library(zane_gpu *gpu) {
 }
 #endif
 
+static bool wide_int(zane_gpu *gpu, WGPUAdapter adapter) {
+	return gpu->call.AdapterHasFeature(adapter, (WGPUFeatureName)NATIVE_INT_64);
+}
+
+/* Another GPU of the machine that has 64-bit integers, or none. A software
+   driver does not count, because it would run a kernel slower than the CPU
+   runs the same function. */
+static WGPUAdapter other_adapter(zane_gpu *gpu, WGPUInstance instance) {
+	size_t count = gpu->adapters(instance, NULL, NULL);
+	if (count == 0) return NULL;
+	WGPUAdapter *all = room(malloc(count * sizeof *all)), found = NULL;
+	gpu->adapters(instance, NULL, all);
+	for (size_t i = 0; i < count; i++) {
+		WGPUAdapterInfo info = {0};
+		gpu->call.AdapterGetInfo(all[i], &info);
+		bool hardware = info.adapterType != WGPUAdapterType_CPU;
+		gpu->call.AdapterInfoFreeMembers(info);
+		if (!found && hardware && wide_int(gpu, all[i])) found = all[i];
+		else gpu->call.AdapterRelease(all[i]);
+	}
+	free(all);
+	return found;
+}
+
+static void take_name(zane_gpu *gpu) {
+	WGPUAdapterInfo info = {0};
+	gpu->call.AdapterGetInfo(gpu->adapter, &info);
+	snprintf(gpu->name, sizeof gpu->name, "%.*s", (int)info.device.length, info.device.data);
+	gpu->call.AdapterInfoFreeMembers(info);
+}
+
 bool zane_gpu_start(zane_gpu *gpu) {
-	if (gpu->device) return true;
+	if (gpu->status) return true;
 	void *library = open_library(gpu);
 	if (!library) return false;
 	version_call version = (version_call)find(library, "wgpuGetVersion");
@@ -171,17 +206,25 @@ bool zane_gpu_start(zane_gpu *gpu) {
 	if (!(gpu->call.name = (WGPUProc##name)find(library, "wgpu" #name))) return failed(gpu, "wgpu-native has no wgpu", #name, strlen(#name));
 	CALLS(FIND)
 	if (!(gpu->poll = (poll_call)find(library, "wgpuDevicePoll"))) return failed(gpu, "wgpu-native has no wgpuDevicePoll", "", 0);
+	if (!(gpu->adapters = (adapters_call)find(library, "wgpuInstanceEnumerateAdapters")))
+		return failed(gpu, "wgpu-native has no wgpuInstanceEnumerateAdapters", "", 0);
+	/* The reason when the library calls neither `on_adapter` nor `on_device`
+	   before the request returns, as version 29 always does. */
+	failed(gpu, "wgpu-native gave no answer", "", 0);
 	WGPUInstance instance = gpu->call.CreateInstance(NULL);
 	WGPURequestAdapterOptions options = {.powerPreference = WGPUPowerPreference_HighPerformance};
 	gpu->call.InstanceRequestAdapter(
 		instance, &options,
 		(WGPURequestAdapterCallbackInfo){.mode = WGPUCallbackMode_AllowSpontaneous, .callback = on_adapter, .userdata1 = gpu});
 	if (!gpu->adapter) return false;
-	WGPUAdapterInfo info = {0};
-	gpu->call.AdapterGetInfo(gpu->adapter, &info);
-	snprintf(gpu->name, sizeof gpu->name, "%.*s", (int)info.device.length, info.device.data);
-	if (!gpu->call.AdapterHasFeature(gpu->adapter, (WGPUFeatureName)NATIVE_INT_64))
-		return failed(gpu, "the GPU has no 64-bit integers, which every kernel's position is: ", gpu->name, strlen(gpu->name));
+	take_name(gpu);
+	if (!wide_int(gpu, gpu->adapter)) {
+		WGPUAdapter other = other_adapter(gpu, instance);
+		if (!other) return failed(gpu, "the GPU has no 64-bit integers, which every kernel's position is: ", gpu->name, strlen(gpu->name));
+		gpu->call.AdapterRelease(gpu->adapter);
+		gpu->adapter = other;
+		take_name(gpu);
+	}
 	gpu->wide_float = gpu->call.AdapterHasFeature(gpu->adapter, (WGPUFeatureName)NATIVE_FLOAT_64);
 	WGPUFeatureName features[] = {(WGPUFeatureName)NATIVE_INT_64, (WGPUFeatureName)NATIVE_FLOAT_64};
 	WGPULimits limits = {0};
@@ -206,7 +249,7 @@ zane_bytes zane_gpu_name(const zane_gpu *gpu) { return text(gpu->name); }
 bool zane_gpu_stopped(const zane_gpu *gpu) { return gpu->stopped; }
 
 static zane_gpu_memory *new_memory(zane_gpu *gpu, uint64_t used) {
-	if (!gpu->device) stop("a program calls the GPU's `start` before its other verbs", "", 0);
+	if (!gpu->status) stop("a program calls the GPU's `start` before its other verbs", "", 0);
 	/* A kernel reads and writes at 32-bit positions. */
 	if (used > UINT32_MAX) {
 		fprintf(stderr, "a value of %llu bytes is too large for the GPU, which holds at most %u bytes for one value\n", (unsigned long long)used, UINT32_MAX);
@@ -280,7 +323,7 @@ static long fact(zane_bytes kernel, const char *key) {
 zane_gpu_memory *zane_gpu_run(zane_gpu *gpu, zane_bytes kernel, int64_t count) {
 	int inputs = gpu->input_count;
 	gpu->input_count = 0;
-	if (!gpu->device) stop("a program calls the GPU's `start` before its other verbs", "", 0);
+	if (!gpu->status) stop("a program calls the GPU's `start` before its other verbs", "", 0);
 	if (fact(kernel, "float64=") && !gpu->wide_float) {
 		fprintf(stderr, "%s has no 64-bit floats, which this kernel computes with\n", gpu->name);
 		exit(1);

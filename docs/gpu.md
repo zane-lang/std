@@ -73,8 +73,9 @@ Take version 29 of the library, for the system the program runs on, from the
 
 To give a program to someone else, put the library beside it.
 
-The GPU must have 64-bit integers, because an `Int` has 64 bits, and `start`
-aborts when it does not. A kernel that computes with `Float` also needs 64-bit
+The GPU must have 64-bit integers, because an `Int` has 64 bits. When the
+machine has several GPUs, `start` opens one that does, and it aborts when none
+does. A kernel that computes with `Float` also needs 64-bit
 floats, which Metal and Direct3D 12 do not offer through this library. `F32`
 works on every GPU.
 
@@ -115,6 +116,10 @@ result List[Int] = gpu!read(doubled);
 | `gpu!map(buffer, …)`, `gpu!fill(count, buffer, …)` | a new `Buffer` with the results; a state is a buffer too, and `fill` takes up to three |
 | `gpu!fillBuffer(count, make)` | `fill` without a state, whose results stay on the GPU |
 
+A `map` or `fill` that gives a `Buffer` does not wait for its kernel. When that
+kernel reads an index out of range, the program stops at the next
+`gpu!read`, and a program that reads nothing back does not stop.
+
 ## Limits of a kernel
 
 A kernel can take and return numbers, `Bool`s, enums, and structs, variants and
@@ -127,6 +132,9 @@ The build fails, and names the reason, when a kernel
 - calls itself, directly or through another verb;
 - calls C code, or uses a capability such as `Console`;
 - is a function value that the program chooses while it runs.
+
+The program stops when one argument or one list of results takes 4 GiB
+(2^32 bytes) or more.
 
 A GPU rounds floats in its own way, so a float result may differ slightly from
 the CPU's and between two GPUs. Results of `Int` and `Bool` are the CPU's.
