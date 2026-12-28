@@ -178,3 +178,7 @@ MIT-0 asks nothing of those programs, not even a copyright notice.
 [`lib/gpu/vendor/webgpu.h`](lib/gpu/vendor/webgpu.h) is a copy of WebGPU's C
 header, under the [BSD 3-Clause license](lib/gpu/vendor/LICENSE). It declares
 types and functions and defines none, so it adds no code to a program.
+A program that imports `gpu` also contains wgpu-native, under the
+[MIT](lib/gpu/vendor/wgpu-native-LICENSE.MIT.txt) or the
+[Apache 2.0](lib/gpu/vendor/wgpu-native-LICENSE.APACHE.txt) license, at the
+user's choice.

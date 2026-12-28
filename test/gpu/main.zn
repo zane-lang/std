@@ -141,7 +141,7 @@ List[Bool] kernels(this Gpu) mut {
 }
 
 /// Without a GPU, only the reason that `start` gives is checked. A machine that
-/// names the library in `ZANE_GPU_LIBRARY` must have a GPU that works, so the
+/// sets `ZANE_TEST_GPU` must have a GPU that works, so the
 /// checks cannot be skipped there unnoticed.
 Unit?@primitives$String main(console @capabilities$Console, environment Environment, gpu Gpu) {
 	checks Checks(console);
@@ -153,7 +153,7 @@ Unit?@primitives$String main(console @capabilities$Console, environment Environm
 	}
 	if(~reason:isEmpty()) {
 		Console(console)!print("no GPU: " + reason);
-		checks!check((environment:get("ZANE_GPU_LIBRARY") ?? String("")):isEmpty());
+		checks!check((environment:get("ZANE_TEST_GPU") ?? String("")):isEmpty());
 	}
 
 	checks:finish() ? report {
