@@ -127,6 +127,12 @@ The program stops when one argument or one list of results takes 4 GiB
 A GPU rounds floats in its own way, so a float result may differ slightly from
 the CPU's and between two GPUs. Results of `Int` and `Bool` are the CPU's.
 
+On macOS, a kernel cannot divide `Int`s yet: the program stops with an error of
+the Metal compiler when it runs one. The cause is
+[a bug of wgpu](https://github.com/gfx-rs/wgpu/issues/10277) with 64-bit
+integers. Version 31 of wgpu fixes it, but no release of wgpu-native has that
+version yet.
+
 Copying takes time. A kernel is worth it when each element needs much work, or
 when there are many of them.
 
