@@ -137,9 +137,11 @@ static bool open_device(zane_gpu *gpu) {
 static bool open_other(zane_gpu *gpu, WGPUInstance instance) {
 	char problem[sizeof gpu->problem];
 	memcpy(problem, gpu->problem, sizeof problem);
-	size_t count = wgpuInstanceEnumerateAdapters(instance, NULL, NULL);
-	WGPUAdapter *all = room(calloc(count + 1, sizeof *all));
-	wgpuInstanceEnumerateAdapters(instance, NULL, all);
+	/* Each call looks for the adapters anew and the second takes no limit, so the
+	   list has room for some that appear in between. */
+	size_t most = wgpuInstanceEnumerateAdapters(instance, NULL, NULL) + 16;
+	WGPUAdapter *all = room(calloc(most, sizeof *all));
+	size_t count = wgpuInstanceEnumerateAdapters(instance, NULL, all);
 	for (size_t i = 0; i < count; i++) {
 		WGPUAdapterInfo info = {0};
 		wgpuAdapterGetInfo(all[i], &info);
