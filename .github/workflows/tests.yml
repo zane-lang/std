@@ -42,9 +42,10 @@ jobs:
         env:
           ZANE_VERSION: v0.29
         run: bash "$RUNNER_TEMP/zane-cli/.github/scripts/install-zane.sh"
-      # The runners have no GPU. Mesa's software Vulkan driver runs the kernels
-      # of the `gpu` package's tests on Linux; on the other systems those tests
-      # only check the reason that `start` gives.
+      # Mesa's software Vulkan driver runs the kernels of the `gpu` package's
+      # tests on Linux, where a GPU must open. On the other systems, the tests
+      # run the kernels when `start` opens a GPU, and otherwise only check the
+      # reason that it gives.
       - name: Install a software GPU
         if: runner.os == 'Linux'
         run: |
