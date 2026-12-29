@@ -15,12 +15,7 @@ type Buffer[T Type] = #struct {
 Buffer[T]._of(T Type, memory ^_Memory) => init{ _memory = memory; }
 
 /// Opens the GPU, and aborts with the reason when there is none that kernels
-/// can run on, or when the machine has no copy of wgpu-native, the library that
-/// drives the GPU. A program calls it before any other verb of this package.
-///
-/// It opens the library at the path in the environment variable
-/// `ZANE_GPU_LIBRARY`. Without one, it looks beside the program, and then where
-/// the system keeps its libraries.
+/// can run on. A program calls it before any other verb of this package.
 Unit?String start(this Gpu) mut {
 	if(~Bool(this!_start())) {
 		abort String(this:_problem());

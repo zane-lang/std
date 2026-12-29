@@ -9,7 +9,7 @@ extern zane_gpu zane_gpu_here;
 /* Bytes on the GPU. */
 typedef struct zane_gpu_memory zane_gpu_memory;
 
-/* Opens wgpu-native and the GPU. False when either fails, and then
+/* Opens the GPU. False when that fails, and then
    `zane_gpu_problem` gives the reason. */
 bool zane_gpu_start(zane_gpu *gpu);
 zane_bytes zane_gpu_problem(const zane_gpu *gpu);

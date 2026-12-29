@@ -48,30 +48,18 @@ Unit?@primitives$String main(console Console, gpu Gpu) {
 16
 ```
 
-## The library it needs
+## What it needs
 
 The package drives the GPU through
 [wgpu-native](https://github.com/gfx-rs/wgpu-native), which uses Vulkan on
-Linux, Metal on macOS and Direct3D 12 or Vulkan on Windows. Building a program
-does not need the library. Running one does: `start` opens the library, and
-aborts with the reason when the machine has no copy.
+Linux, Metal on macOS and Direct3D 12 or Vulkan on Windows. The build links the
+library into the program, so there is nothing to install or to ship beside it.
+The first build that uses the package downloads the library, about 50 MB for
+Linux on x86-64, and it adds about 12 MB to the program. A program that does not
+import `gpu` does neither.
 
-Take version 29 of the library, for the system the program runs on, from the
-[releases of wgpu-native](https://github.com/gfx-rs/wgpu-native/releases).
-`start` refuses any other major version. It looks in these places, in this order:
-
-1. the path in the environment variable `ZANE_GPU_LIBRARY`, and nowhere else
-   when the variable is set;
-2. the directory of the program;
-3. the places where the system keeps its libraries.
-
-| System | File name |
-|---|---|
-| Linux | `libwgpu_native.so` |
-| macOS | `libwgpu_native.dylib` |
-| Windows | `wgpu_native.dll` |
-
-To give a program to someone else, put the library beside it.
+Running a program needs a driver for the GPU, such as a Vulkan driver on Linux.
+`start` aborts with the reason when it finds no GPU.
 
 The GPU must have 64-bit integers, because an `Int` has 64 bits. When the
 machine has several GPUs, `start` opens one that does, and it aborts when none
@@ -138,6 +126,12 @@ The program stops when one argument or one list of results takes 4 GiB
 
 A GPU rounds floats in its own way, so a float result may differ slightly from
 the CPU's and between two GPUs. Results of `Int` and `Bool` are the CPU's.
+
+On macOS, a kernel cannot divide `Int`s yet: the program stops with an error of
+the Metal compiler when it runs one. The cause is
+[a bug of wgpu](https://github.com/gfx-rs/wgpu/issues/10277) with 64-bit
+integers. Version 31 of wgpu fixes it, but no release of wgpu-native has that
+version yet.
 
 Copying takes time. A kernel is worth it when each element needs much work, or
 when there are many of them.
