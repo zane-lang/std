@@ -98,28 +98,8 @@ static WGPUBuffer new_buffer(zane_gpu *gpu, uint64_t size, WGPUBufferUsage usage
 	return wgpuDeviceCreateBuffer(gpu->device, &(WGPUBufferDescriptor){.usage = usage, .size = size});
 }
 
-static bool wide_int(zane_gpu *gpu, WGPUAdapter adapter) {
+static bool wide_int(WGPUAdapter adapter) {
 	return wgpuAdapterHasFeature(adapter, (WGPUFeatureName)NATIVE_INT_64);
-}
-
-/* Another GPU of the machine that has 64-bit integers, or none. A software
-   driver does not count, because it would run a kernel slower than the CPU
-   runs the same function. */
-static WGPUAdapter other_adapter(zane_gpu *gpu, WGPUInstance instance) {
-	size_t count = wgpuInstanceEnumerateAdapters(instance, NULL, NULL);
-	if (count == 0) return NULL;
-	WGPUAdapter *all = room(malloc(count * sizeof *all)), found = NULL;
-	wgpuInstanceEnumerateAdapters(instance, NULL, all);
-	for (size_t i = 0; i < count; i++) {
-		WGPUAdapterInfo info = {0};
-		wgpuAdapterGetInfo(all[i], &info);
-		bool hardware = info.adapterType != WGPUAdapterType_CPU;
-		wgpuAdapterInfoFreeMembers(info);
-		if (!found && hardware && wide_int(gpu, all[i])) found = all[i];
-		else wgpuAdapterRelease(all[i]);
-	}
-	free(all);
-	return found;
 }
 
 static void take_name(zane_gpu *gpu) {
@@ -129,25 +109,10 @@ static void take_name(zane_gpu *gpu) {
 	wgpuAdapterInfoFreeMembers(info);
 }
 
-bool zane_gpu_start(zane_gpu *gpu) {
-	if (gpu->status) return true;
-	/* The reason when the library calls neither `on_adapter` nor `on_device`
-	   before the request returns, as version 29 always does. */
-	failed(gpu, "wgpu-native gave no answer", "", 0);
-	WGPUInstance instance = wgpuCreateInstance(NULL);
-	WGPURequestAdapterOptions options = {.powerPreference = WGPUPowerPreference_HighPerformance};
-	wgpuInstanceRequestAdapter(
-		instance, &options,
-		(WGPURequestAdapterCallbackInfo){.mode = WGPUCallbackMode_AllowSpontaneous, .callback = on_adapter, .userdata1 = gpu});
-	if (!gpu->adapter) return false;
+/* Opens `gpu->adapter`, and records the reason when that fails. */
+static bool open_device(zane_gpu *gpu) {
 	take_name(gpu);
-	if (!wide_int(gpu, gpu->adapter)) {
-		WGPUAdapter other = other_adapter(gpu, instance);
-		if (!other) return failed(gpu, "the GPU has no 64-bit integers, which every kernel's position is: ", gpu->name, strlen(gpu->name));
-		wgpuAdapterRelease(gpu->adapter);
-		gpu->adapter = other;
-		take_name(gpu);
-	}
+	if (!wide_int(gpu->adapter)) return failed(gpu, "the GPU has no 64-bit integers, which every kernel's position is: ", gpu->name, strlen(gpu->name));
 	gpu->wide_float = wgpuAdapterHasFeature(gpu->adapter, (WGPUFeatureName)NATIVE_FLOAT_64);
 	WGPUFeatureName features[] = {(WGPUFeatureName)NATIVE_INT_64, (WGPUFeatureName)NATIVE_FLOAT_64};
 	WGPULimits limits = {0};
@@ -161,7 +126,50 @@ bool zane_gpu_start(zane_gpu *gpu) {
 	wgpuAdapterRequestDevice(
 		gpu->adapter, &wanted,
 		(WGPURequestDeviceCallbackInfo){.mode = WGPUCallbackMode_AllowSpontaneous, .callback = on_device, .userdata1 = gpu});
-	if (!gpu->device) return false;
+	return gpu->device != NULL;
+}
+
+/* Opens the first other adapter that opens. One GPU is an adapter for each
+   interface that reaches it, such as Vulkan and Direct3D 12, and a driver may
+   fail in one of them only. A software driver does not count, because it would
+   run a kernel slower than the CPU runs the same function. When none opens, the
+   reason stays the first adapter's. */
+static bool open_other(zane_gpu *gpu, WGPUInstance instance) {
+	char problem[sizeof gpu->problem];
+	memcpy(problem, gpu->problem, sizeof problem);
+	/* Each call looks for the adapters anew and the second takes no limit, so the
+	   list has room for some that appear in between. */
+	size_t most = wgpuInstanceEnumerateAdapters(instance, NULL, NULL) + 16;
+	WGPUAdapter *all = room(calloc(most, sizeof *all));
+	size_t count = wgpuInstanceEnumerateAdapters(instance, NULL, all);
+	for (size_t i = 0; i < count; i++) {
+		WGPUAdapterInfo info = {0};
+		wgpuAdapterGetInfo(all[i], &info);
+		bool hardware = info.adapterType != WGPUAdapterType_CPU;
+		wgpuAdapterInfoFreeMembers(info);
+		if (!gpu->device && hardware && wide_int(all[i])) {
+			wgpuAdapterRelease(gpu->adapter);
+			gpu->adapter = all[i];
+			open_device(gpu);
+		} else wgpuAdapterRelease(all[i]);
+	}
+	free(all);
+	if (!gpu->device) memcpy(gpu->problem, problem, sizeof problem);
+	return gpu->device != NULL;
+}
+
+bool zane_gpu_start(zane_gpu *gpu) {
+	if (gpu->status) return true;
+	/* The reason when the library calls neither `on_adapter` nor `on_device`
+	   before the request returns, as version 29 always does. */
+	failed(gpu, "wgpu-native gave no answer", "", 0);
+	WGPUInstance instance = wgpuCreateInstance(NULL);
+	WGPURequestAdapterOptions options = {.powerPreference = WGPUPowerPreference_HighPerformance};
+	wgpuInstanceRequestAdapter(
+		instance, &options,
+		(WGPURequestAdapterCallbackInfo){.mode = WGPUCallbackMode_AllowSpontaneous, .callback = on_adapter, .userdata1 = gpu});
+	if (!gpu->adapter) return false;
+	if (!open_device(gpu) && !open_other(gpu, instance)) return false;
 	gpu->queue = wgpuDeviceGetQueue(gpu->device);
 	gpu->status = new_buffer(gpu, STATUS_BYTES, WGPUBufferUsage_Storage | WGPUBufferUsage_CopySrc);
 	return true;
