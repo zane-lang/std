@@ -31,7 +31,8 @@ This repository holds these library packages:
 - **`hash`** ([`lib/hash/`](lib/hash/)): SHA-256.
 - **`env`** ([`lib/env/`](lib/env/)): environment variables and the working
   directory.
-- **`process`** ([`lib/process/`](lib/process/)): running other programs.
+- **`process`** ([`lib/process/`](lib/process/)): running other programs, and the
+  memory the program uses.
 - **`gpu`** ([`lib/gpu/`](lib/gpu/)): running a function on the graphics card,
   once for each element of a list.
 

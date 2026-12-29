@@ -1,0 +1,22 @@
+package process;
+
+import core$;
+
+/// What the system tells of the program's own memory, which an entry point
+/// receives as a parameter, `memory Memory`. It only reads, so code that holds
+/// it cannot run other programs, as it can with `Processes`.
+type Memory = #extern{ cType = "zane_process_memory"; global = "zane_process_own_memory"; }
+
+/// The bytes of the program that are in RAM now, its shared libraries included.
+/// Memory on a graphics card does not count. Each system counts a little
+/// differently, so compare values from one system only. Aborts when the system
+/// does not tell.
+Int?Unit used(this Memory) {
+	bytes Int = Int(this:_used());
+	if(bytes < 1) {
+		abort Unit();
+	}
+	return bytes;
+}
+
+@primitives$I64 _used(this Memory) foreign "zane_process_memory_used";

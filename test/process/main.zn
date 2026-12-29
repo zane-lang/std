@@ -68,7 +68,7 @@ String failure(this Processes, command Command) mut {
 	return String("started");
 }
 
-Unit?@primitives$String main(console @capabilities$Console, processes Processes, environment Environment) {
+Unit?@primitives$String main(console @capabilities$Console, processes Processes, environment Environment, memory Memory) {
 	checks Checks(console);
 	// On Windows, the shell tools of these checks come from Git for Windows.
 	windows Bool = (environment:get("OS") ?? String("")) == "Windows_NT";
@@ -107,6 +107,13 @@ Unit?@primitives$String main(console @capabilities$Console, processes Processes,
 	checks!check(processes!failure(Command(directory, none)) == "permission denied");
 	checks!check(processes!failure(Command("", none)) == "failed");
 	checks!check(processes!failure(Command("echo", List([String(List([U8(65), U8(0)]))]))) == "failed");
+
+	// A list of 32 MiB. Half of that is enough to pass, because a system may
+	// move other pages out of RAM in the meantime.
+	before Int = memory:used() ?? Int(0);
+	filled List[Int] = List(4194304, Int(7));
+	after Int = memory:used() ?? Int(0);
+	checks!check(0 < before and before + 16777216 < after and filled:last() == 7);
 
 	checks:finish() ? report {
 		abort report;
