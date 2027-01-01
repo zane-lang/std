@@ -1,6 +1,6 @@
 /* Runs the compute shaders that `@primitives$String.kernel` makes, through
    wgpu-native (https://github.com/gfx-rs/wgpu-native), which drives Vulkan,
-   Metal or Direct3D 12. The `archive` rows of c.coda link the library into the
+   Metal or Direct3D 12. The `archive` rows of package.coda link the library into the
    program. */
 #include "gpu.h"
 
@@ -10,7 +10,7 @@
 
 #include "webgpu.h"
 
-/* From wgpu-native's own header, `wgpu.h`, for the version that c.coda links. */
+/* From wgpu-native's own header, `wgpu.h`, for the version that package.coda links. */
 enum { NATIVE_FLOAT_64 = 0x0003001D, NATIVE_INT_64 = 0x00030026 };
 WGPUBool wgpuDevicePoll(WGPUDevice device, WGPUBool wait, uint64_t const *submission);
 size_t wgpuInstanceEnumerateAdapters(WGPUInstance instance, const void *options, WGPUAdapter *adapters);
