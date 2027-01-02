@@ -1,4 +1,4 @@
-c [
+link [
     setting  value   target
     system   bcrypt  *-windows-*
 ]
